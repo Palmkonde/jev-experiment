@@ -16,7 +16,7 @@ flowchart TD
     N -->|no| K["Budget = level probabilities"]
     C --> S
     K --> S
-    DB[("intent.db")] --> S["Score every menu item<br/>see chart 4"]
+    DB[("intent.db")] --> S["Match every menu item<br/>see chart 4"]
     S --> F{"A6 Match confidence ≥ 0.5?"}
     F -->|no| H["Hidden"]
     F -->|yes| M["Menu item cards<br/>highest confidence first, then cheapest"]
@@ -47,7 +47,7 @@ flowchart LR
 
 ## 3. Regex parser
 
-Gives the same three answers, with 100% on the options it found, so chart 4 scores both parsers the same way.
+Gives the same three answers, with 100% on the options it found, so chart 4 matches both parsers the same way.
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ flowchart LR
     class K1,K2,K3 adjust
 ```
 
-## 4. Scoring one menu item
+## 4. Match confidence of one menu item
 
 ```mermaid
 flowchart TD
@@ -103,7 +103,7 @@ sequenceDiagram
     J-->>S: answers with probabilities
     S->>D: load restaurants, menu items, food types
     D-->>S: rows
-    S->>S: score, keep ≥ 0.5, sort
+    S->>S: match, keep ≥ 0.5, sort
     S-->>B: answers, menu items, recommended restaurants, raw request and response
 ```
 
@@ -152,8 +152,8 @@ Each one becomes a single named value in the code.
 
 | # | What it controls | Starting value |
 |---|---|---|
-| A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ |
-| A2 | Thai wording of the three Jev questions and their criteria | written at build time |
+| A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ; keywords in `FOOD_TYPE_KEYWORDS`, `src/constants.js` |
+| A2 | Thai wording of the three Jev questions and their criteria | `JEV_QUESTIONS` in `src/constants.js` |
 | A3 | Longest delivery time per urgency level | none / 45 / 30 / 20 min |
 | A4 | Budget caps per level, as a share of the same food type's prices | cheapest 25 / 50 / 90 % |
 | A5 | Delivery time formula | prep minutes + 3 min per km |
@@ -184,3 +184,4 @@ Each one becomes a single named value in the code.
 - The generator gives every food type at least 4 menu items, so its price percentiles mean something.
 - A menu item with two food types uses the looser budget cap of the two.
 - The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Jev cases are skipped without `TYPESAFE_API_KEY`.
+- Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… npm test`.
