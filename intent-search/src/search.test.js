@@ -72,6 +72,18 @@ describe('Regex parser search', () => {
     expect(far.deliveryMinutes).toBeCloseTo(40, 0);
   });
 
+  it('"ไก่ทอดไม่เร็ว" reads ไม่เร็ว as no urgency, never รีบ', async () => {
+    const result = await regex('ไก่ทอดไม่เร็ว');
+    expect(result.answers.urgency.chosen).toEqual(['unspecified']);
+    expect(ids(result.menuItems)).toContain('fried-chicken-far-85');
+  });
+
+  it('"ไก่ทอดไม่ถูก" reads ไม่ถูก as no budget, never ประหยัด', async () => {
+    const result = await regex('ไก่ทอดไม่ถูก');
+    expect(result.answers.budget.chosen).toEqual(['unspecified']);
+    expect(ids(result.menuItems)).toContain('fried-chicken-139');
+  });
+
   it('"อยากกินไก่ทอดเร็วๆ ราคาไม่แพง" shows only ไก่ทอด in the cheaper half of ไก่ทอด prices, within 30 min', async () => {
     const result = await regex('อยากกินไก่ทอดเร็วๆ ราคาไม่แพง');
     const shown = ids(result.menuItems);

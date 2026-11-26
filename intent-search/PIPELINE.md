@@ -170,13 +170,13 @@ Each one becomes a single named value in the code.
 | Urgency ด่วนมาก | ด่วนมาก, ด่วนๆ, เดี๋ยวนี้ |
 | Urgency รีบ | เร็ว, เร็วๆ, รีบ, ด่วน, ใกล้, ใกล้ๆ, แถวนี้, ไม่ไกล, ส่งไว |
 | Urgency ปกติ | none, so the regex never picks it |
-| Urgency ไม่ได้ระบุ | ไม่รีบ, ช้าได้, or no word |
+| Urgency ไม่ได้ระบุ | ไม่รีบ, ไม่เร็ว, ช้าได้, or no word |
 | Budget ถูกมาก | ถูกที่สุด, ถูกมาก |
 | Budget ประหยัด | ถูก, ถูกๆ, ไม่แพง, ประหยัด |
 | Budget ปกติ | ราคากลางๆ |
-| Budget ไม่ได้ระบุ | แพงได้, ไม่จำกัดงบ, or no word |
+| Budget ไม่ได้ระบุ | ไม่ถูก, แพงได้, ไม่จำกัดงบ, or no word |
 
-- The longest phrase is matched first, so ไม่รีบ wins over รีบ, ไม่แพง over แพง, and ถูกมาก over ถูก.
+- The longest phrase is matched first, so ไม่รีบ wins over รีบ, ไม่เร็ว over เร็ว, ไม่ถูก over ถูก, ไม่แพง over แพง, and ถูกมาก over ถูก.
 - When two levels are found, the stricter one wins.
 
 ## Data rules

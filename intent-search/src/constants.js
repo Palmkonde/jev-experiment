@@ -81,14 +81,14 @@ export const PRICE_NUMBER_WORDS = ['ไม่เกิน', 'ต่ำกว่�
 export const URGENCY_WORDS = {
   very_urgent: ['ด่วนมาก', 'ด่วนๆ', 'เดี๋ยวนี้'],
   hurry: ['เร็ว', 'เร็วๆ', 'รีบ', 'ด่วน', 'ใกล้', 'ใกล้ๆ', 'แถวนี้', 'ไม่ไกล', 'ส่งไว'],
-  unspecified: ['ไม่รีบ', 'ช้าได้'],
+  unspecified: ['ไม่รีบ', 'ไม่เร็ว', 'ช้าได้'],
 };
 // A10, budget: no bare 'แพง', so 'ไม่แพง' can only read as cheap.
 export const BUDGET_WORDS = {
   very_cheap: ['ถูกที่สุด', 'ถูกมาก'],
   cheap: ['ถูก', 'ถูกๆ', 'ไม่แพง', 'ประหยัด'],
   normal: ['ราคากลางๆ'],
-  unspecified: ['แพงได้', 'ไม่จำกัดงบ'],
+  unspecified: ['ไม่ถูก', 'แพงได้', 'ไม่จำกัดงบ'],
 };
 
 // A8: Jev model version, pinned so results don't change when TypeSafe releases a new model.
