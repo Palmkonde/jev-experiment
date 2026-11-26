@@ -4,6 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intent search</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f6f4; color: #1d1d1b; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  header p { margin: 4px 0 12px; color: #555; }
+  .toggle { border: 0; padding: 0; margin: 0 0 8px; display: flex; gap: 16px; }
+  .toggle legend { float: left; margin-right: 8px; font-weight: 600; }
+  input[type=search] { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 1rem; border: 1px solid #bbb; border-radius: 8px; }
+  .chips { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips li { background: #e4ecf7; border-radius: 999px; padding: 4px 12px; }
+  .columns { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .columns { grid-template-columns: 1fr 320px; align-items: start; } }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 4px; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; }
+  .card p { margin: 2px 0; color: #444; }
+  .card .calc { font-size: 0.85rem; color: #666; font-variant-numeric: tabular-nums; }
+  aside h2 { margin: 0 0 8px; font-size: 1.1rem; }
+  .error { background: #fde8e8; border: 1px solid #e6a6a6; border-radius: 8px; padding: 10px 14px; }
+  details { margin-top: 16px; }
+  pre { background: #fff; border: 1px solid #ddd; padding: 10px; overflow: auto; font-size: 0.8rem; }
+</style>
 </head>
 <body>
 <div id="root"></div>
