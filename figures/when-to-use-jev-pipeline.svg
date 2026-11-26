@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1f2937">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="900" height="470" fill="#ffffff"/>
+
+  <text x="25" y="34" font-size="16" font-weight="bold">1. Around an LLM: screen, route, guard</text>
+
+  <g stroke-width="1.5">
+    <rect x="25"  y="60" width="120" height="96" rx="8" fill="#f3f4f6" stroke="#6b7280"/>
+    <rect x="171" y="60" width="120" height="96" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+    <rect x="317" y="60" width="120" height="96" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+    <rect x="463" y="60" width="120" height="96" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+    <rect x="609" y="60" width="120" height="96" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+    <rect x="755" y="60" width="120" height="96" rx="8" fill="#f3f4f6" stroke="#6b7280"/>
+  </g>
+  <g stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M145 108 H167"/>
+    <path d="M291 108 H313"/>
+    <path d="M437 108 H459"/>
+    <path d="M583 108 H605"/>
+    <path d="M729 108 H751"/>
+    <path d="M231 156 V186"/>
+    <path d="M669 156 V186"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="85"  y="98" font-weight="bold">Request</text>
+    <text x="85"  y="118" font-size="13" fill="#4b5563">email, comment,</text>
+    <text x="85"  y="136" font-size="13" fill="#4b5563">tool call</text>
+
+    <text x="231" y="92" font-weight="bold" fill="#1e3a8a">Jev: screen</text>
+    <text x="231" y="114" font-family="Menlo, Consolas, monospace" font-size="13">noul</text>
+    <text x="231" y="136" font-size="13" fill="#4b5563">worth handling?</text>
+
+    <text x="377" y="92" font-weight="bold" fill="#1e3a8a">Jev: route</text>
+    <text x="377" y="114" font-family="Menlo, Consolas, monospace" font-size="13">choice</text>
+    <text x="377" y="136" font-size="13" fill="#4b5563">which LLM?</text>
+
+    <text x="523" y="98" font-weight="bold" fill="#4c1d95">LLM</text>
+    <text x="523" y="118" font-size="13" fill="#4b5563">writes the</text>
+    <text x="523" y="136" font-size="13" fill="#4b5563">answer</text>
+
+    <text x="669" y="92" font-weight="bold" fill="#1e3a8a">Jev: guard</text>
+    <text x="669" y="114" font-family="Menlo, Consolas, monospace" font-size="13">noul</text>
+    <text x="669" y="136" font-size="13" fill="#4b5563">safe to send?</text>
+
+    <text x="815" y="113" font-weight="bold">Answer</text>
+
+    <text x="231" y="204" font-size="13" fill="#4b5563">No: stop here,</text>
+    <text x="231" y="221" font-size="13" fill="#4b5563">no LLM cost</text>
+    <text x="669" y="204" font-size="13" fill="#4b5563">No: block, or</text>
+    <text x="669" y="221" font-size="13" fill="#4b5563">send to a person</text>
+  </g>
+
+  <text x="25" y="276" font-size="16" font-weight="bold">2. Act on the probability: the confidence band</text>
+  <rect x="25"  y="296" width="255" height="44" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <rect x="280" y="296" width="340" height="44" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <rect x="620" y="296" width="255" height="44" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <g text-anchor="middle" font-weight="bold" font-size="15">
+    <text x="152" y="323">Act: no</text>
+    <text x="450" y="323">Send to a person</text>
+    <text x="747" y="323">Act: yes</text>
+  </g>
+  <g font-size="13" fill="#4b5563">
+    <text x="25" y="360">0</text>
+    <text x="280" y="360" text-anchor="middle">0.3</text>
+    <text x="620" y="360" text-anchor="middle">0.7</text>
+    <text x="875" y="360" text-anchor="end">1</text>
+    <text x="25" y="392">Jev's probability for "yes". TypeSafe suggests 0.3 and 0.7; our app used 0.25 and 0.75.</text>
+    <text x="25" y="414">Tune both on our own data.</text>
+    <text x="25" y="442">Our moderation app: 94-96% of comments decided automatically on calm videos,</text>
+    <text x="25" y="462">but 64-72% sent to a person on heated political videos.</text>
+  </g>
+</svg>

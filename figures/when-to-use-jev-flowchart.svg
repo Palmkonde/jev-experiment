@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 650" width="800" height="650" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1f2937">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="800" height="650" fill="#ffffff"/>
+  <g stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M250 60 V96"/>
+    <path d="M250 160 V196"/>
+    <path d="M250 260 V296"/>
+    <path d="M250 400 V436"/>
+    <path d="M250 500 V546"/>
+    <path d="M440 130 H516"/>
+    <path d="M440 230 H516"/>
+    <path d="M440 350 H516"/>
+    <path d="M440 470 H516"/>
+  </g>
+  <g font-size="13" fill="#4b5563">
+    <text x="478" y="123" text-anchor="middle">Yes</text>
+    <text x="478" y="223" text-anchor="middle">No</text>
+    <text x="478" y="343" text-anchor="middle">Yes</text>
+    <text x="478" y="463" text-anchor="middle">Yes</text>
+    <text x="260" y="183">No</text>
+    <text x="260" y="283">Yes</text>
+    <text x="260" y="423">No</text>
+    <text x="260" y="528">No</text>
+  </g>
+
+  <rect x="150" y="20" width="200" height="40" rx="20" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+  <text x="250" y="45" text-anchor="middle" font-weight="bold">New AI task</text>
+
+  <g fill="#fff7ed" stroke="#ea580c" stroke-width="1.5">
+    <rect x="60" y="100" width="380" height="60" rx="8"/>
+    <rect x="60" y="200" width="380" height="60" rx="8"/>
+    <rect x="60" y="300" width="380" height="100" rx="8"/>
+    <rect x="60" y="440" width="380" height="60" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="250" y="125">Can simple rules (if-else, regex)</text>
+    <text x="250" y="145">hit our accuracy target?</text>
+    <text x="250" y="225">Is the answer from a fixed set?</text>
+    <text x="250" y="245">(yes/no, one label, a score)</text>
+    <text x="250" y="325">Needs reasoning that can't be split</text>
+    <text x="250" y="345">into separate questions, fine-tuning</text>
+    <text x="250" y="365">on our labels, or data that must</text>
+    <text x="250" y="385">stay on our servers?</text>
+    <text x="250" y="465">Very high volume that our</text>
+    <text x="250" y="485">own GPU can already handle?</text>
+  </g>
+
+  <rect x="520" y="105" width="240" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+  <text x="640" y="135" text-anchor="middle">Rules only, no model</text>
+
+  <rect x="520" y="205" width="240" height="50" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="640" y="226" text-anchor="middle">LLM or SLM</text>
+  <text x="640" y="245" text-anchor="middle" font-size="13" fill="#4b5563">(it has to write text)</text>
+
+  <rect x="520" y="325" width="240" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+  <text x="640" y="355" text-anchor="middle">SLM + guard on our GPU</text>
+
+  <rect x="520" y="445" width="240" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+  <text x="640" y="466" text-anchor="middle">Test both:</text>
+  <text x="640" y="485" text-anchor="middle" font-size="13" fill="#4b5563">SLM + guard may win on price</text>
+
+  <rect x="150" y="550" width="200" height="50" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="250" y="581" text-anchor="middle" font-weight="bold" font-size="17" fill="#1e3a8a">Use Jev</text>
+  <text x="250" y="628" text-anchor="middle" font-size="13" fill="#4b5563">Unsure answers (confidence band): send to a person</text>
+</svg>

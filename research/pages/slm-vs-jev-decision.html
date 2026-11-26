@@ -7,7 +7,7 @@
 <script>
   window.MathJax = {
     tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
-    svg: { fontCache: 'global' }
+    svg: { fontCache: 'local' }
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" defer></script>
@@ -40,6 +40,7 @@
   code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
   code { background: var(--head); padding: 1px 5px; border-radius: 4px; }
   pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre.mermaid { background: #fff; }
   .answer { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
             border-radius: 10px; padding: 14px 20px; }
   .eq { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
@@ -97,6 +98,108 @@
     <td>Costs money and time per call. It can still be wrong or over-confident, so you need thresholds and a human-review band.</td></tr>
 </tbody>
 </table></div>
+
+<h3>Example: when rules are not enough</h3>
+<p>"Rules are not enough" means you cannot write if-else rules that reach your accuracy target, because the right answer depends on what the text <em>means</em>, not on which words it contains. Every rule you add to catch a missed case starts wrongly catching some other case.</p>
+<p>Take this repo's task: label YouTube comments as <code>clean</code>, <code>spam</code> or <code>harassment</code>. A first try with rules:</p>
+<pre>SPAM   = ["subscribe", "http", "check my channel", "free"]
+INSULT = ["idiot", "stupid", "trash"]
+
+def label(text):
+    t = text.lower()
+    if any(w in t for w in SPAM):   return "spam"
+    if any(w in t for w in INSULT): return "harassment"
+    return "clean"</pre>
+<p>Run it on real-looking comments:</p>
+<div class="wrap"><table>
+<thead><tr><th>Comment</th><th>Correct label</th><th>Rules give</th><th>Why the rule fails</th></tr></thead>
+<tbody>
+<tr><td>"Sub to me and I'll sub back 🙏"</td><td>spam</td><td class="bad">clean</td><td>Says "sub", not "subscribe"</td></tr>
+<tr><td>"Wow, what a genius take. Did you even watch the video?"</td><td>harassment</td><td class="bad">clean</td><td>Sarcasm, no insult word</td></tr>
+<tr><td>"That trash-can mod was stupid good 😂"</td><td>clean</td><td class="bad">harassment</td><td>Insult words used as praise</td></tr>
+<tr><td>"ไปดูช่องผมหน่อยครับ" ("go watch my channel")</td><td>spam</td><td class="bad">clean</td><td>Thai, no English keyword</td></tr>
+<tr><td>"fr33 g1ft c4rds on my pr0file"</td><td>spam</td><td class="bad">clean</td><td>Deliberately misspelled</td></tr>
+<tr><td>"Is there a free version of this software?"</td><td>clean</td><td class="bad">spam</td><td>"free" is part of a real question</td></tr>
+</tbody>
+</table></div>
+<p>Now try to fix it:</p>
+<ul>
+  <li><strong>Add "sub" to the spam list.</strong> Now "subtitles please" and "sub-par editing" are marked spam.</li>
+  <li><strong>Add "genius" to the insult list.</strong> Now "this guy is a genius" is marked harassment.</li>
+  <li><strong>Remove "free".</strong> Now real free-gift-card spam gets through.</li>
+</ul>
+<p>Each patch moves the errors around instead of removing them. That is the sign the task depends on meaning: one word can be spam, praise or an attack depending on the rest of the sentence, and the same meaning can be written in endless ways, including other languages and misspellings.</p>
+<p><strong>What a model does differently.</strong> You ask JEV the question itself, with the same fixed answers: "Which category fits this comment: clean, spam, harassment?" It reads the whole comment, so sarcasm, Thai and misspellings are what it is built to handle. It is not guaranteed to be right, so you still check it on labelled data. The difference is that you no longer write a rule for every way of saying something.</p>
+<p><strong>When rules are enough, for comparison.</strong> The answer is already in structured data, or one exact pattern settles it:</p>
+<ul>
+  <li>Routing a support ticket by the product the user picked from a dropdown.</li>
+  <li>Flagging a comment that contains a phone number.</li>
+  <li>Approving a refund under $50.</li>
+</ul>
+<p>Here there is nothing to understand, so a model only adds cost and can only add mistakes.</p>
+<p class="note">The comments above are made-up examples to show the pattern, not measured results. <span class="tag t-assume">assumption</span></p>
+
+<h3>The same example with JEV and with an SLM</h3>
+<p>Once rules are not enough, the same three labels can go to JEV or to a self-hosted SLM. Both versions below return one probability per label, so the Auto-keep / Auto-flag / Human review thresholds work on either.</p>
+<p><strong>JEV version</strong>, the way this repo's app asks it:</p>
+<pre>QUESTIONS = {"category": {"type": "choice",
+                          "instructions": "What is the main category of this YouTube comment?",
+                          "criteria": LABELS}}
+with TypeSafeClient(api_key=key, model="jev-latest") as client:
+    result = client.system_one({"comment": comment}, QUESTIONS)</pre>
+<p><strong>SLM version</strong>, a small open model on your own GPU:</p>
+<pre>import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+MODEL = "Qwen/Qwen2.5-1.5B-Instruct"  # any small instruct model you host
+LABELS = {
+    "clean": "Normal comment: opinion, praise, question, or discussion",
+    "spam": "Scams, bots, self-promotion, fake giveaways, suspicious links",
+    "harassment": "Insults or attacks against a person",
+}
+
+tok = AutoTokenizer.from_pretrained(MODEL)
+model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.bfloat16, device_map="cuda")
+
+# Only allow the label words: score the first token of each label, ignore everything else.
+first = {lab: tok(lab, add_special_tokens=False).input_ids[0] for lab in LABELS}
+assert len(set(first.values())) == len(LABELS), "labels must start with different tokens"
+
+def prompt(comment):
+    rules = "\n".join(f"- {k}: {v}" for k, v in LABELS.items())
+    msg = f"Label this YouTube comment.\n{rules}\n\nComment: {comment}\nAnswer with one label only."
+    return tok.apply_chat_template([{"role": "user", "content": msg}], tokenize=False, add_generation_prompt=True)
+
+@torch.no_grad()
+def label(comment):
+    ids = tok(prompt(comment), return_tensors="pt").to(model.device)
+    logits = model(**ids).logits[0, -1]               # next-token scores
+    probs = logits[list(first.values())].softmax(0)    # renormalise over the 3 labels only
+    return dict(zip(LABELS, probs.tolist()))
+
+for c in ["Sub to me and I'll sub back 🙏",
+          "Wow, what a genius take. Did you even watch the video?",
+          "ไปดูช่องผมหน่อยครับ"]:
+    print(c, label(c))</pre>
+<p>The SLM only scores the three label words, so, like JEV, it cannot answer outside your list.</p>
+<p><strong>What the SLM version makes you do yourself:</strong></p>
+<div class="wrap"><table>
+<thead><tr><th>Job</th><th>JEV</th><th>SLM</th></tr></thead>
+<tbody>
+<tr><td>Server and GPU</td><td class="good">TypeSafe runs it</td><td>You host and monitor the model</td></tr>
+<tr><td>Restrict answers to the labels</td><td class="good">Built in (<code>choice</code>)</td><td>The first-token trick above</td></tr>
+<tr><td>Probabilities you can put thresholds on</td><td class="good">Calibrated by TypeSafe</td><td>The softmax above is not calibrated. Fit it on labelled data first (for example temperature scaling) before trusting 0.7 / 0.3</td></tr>
+<tr><td>Thai comments</td><td>Supported per TypeSafe; the preprint found weaker accuracy in low-resource languages<sup><a href="#r8">[8]</a><a href="#r17">[17]</a></sup></td><td>Depends on the model you pick. Check its model card for Thai</td></tr>
+<tr><td>Several questions per comment (flag, category, severity)</td><td class="good">One call</td><td>One forward pass per question, unless you combine them</td></tr>
+<tr><td>Training on your own labels</td><td class="bad">Not possible<sup><a href="#r2">[2]</a></sup></td><td class="good">Possible, e.g. LoRA on your labelled comments. The SLM's main advantage</td></tr>
+<tr><td>Data leaving your servers</td><td class="bad">It does</td><td class="good">It doesn't</td></tr>
+</tbody>
+</table></div>
+<p><strong>What "plus a guard model" adds.</strong> A guard model such as Llama Guard or ShieldGemma checks text against its own fixed list of harm types, such as hate or violence<sup><a href="#r9">[9]</a><a href="#r11">[11]</a></sup>. That list does not include spam, so here the guard only double-checks the harassment and hate side. It does not replace the classifier above.</p>
+<p><strong>If you have labelled comments.</strong> A small fine-tuned text classifier often beats prompting. For Thai it should be multilingual, for example XLM-RoBERTa. It trains straight on your labels: no prompt, no label trick, and it runs on a small GPU. That is the comparison to run against JEV in section 3.</p>
+<p class="note">The SLM code was not run: no GPU or local model runtime was available when this page was written. It shows the shape of the work, not measured results. <span class="tag t-assume">assumption</span></p>
+
+<h3>Rules and a model together</h3>
 <p>Most real systems use both. TypeSafe's own docs tell you to "combine the results with logic in your code"<sup><a href="#r3">[3]</a></sup> and suggest confidence thresholds of 0.7 and 0.3<sup><a href="#r5">[5]</a></sup>. Those thresholds are an if-else on top of JEV's output. This repo does the same in <code>sections/common.py</code>: <code>flag &lt;= low</code> means Auto-keep, <code>flag &gt;= high</code> means Auto-flag, and anything between goes to Human review.</p>
 <p>A common layout is three layers:</p>
 <ol>
@@ -104,7 +207,7 @@
   <li><strong>The model only sees what the rules could not settle.</strong> That lowers your monthly volume \(N\), so every cost in section 2 drops with it.</li>
   <li><strong>Thresholds on the model's output</strong> decide: act automatically, or send to a person.</li>
 </ol>
-<p><strong>How to decide:</strong> on the same labelled set as section 3, measure your rules' accuracy, and how many items they cover. If rules alone reach your accuracy target, stop and use no model. If they cover only some items with high accuracy, keep them as a pre-filter and send the rest to a model.</p>
+<p><strong>How to decide:</strong> hand-label a sample (about 200 items is a reasonable start), or reuse the labelled set from section 3. Measure your rules' accuracy, and how many items they cover. If rules miss your target and every fix lowers another number, as in the example above, rules are not enough. If rules alone reach your accuracy target, stop and use no model. If they cover only some items with high accuracy, keep them as a pre-filter and send the rest to a model.</p>
 <p class="note">No external source for this section. It is ordinary engineering practice plus the two TypeSafe quotes above. Section 5 adds it as the first line of the decision rule.</p>
 
 <!-- ============================================================ -->
@@ -309,8 +412,8 @@ flowchart TD
 </main>
 <script type="module">
   import mermaid from 'mermaid';
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'neutral' });
+  // Light theme and plain SVG text so "Copy for docs" can turn the chart into an image.
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral', htmlLabels: false, flowchart: { htmlLabels: false } });
 </script>
 </body>
 </html>

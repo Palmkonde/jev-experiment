@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 530" width="900" height="530" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1f2937">
+  <rect width="900" height="530" fill="#ffffff"/>
+  <text x="20" y="32" font-size="16" font-weight="bold">What each option really costs us</text>
+
+  <rect x="200" y="48" width="340" height="44" fill="#e5e7eb"/>
+  <rect x="540" y="48" width="340" height="44" fill="#dbeafe"/>
+  <text x="370" y="76" text-anchor="middle" font-weight="bold" font-size="15">SLM + guard on our GPU</text>
+  <text x="710" y="76" text-anchor="middle" font-weight="bold" font-size="15" fill="#1e3a8a">Jev (hosted by TypeSafe)</text>
+
+  <g fill="#f9fafb">
+    <rect x="20" y="92"  width="860" height="58"/>
+    <rect x="20" y="208" width="860" height="58"/>
+    <rect x="20" y="324" width="860" height="58"/>
+    <rect x="20" y="440" width="860" height="58"/>
+  </g>
+  <g stroke="#e5e7eb" stroke-width="1">
+    <path d="M20 92 H880 M20 150 H880 M20 208 H880 M20 266 H880 M20 324 H880 M20 382 H880 M20 440 H880 M20 498 H880"/>
+    <path d="M200 48 V498 M540 48 V498"/>
+  </g>
+
+  <g font-weight="bold">
+    <text x="32" y="126">Price per call</text>
+    <text x="32" y="184">Hidden cost</text>
+    <text x="32" y="242">Build work</text>
+    <text x="32" y="300">Model version</text>
+    <text x="32" y="358">Our data</text>
+    <text x="32" y="416">Output</text>
+    <text x="32" y="474">Speed</text>
+  </g>
+
+  <g>
+    <text x="212" y="126">Close to zero once we own the GPU</text>
+    <text x="212" y="174">Power, team time to run and</text>
+    <text x="212" y="193">monitor it, GPU tied up</text>
+    <text x="212" y="232">We build the output format,</text>
+    <text x="212" y="251">the guard and the calibration</text>
+    <text x="212" y="290">We choose it, and can</text>
+    <text x="212" y="309">fine-tune on our labels</text>
+    <text x="212" y="358">Stays on our servers</text>
+    <text x="212" y="416">Can write text</text>
+    <text x="212" y="474">Limited by our GPUs</text>
+  </g>
+  <g>
+    <text x="552" y="116">$0.042 per 1M input tokens,</text>
+    <text x="552" y="135">output tokens free</text>
+    <text x="552" y="184">Nothing to host or run</text>
+    <text x="552" y="232">Typed answers with a</text>
+    <text x="552" y="251">probability for every option</text>
+    <text x="552" y="290">Pin a version ID (jev-latest moves);</text>
+    <text x="552" y="309">no fine-tuning</text>
+    <text x="552" y="348">Sent to TypeSafe (zero data</text>
+    <text x="552" y="367">retention for enterprise)</text>
+    <text x="552" y="416">Fixed answers only</text>
+    <text x="552" y="464">70-500 ms per call;</text>
+    <text x="552" y="483">rate limits apply</text>
+  </g>
+</svg>
