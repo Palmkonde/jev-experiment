@@ -8,7 +8,7 @@ const regex = (query) => search(db, query, 'regex');
 const ids = (items) => items.map((m) => m.id);
 
 describe('Regex parser search', () => {
-  it('"ไก่ทอด" with no price or speed words applies no budget cap and no delivery time limit', async () => {
+  it('"ไก่ทอด" with no price or urgency words applies no budget cap and no delivery time limit', async () => {
     const result = await regex('ไก่ทอด');
     expect(result.priceCap).toBeNull();
     // All 14 ไก่ทอด menu items in the seed, including the priciest and the 40 min one.
@@ -30,7 +30,7 @@ describe('Regex parser search', () => {
     });
 
     it('hides the 85 บาท ไก่ทอด that is 40 min away (urgency รีบ, ≤ 30 min)', () => {
-      expect(result.answers.urgency.chosen).toEqual(['hurry']);
+      expect(result.answers.urgency.chosen).toEqual(['urgent']);
       expect(shown).not.toContain('fried-chicken-far-85');
     });
 

@@ -3,6 +3,9 @@
 
 export const USER_LOCATION = { label: 'BTS อารีย์ (จำลอง)', lat: 13.7797, lng: 100.5447 };
 
+// The parsers: the key the search API takes (?parser=) and the label the page's toggle shows.
+export const PARSERS = { regex: 'Regex', jev: 'Jev' };
+
 export const FOOD_TYPES = {
   fried_chicken: 'ไก่ทอด',
   chicken_rice: 'ข้าวมันไก่',
@@ -35,7 +38,7 @@ export const CATEGORIES = {
 // Answer options for the three questions. Budget and urgency run loosest first, strictest last.
 export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
 export const BUDGET_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', cheap: 'ประหยัด', very_cheap: 'ถูกมาก' };
-export const URGENCY_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', hurry: 'รีบ', very_urgent: 'ด่วนมาก' };
+export const URGENCY_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', urgent: 'รีบ', very_urgent: 'ด่วนมาก' };
 
 // A1: Regex parser keywords per food type. Every food type whose keyword is in the query counts.
 export const FOOD_TYPE_KEYWORDS = {
@@ -58,7 +61,7 @@ export const FOOD_TYPE_KEYWORDS = {
 };
 
 // A3: longest delivery time in minutes per urgency level; null means no limit.
-export const URGENCY_MAX_MINUTES = { unspecified: null, normal: 45, hurry: 30, very_urgent: 20 };
+export const URGENCY_MAX_MINUTES = { unspecified: null, normal: 45, urgent: 30, very_urgent: 20 };
 
 // A4: price cap per budget level, as the cheapest share of the same food type's prices; null means no cap.
 // A menu item with two or more food types uses the looser cap.
@@ -80,7 +83,7 @@ export const PRICE_NUMBER_WORDS = ['ไม่เกิน', 'ต่ำกว่�
 // No word maps to 'normal', so the regex never picks it.
 export const URGENCY_WORDS = {
   very_urgent: ['ด่วนมาก', 'ด่วนๆ', 'เดี๋ยวนี้'],
-  hurry: ['เร็ว', 'เร็วๆ', 'รีบ', 'ด่วน', 'ใกล้', 'ใกล้ๆ', 'แถวนี้', 'ไม่ไกล', 'ส่งไว'],
+  urgent: ['เร็ว', 'เร็วๆ', 'รีบ', 'ด่วน', 'ใกล้', 'ใกล้ๆ', 'แถวนี้', 'ไม่ไกล', 'ส่งไว'],
   unspecified: ['ไม่รีบ', 'ไม่เร็ว', 'ช้าได้'],
 };
 // A10, budget: no bare 'แพง', so 'ไม่แพง' can only read as cheap.

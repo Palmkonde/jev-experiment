@@ -5,16 +5,16 @@
 import { writeFileSync } from 'node:fs';
 import { USER_LOCATION } from '../src/constants.js';
 
-const FC = ['fried_chicken'];
+const FRIED_CHICKEN = ['fried_chicken'];
 // Menu items are [name, price, food types, id?]. Without an id, the id is `<restaurant id>-<n>`.
 const RESTAURANTS = [
   // Planted: "ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท". 2 km + 8 prep = 14 min.
   { id: 'near-fried-chicken', name: 'ไก่ทอดหาดใหญ่ป้าแดง', categories: ['chicken_rice_fried_chicken'], km: 2, bearing: 30, prep: 8, menu: [
-    ['ไก่ทอดหาดใหญ่ (เล็ก)', 65, FC, 'fried-chicken-65'],
-    ['ไก่ทอดหาดใหญ่ (ใหญ่)', 95, FC, 'fried-chicken-95'],
-    ['ไก่ทอดหาดใหญ่ (ครอบครัว)', 139, FC, 'fried-chicken-139'],
-    ['ข้าวไก่ทอดกระเทียม', 70, FC, 'garlic-fried-chicken-rice-70'],
-    ['ไก่ทอดกับข้าวสวย', 60, FC, 'fried-chicken-with-rice-60'],
+    ['ไก่ทอดหาดใหญ่ (เล็ก)', 65, FRIED_CHICKEN, 'fried-chicken-65'],
+    ['ไก่ทอดหาดใหญ่ (ใหญ่)', 95, FRIED_CHICKEN, 'fried-chicken-95'],
+    ['ไก่ทอดหาดใหญ่ (ครอบครัว)', 139, FRIED_CHICKEN, 'fried-chicken-139'],
+    ['ข้าวไก่ทอดกระเทียม', 70, FRIED_CHICKEN, 'garlic-fried-chicken-rice-70'],
+    ['ไก่ทอดกับข้าวสวย', 60, FRIED_CHICKEN, 'fried-chicken-with-rice-60'],
     ['ส้มตำไทย', 45, ['som_tam']],
   ] },
   // Planted: a menu item with two food types. 3 km + 7 prep = 16 min.
@@ -26,7 +26,7 @@ const RESTAURANTS = [
   ] },
   // Planted: hidden by urgency รีบ (≤ 30 min), shown for "ไก่ทอดไม่รีบ". 9 km + 13 prep = 40 min.
   { id: 'far-fried-chicken', name: 'ไก่ทอดเจ๊หมวย', categories: ['chicken_rice_fried_chicken'], km: 9, bearing: 250, prep: 13, menu: [
-    ['ไก่ทอดน้ำปลา', 85, FC, 'fried-chicken-far-85'],
+    ['ไก่ทอดน้ำปลา', 85, FRIED_CHICKEN, 'fried-chicken-far-85'],
     ['ข้าวมันไก่ต้ม', 45, ['chicken_rice']],
     ['ข้าวมันไก่ (พิเศษ)', 60, ['chicken_rice']],
     ['น้ำเก๊กฮวย', 20, ['drink']],
@@ -66,7 +66,7 @@ const RESTAURANTS = [
     ['ลาบเป็ด', 80, ['larb']],
     ['น้ำตกเนื้อ', 90, ['larb']],
     ['ส้มตำลาว', 50, ['som_tam']],
-    ['ไก่ทอดสมุนไพร', 89, FC],
+    ['ไก่ทอดสมุนไพร', 89, FRIED_CHICKEN],
   ] },
   { id: 'boat-noodle', name: 'ก๋วยเตี๋ยวเรือป้าศรี', categories: ['noodles'], menu: [
     ['ก๋วยเตี๋ยวเรือหมู', 50, ['noodles']],
@@ -94,25 +94,25 @@ const RESTAURANTS = [
     ['กะเพราทะเล', 80, ['kaphrao']],
     ['ข้าวผัดปู', 90, ['fried_rice']],
     ['ต้มยำไก่', 80, ['tom_yum']],
-    ['ปีกไก่ทอดน้ำปลา', 45, FC],
+    ['ปีกไก่ทอดน้ำปลา', 45, FRIED_CHICKEN],
   ] },
   { id: 'burger-baan-suan', name: 'เบอร์เกอร์บ้านสวน', categories: ['fast_food'], menu: [
     ['ชีสเบอร์เกอร์', 129, ['burger_pizza']],
     ['ดับเบิ้ลชีสเบอร์เกอร์', 189, ['burger_pizza']],
-    ['ไก่ป๊อป', 39, FC],
-    ['ไก่ทอด 2 ชิ้น', 79, FC],
+    ['ไก่ป๊อป', 39, FRIED_CHICKEN],
+    ['ไก่ทอด 2 ชิ้น', 79, FRIED_CHICKEN],
     ['โคล่า', 25, ['drink']],
   ] },
   { id: 'pizza-tao-tan', name: 'พิซซ่าเตาถ่านอารีย์', categories: ['fast_food'], menu: [
     ['พิซซ่ามาร์เกอริต้า (ถาดเล็ก)', 199, ['burger_pizza']],
     ['พิซซ่ามาร์เกอริต้า (ถาดใหญ่)', 329, ['burger_pizza']],
     ['พิซซ่าฮาวายเอี้ยน (ถาดเล็ก)', 219, ['burger_pizza']],
-    ['ปีกไก่ทอด 6 ชิ้น', 99, FC],
+    ['ปีกไก่ทอด 6 ชิ้น', 99, FRIED_CHICKEN],
     ['น้ำมะนาวโซดา', 45, ['drink']],
   ] },
   { id: 'korean-chicken', name: 'ไก่ทอดเกาหลีบ้านโซล', categories: ['fast_food', 'chicken_rice_fried_chicken'], menu: [
-    ['ไก่ทอดเกาหลี (เล็ก)', 75, FC],
-    ['ไก่ทอดเกาหลี (ใหญ่)', 119, FC],
+    ['ไก่ทอดเกาหลี (เล็ก)', 75, FRIED_CHICKEN],
+    ['ไก่ทอดเกาหลี (ใหญ่)', 119, FRIED_CHICKEN],
     ['รามยอน', 69, ['noodles']],
     ['ชานมไข่มุก', 55, ['drink']],
   ] },

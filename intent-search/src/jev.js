@@ -38,29 +38,37 @@ export async function parseJev(query, apiKey) {
   return { answers: toAnswers(response), raw: { request, response } };
 }
 
+// One answer in the shape both parsers return (see search.js): P for every key of `options`, in order,
+// the question confidence, and the chosen option(s), by default the most probable one.
+export function makeAnswer(options, probabilityOf, confidence, chosen) {
+  const keys = Object.keys(options);
+  const probabilities = Object.fromEntries(keys.map((k, i) => [k, probabilityOf(k, i)]));
+  return { chosen: chosen ?? [keys.reduce((best, k) => (probabilities[k] > probabilities[best] ? k : best))], confidence, probabilities };
+}
+
 function toAnswers(response) {
-  const answer = (q) => {
+  const jevAnswer = (q) => {
     const a = response?.answers?.[q];
     if (!a?.probabilities) throw new Error(`Jev's response has no answer for "${q}"`);
     return a;
   };
-  const type = answer('type');
+  const type = jevAnswer('type');
   return {
-    type: {
-      chosen: [type.choice],
-      confidence: type.confidence,
-      probabilities: Object.fromEntries(Object.keys(TYPE_OPTIONS).map((k) => [k, type.probabilities[k] ?? 0])),
-    },
-    budget: fromScore(answer('budget'), BUDGET_LEVELS),
-    urgency: fromScore(answer('urgency'), URGENCY_LEVELS),
+    type: makeAnswer(TYPE_OPTIONS, (k) => type.probabilities[k] ?? 0, type.confidence, [type.choice]),
+    budget: fromScore('budget', jevAnswer('budget'), BUDGET_LEVELS),
+    urgency: fromScore('urgency', jevAnswer('urgency'), URGENCY_LEVELS),
   };
 }
 
-// A score answer keys its probabilities by level index ("0", "1", ...), in the order of the criteria sent.
-function fromScore({ confidence, probabilities }, levels) {
-  const keys = Object.keys(levels);
-  const p = Object.fromEntries(keys.map((k, i) => [k, probabilities[i] ?? 0]));
-  return { chosen: [keys.reduce((best, k) => (p[k] > p[best] ? k : best))], confidence, probabilities: p };
+// Jev keys score probabilities by level index ("0", "1", ...) in the order of the criteria sent, but its docs
+// don't fix that, so a level missing by index is looked up by its criteria text, through `legend` or as the key itself.
+function fromScore(q, { confidence, probabilities, legend }, levels) {
+  const byText = Object.fromEntries(Object.entries(probabilities).map(([k, p]) => [legend?.[k] ?? k, p]));
+  const found = JEV_QUESTIONS[q].criteria.map((text, i) => probabilities[i] ?? byText[text]);
+  if (found.every((p) => p == null)) {
+    throw new Error(`Jev's "${q}" answer has probabilities for no level that was sent (keys: ${Object.keys(probabilities).join(', ')})`);
+  }
+  return makeAnswer(levels, (_, i) => found[i] ?? 0, confidence);
 }
 
 // The TypeSafe SDK's order for finding a message in an error body; the raw body (cut to 200 chars) otherwise.

@@ -1,19 +1,22 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BUDGET_LEVELS, CATEGORIES, TYPE_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
+import { BUDGET_LEVELS, CATEGORIES, PARSERS, TYPE_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
-const min = (x) => `${Math.round(x)} นาที`;
+const minutes = (x) => `${Math.round(x)} นาที`;
 
 function App() {
   const [parser, setParser] = useState('regex');
   const [query, setQuery] = useState('');
   const [state, setState] = useState(null); // { loading } | { error } | { parser, result }
   const latest = useRef(0);
+  // The last query searched with Enter. A parser switch re-runs only this, never unsubmitted text (a Jev call costs).
+  const submitted = useRef('');
 
   async function run(q, p) {
     if (!q.trim()) return;
+    submitted.current = q;
     const n = ++latest.current;
     setState({ loading: true });
     let next;
@@ -30,7 +33,7 @@ function App() {
 
   function switchParser(p) {
     setParser(p);
-    if (state) run(query, p);
+    run(submitted.current, p);
   }
 
   return (
@@ -41,10 +44,10 @@ function App() {
       </header>
       <fieldset className="toggle">
         <legend>Parser</legend>
-        {['regex', 'jev'].map((p) => (
-          <label key={p}>
-            <input type="radio" name="parser" checked={parser === p} onChange={() => switchParser(p)} />
-            {p === 'regex' ? 'Regex' : 'Jev'}
+        {Object.entries(PARSERS).map(([key, label]) => (
+          <label key={key}>
+            <input type="radio" name="parser" checked={parser === key} onChange={() => switchParser(key)} />
+            {label}
           </label>
         ))}
       </fieldset>
@@ -80,7 +83,7 @@ function Result({ parser, result }) {
           {menuItems.map((m) => (
             <article key={m.id} className="card">
               <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
-              <p>{m.restaurant.name} · {km(m.distanceKm)} · {min(m.deliveryMinutes)}</p>
+              <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
               <p className="calc">
                 มั่นใจ {pct(m.confidence)} = ประเภท {m.factors.type.toFixed(2)} × งบ {m.factors.budget.toFixed(2)} × ความเร็ว {m.factors.urgency.toFixed(2)}
               </p>
@@ -94,7 +97,7 @@ function Result({ parser, result }) {
               <article key={r.id} className="card">
                 <h3>{r.name}</h3>
                 <p>{r.categories.map((c) => CATEGORIES[c]).join(', ')}</p>
-                <p>{km(r.distanceKm)} · {min(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
+                <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
               </article>
             ))}
           </aside>

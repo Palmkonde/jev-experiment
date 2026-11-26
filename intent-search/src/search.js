@@ -22,6 +22,7 @@ import {
   MAX_RECOMMENDED_RESTAURANTS,
   MIN_MATCH_CONFIDENCE,
   MINUTES_PER_KM,
+  PARSERS,
   PRICE_NUMBER_WORDS,
   TYPE_OPTIONS,
   URGENCY_LEVELS,
@@ -29,26 +30,25 @@ import {
   URGENCY_WORDS,
   USER_LOCATION,
 } from './constants.js';
-import { parseJev } from './jev.js';
+import { makeAnswer, parseJev } from './jev.js';
 
 export async function search(db, query, parser, { apiKey } = {}) {
+  if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
   let answers, raw;
-  if (parser === 'regex') {
-    answers = parseRegex(query);
-    raw = { request: { query }, response: answers };
-  } else if (parser === 'jev') {
+  if (parser === 'jev') {
     ({ answers, raw } = await parseJev(query, apiKey));
   } else {
-    throw new Error(`Unknown parser "${parser}"`);
+    answers = parseRegex(query);
+    raw = { request: { query }, response: answers };
   }
   const priceCap = parsePriceNumber(query);
-  const menuItems = scoreMenuItems(db, answers, priceCap)
+  const menuItems = matchMenuItems(readMenuItems(db), answers, priceCap)
     .filter((m) => m.confidence >= MIN_MATCH_CONFIDENCE)
     .sort((a, b) => b.confidence - a.confidence || a.price - b.price);
   return { answers, raw, priceCap, menuItems, restaurants: recommend(menuItems) };
 }
 
-// A restaurant scores as its best shown menu item; menuItems is already sorted best first.
+// A restaurant's match confidence is that of its best shown menu item; menuItems is already sorted best first.
 function recommend(menuItems) {
   const best = new Map();
   for (const m of menuItems) if (!best.has(m.restaurant.id)) best.set(m.restaurant.id, m);
@@ -67,11 +67,7 @@ function parsePriceNumber(query) {
   return found.length ? Math.min(...found) : null;
 }
 
-const oneHot = (options, chosen) => ({
-  chosen,
-  confidence: 1,
-  probabilities: Object.fromEntries(Object.keys(options).map((k) => [k, chosen.includes(k) ? 1 : 0])),
-});
+const oneHot = (options, chosen) => makeAnswer(options, (k) => Number(chosen.includes(k)), 1, chosen);
 
 // The strictest level any word names, or the loosest level when no word is found.
 function strictestLevel(query, words, levels) {
@@ -101,11 +97,12 @@ function distanceKm(lat, lng) {
 }
 
 // Sum of P over the levels whose limit allows the value; a null limit allows anything.
-const allowedP = (probabilities, limits, value) =>
+const allowedProbability = (probabilities, limits, value) =>
   Object.entries(probabilities).reduce((sum, [level, p]) => (limits[level] == null || value <= limits[level] ? sum + p : sum), 0);
 
-function scoreMenuItems(db, answers, priceCap) {
-  const rows = db
+// Every menu item with its food types, and its restaurant's position, prep minutes and categories.
+function readMenuItems(db) {
+  return db
     .prepare(
       `SELECT m.id, m.name, m.price, r.id AS restaurant_id, r.name AS restaurant_name, r.lat, r.lng, r.prep_minutes,
         (SELECT json_group_array(food_type_id) FROM menu_item_food_type WHERE menu_item_id = m.id) AS food_types,
@@ -113,17 +110,20 @@ function scoreMenuItems(db, answers, priceCap) {
       FROM menu_item m JOIN restaurant r ON r.id = m.restaurant_id ORDER BY m.id`,
     )
     .all()
-    .map((r) => ({ ...r, foodTypes: JSON.parse(r.food_types) }));
+    .map((row) => ({ ...row, foodTypes: JSON.parse(row.food_types), categories: JSON.parse(row.categories) }));
+}
+
+function matchMenuItems(items, answers, priceCap) {
   const pricesByType = {};
-  for (const r of rows) for (const t of r.foodTypes) (pricesByType[t] ??= []).push(r.price);
+  for (const item of items) for (const t of item.foodTypes) (pricesByType[t] ??= []).push(item.price);
   for (const prices of Object.values(pricesByType)) prices.sort((a, b) => a - b);
   // Nearest-rank: the highest price within the cheapest `share` of the food type's menu items.
   const capOf = (type, share) => pricesByType[type][Math.ceil(share * pricesByType[type].length) - 1];
-  const P = answers.type.probabilities;
-  return rows.map((r) => {
-    const { foodTypes } = r;
-    const km = distanceKm(r.lat, r.lng);
-    const deliveryMinutes = r.prep_minutes + MINUTES_PER_KM * km;
+  const typeProbabilities = answers.type.probabilities;
+  return items.map((item) => {
+    const { foodTypes } = item;
+    const km = distanceKm(item.lat, item.lng);
+    const deliveryMinutes = item.prep_minutes + MINUTES_PER_KM * km;
     const budgetCaps = Object.fromEntries(
       Object.entries(BUDGET_PRICE_SHARE).map(([level, share]) => [
         level,
@@ -131,16 +131,17 @@ function scoreMenuItems(db, answers, priceCap) {
       ]),
     );
     const factors = {
-      type: Math.min(1, foodTypes.reduce((sum, t) => sum + P[t], P.unspecified)),
-      budget: priceCap == null ? allowedP(answers.budget.probabilities, budgetCaps, r.price) : Number(r.price <= priceCap),
-      urgency: allowedP(answers.urgency.probabilities, URGENCY_MAX_MINUTES, deliveryMinutes),
+      type: Math.min(1, foodTypes.reduce((sum, t) => sum + typeProbabilities[t], typeProbabilities.unspecified)),
+      budget:
+        priceCap == null ? allowedProbability(answers.budget.probabilities, budgetCaps, item.price) : Number(item.price <= priceCap),
+      urgency: allowedProbability(answers.urgency.probabilities, URGENCY_MAX_MINUTES, deliveryMinutes),
     };
     return {
-      id: r.id,
-      name: r.name,
-      price: r.price,
+      id: item.id,
+      name: item.name,
+      price: item.price,
       foodTypes,
-      restaurant: { id: r.restaurant_id, name: r.restaurant_name, categories: JSON.parse(r.categories) },
+      restaurant: { id: item.restaurant_id, name: item.restaurant_name, categories: item.categories },
       distanceKm: km,
       deliveryMinutes,
       factors,
