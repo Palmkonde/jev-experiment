@@ -200,7 +200,7 @@ for c in ["Sub to me and I'll sub back 🙏",
 <p class="note">The SLM code was not run: no GPU or local model runtime was available when this page was written. It shows the shape of the work, not measured results. <span class="tag t-assume">assumption</span></p>
 
 <h3>Rules and a model together</h3>
-<p>Most real systems use both. TypeSafe's own docs tell you to "combine the results with logic in your code"<sup><a href="#r3">[3]</a></sup> and suggest confidence thresholds of 0.7 and 0.3<sup><a href="#r5">[5]</a></sup>. Those thresholds are an if-else on top of JEV's output. This repo does the same in <code>sections/common.py</code>: <code>flag &lt;= low</code> means Auto-keep, <code>flag &gt;= high</code> means Auto-flag, and anything between goes to Human review.</p>
+<p>Most real systems use both. TypeSafe's own docs tell you to "combine the results with logic in your code"<sup><a href="#r3">[3]</a></sup> and suggest confidence thresholds of 0.7 and 0.3<sup><a href="#r5">[5]</a></sup>. Those thresholds are an if-else on top of JEV's output. This repo does the same in <code>comment-moderation/sections/common.py</code>: <code>flag &lt;= low</code> means Auto-keep, <code>flag &gt;= high</code> means Auto-flag, and anything between goes to Human review.</p>
 <p>A common layout is three layers:</p>
 <ol>
   <li><strong>Rules first.</strong> Cheap, deterministic checks catch the obvious cases (a known spam link, an empty comment).</li>
