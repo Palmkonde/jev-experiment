@@ -47,6 +47,10 @@ _Avoid_: near, speed, hurry
 How much the person wants to spend: a price number from the query, or one of four levels from ไม่ได้ระบุ to ถูกมาก, measured against menu items of the same food type.
 _Avoid_: price range, price level
 
+**Price number**:
+A number in the query that a word such as ไม่เกิน, งบ or บาท marks as a price. It sets a hard price cap and replaces the budget level.
+_Avoid_: price limit, max price
+
 **Parser**:
 The method that turns a query into an intent. There are two, and the person picks one in the page.
 _Avoid_: extractor, NLU
@@ -59,6 +63,10 @@ _Avoid_: rule parser, local parser
 A parser that asks Jev typed questions about the query, and uses patterns only for numbers Jev cannot return.
 _Avoid_: AI parser, model parser
 
+**Answer**:
+A parser's reply to one of the three questions about a query (food type, budget, urgency): the chosen option or options, and a probability for every option.
+_Avoid_: prediction, output, slot
+
 **Question confidence**:
 Jev's probability for the answer it gave to one question about a query.
 _Avoid_: parser confidence, certainty
@@ -67,6 +75,20 @@ _Avoid_: parser confidence, certainty
 How sure the search is, from 0 to 1, that a menu item fits the intent. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown.
 _Avoid_: score, relevance, probability
 
+**Factor**:
+One of the three parts of a menu item's match confidence, from 0 to 1: the type factor, the budget factor and the urgency factor. Match confidence is their product.
+_Avoid_: weight, sub-score
+
 **Recommended restaurant**:
 One of up to five restaurants with the highest match confidence for a query, shown beside the menu items.
 _Avoid_: top restaurant, suggested shop
+
+## Tuning
+
+**Adjust point**:
+A value that changes how the search behaves without changing its design, numbered A1 to A10.
+_Avoid_: knob, parameter, setting
+
+**Planted case**:
+A restaurant or menu item placed by hand in the seed data, with a known expected outcome for a given query.
+_Avoid_: fixture, test row
