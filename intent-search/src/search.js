@@ -29,6 +29,7 @@ import {
   URGENCY_WORDS,
   USER_LOCATION,
 } from './constants.js';
+import { parseJev } from './jev.js';
 
 export async function search(db, query, parser, { apiKey } = {}) {
   let answers, raw;
@@ -36,8 +37,7 @@ export async function search(db, query, parser, { apiKey } = {}) {
     answers = parseRegex(query);
     raw = { request: { query }, response: answers };
   } else if (parser === 'jev') {
-    // Ticket 03: one Jev call with apiKey; set answers (this same shape) and raw (the exact JSON sent and received).
-    throw new Error('The Jev parser is not built yet');
+    ({ answers, raw } = await parseJev(query, apiKey));
   } else {
     throw new Error(`Unknown parser "${parser}"`);
   }

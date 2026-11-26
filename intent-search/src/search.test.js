@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BUDGET_LEVELS, TYPE_OPTIONS, URGENCY_LEVELS } from './constants.js';
 import { loadDb } from './db.js';
 import { search } from './search.js';
 
@@ -144,7 +145,44 @@ describe('Regex parser search', () => {
   });
 });
 
-// Ticket 03 replaces this with the real Jev cases.
-it('Jev parser search says it is not built yet', async () => {
-  await expect(search(db, 'ไก่ทอด', 'jev', { apiKey: 'x' })).rejects.toThrow('Jev parser is not built yet');
+// Live Jev API, no mocks: each test spends credits, so they run only when TYPESAFE_API_KEY is exported.
+// Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
+describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 20_000 }, () => {
+  const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
+
+  it('"ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท" shows the 65 บาท ไก่ทอด, not the 95 บาท one, from one pinned-model call', async () => {
+    const query = 'ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท';
+    const result = await jev(query);
+    expect(result.raw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
+    // The pinned model is still served (spec, Further Notes).
+    expect(result.raw.response.model).toBe('jev-1.13.0');
+    expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
+    expect(Object.keys(result.answers.budget.probabilities)).toEqual(Object.keys(BUDGET_LEVELS));
+    expect(Object.keys(result.answers.urgency.probabilities)).toEqual(Object.keys(URGENCY_LEVELS));
+    expect(result.priceCap).toBe(90);
+    const shown = ids(result.menuItems);
+    expect(shown).toEqual(expect.arrayContaining(['fried-chicken-65', 'fried-chicken-with-rice-60']));
+    expect(shown).not.toContain('fried-chicken-95');
+  });
+
+  it('"ไก่ทอดไม่รีบ" shows the ไก่ทอด 40 min away', async () => {
+    expect(ids((await jev('ไก่ทอดไม่รีบ')).menuItems)).toContain('fried-chicken-far-85');
+  });
+
+  it('"อยากกินไก่ทอดเร็วๆ ราคาไม่แพง" shows the cheap, near ไก่ทอด and hides the priciest and the far one', async () => {
+    const shown = ids((await jev('อยากกินไก่ทอดเร็วๆ ราคาไม่แพง')).menuItems);
+    expect(shown).toContain('fried-chicken-65');
+    expect(shown).not.toContain('fried-chicken-139');
+    expect(shown).not.toContain('fried-chicken-far-85');
+  });
+
+  it('"ชาบูราคาไม่แพง" shows the cheaper สุกี้/ชาบู, not nothing', async () => {
+    expect(ids((await jev('ชาบูราคาไม่แพง')).menuItems)).toContain('shabu-199');
+  });
+});
+
+it('Jev parser search with no API key says to set TYPESAFE_API_KEY, and the Regex parser still works', async () => {
+  await expect(search(db, 'ไก่ทอด', 'jev')).rejects.toThrow('TYPESAFE_API_KEY');
+  await expect(search(db, 'ไก่ทอด', 'jev', { apiKey: ' ' })).rejects.toThrow('TYPESAFE_API_KEY');
+  expect((await regex('ไก่ทอด')).menuItems).toHaveLength(14);
 });
