@@ -90,3 +90,36 @@ export const BUDGET_WORDS = {
   normal: ['ราคากลางๆ'],
   unspecified: ['แพงได้', 'ไม่จำกัดงบ'],
 };
+
+// A8: Jev model version, pinned so results don't change when TypeSafe releases a new model.
+export const JEV_MODEL = 'jev-1.13.0';
+
+// A2: the three Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS keys).
+// Score criteria run in BUDGET_LEVELS / URGENCY_LEVELS order: index 0 is the loosest level.
+export const JEV_QUESTIONS = {
+  type: {
+    type: 'choice',
+    instructions: 'ผู้ค้นหาอยากกินอาหารประเภทใด?',
+    criteria: { ...FOOD_TYPES, unspecified: 'ไม่ระบุ: ข้อความค้นหาไม่ได้พูดถึงประเภทอาหาร หรือกินอะไรก็ได้' },
+  },
+  budget: {
+    type: 'score',
+    instructions: 'ผู้ค้นหาอยากได้อาหารราคาแค่ไหน เมื่อเทียบกับราคาทั่วไปของอาหารประเภทนั้น?',
+    criteria: [
+      'ไม่ได้ระบุ: ข้อความค้นหาไม่ได้พูดถึงราคา หรือบอกว่าแพงได้',
+      'ปกติ: ราคาทั่วไป ไม่เอาที่แพงเกินไป',
+      'ประหยัด: อยากได้ราคาถูก ประหยัด หรือไม่แพง',
+      'ถูกมาก: อยากได้ราคาถูกที่สุด',
+    ],
+  },
+  urgency: {
+    type: 'score',
+    instructions: 'ผู้ค้นหาอยากได้อาหารเร็วแค่ไหน?',
+    criteria: [
+      'ไม่ได้ระบุ: ข้อความค้นหาไม่ได้พูดถึงความเร็ว หรือบอกว่าไม่รีบ',
+      'ปกติ: รอเวลาส่งปกติได้',
+      'รีบ: อยากได้เร็ว ส่งไว หรือร้านใกล้ๆ',
+      'ด่วนมาก: ต้องการด่วนมาก เดี๋ยวนี้',
+    ],
+  },
+};
