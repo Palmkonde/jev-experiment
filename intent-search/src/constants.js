@@ -98,13 +98,24 @@ export const BUDGET_WORDS = {
 // A8: Jev model version, pinned so results don't change when TypeSafe releases a new model.
 export const JEV_MODEL = 'jev-1.13.0';
 
-// A2: the three Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS keys).
+// A2: the four Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS / UNWANTED_OPTIONS keys).
 // Score criteria run in BUDGET_LEVELS / URGENCY_LEVELS order: index 0 is the loosest level.
 export const JEV_QUESTIONS = {
   type: {
     type: 'choice',
     instructions: 'ผู้ค้นหาอยากกินอาหารประเภทใด?',
-    criteria: { ...FOOD_TYPES, unspecified: 'ไม่ระบุ: ข้อความค้นหาไม่ได้พูดถึงประเภทอาหาร หรือกินอะไรก็ได้' },
+    criteria: { ...FOOD_TYPES, unspecified: 'ไม่ระบุ: ไม่ได้บอกว่าอยากกินประเภทใด กินอะไรก็ได้ หรือบอกแค่สิ่งที่ไม่ต้องการ' },
+  },
+  unwanted: {
+    type: 'choice',
+    // Tuned from the prototype wording. Without the ไม่รีบ example Jev read "ไก่ทอดไม่รีบ" as unwanted ไก่ทอด (.79).
+    // The no-spaces sentence gave the most to the last of several food names written together, of 18 wordings tried,
+    // but พิซซ่า in "…ไก่ทอดพิซซ่า" still lands on either side of the 0.5 cut between calls.
+    instructions: 'ผู้ค้นหาบอกว่าไม่ต้องการอาหารประเภทใด? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
+    criteria: {
+      ...FOOD_TYPES,
+      none: 'ไม่มี: ไม่ได้บอกว่าไม่ต้องการอาหารประเภทใด คำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ หรือไม่แพง ไม่นับ',
+    },
   },
   budget: {
     type: 'score',
