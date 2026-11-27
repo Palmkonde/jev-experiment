@@ -1,5 +1,6 @@
-// The Jev parser: one TypeSafe system-one call per query, mapped into the answers shape the Regex parser returns,
-// and the relatedness call that follows it. Server only: it needs the API key.
+// The Jev module: two TypeSafe system-one calls. Server only: both need the API key.
+// The Jev parser: one call per query, mapped into the answers shape the Regex parser returns.
+// The relatedness call: after the Jev parser, one call with a relatedness question per menu item name.
 import { JEV_MODEL, JEV_QUESTIONS, QUESTION_OPTIONS, relatednessQuestion } from './constants.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
@@ -31,6 +32,7 @@ export async function askRelatedness(query, names, apiKey) {
 }
 
 // One POST to Jev with `request` as the body; returns the parsed response.
+// A 2xx body that is not JSON comes back as its raw text (null when empty): the caller then throws on the missing answer.
 // Throws an Error the page can show on no key, network error, timeout or a non-2xx status.
 async function askJev(request, apiKey) {
   const key = apiKey?.trim();
