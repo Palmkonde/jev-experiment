@@ -95,12 +95,16 @@ export const JEV_QUESTIONS = {
   unwanted: {
     type: 'choice',
     // Tuned from the prototype wording. Without the ไม่รีบ example Jev read "ไก่ทอดไม่รีบ" as unwanted ไก่ทอด (.79).
-    // The no-spaces sentence gave the most to the last of several food type names written together, of 18 wordings tried,
-    // but พิซซ่า in "…ไก่ทอดพิซซ่า" still lands on either side of the 0.5 cut between calls (the A11 gate hides it).
-    instructions: 'ผู้ค้นหาบอกว่าไม่ต้องการอาหารประเภทใด? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
+    // The no-spaces sentence gave the most to the last of several food type names written together, of 18 wordings tried.
+    // Then 13 more for the A11 gate: "ผู้ค้นหาบอกว่าไม่ต้องการ…" put unwanted ไก่ทอด .27 on "ไก่ทอด" and unwanted
+    // เครื่องดื่ม .81 on "เครื่องดื่มที่ไม่ซ่า", under the gate. Asking which food type the query rejects with a negation
+    // word before its name, and saying a wanted food's name does not count, cut "ไก่ทอด" to .06 to .08. Only the
+    // ไม่ซ่า example fixed "เครื่องดื่มที่ไม่ซ่า" (.07 to .09): ไม่เผ็ด or "ต้มยำที่ไม่เผ็ด" alone left it at .25.
+    instructions:
+      'ผู้ค้นหาปฏิเสธอาหารประเภทใด ด้วยคำอย่าง ไม่ใช่ ไม่เอา หรือยกเว้น นำหน้าชื่ออาหาร? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
     criteria: {
       ...FOOD_TYPES,
-      none: 'ไม่มี: ไม่ได้บอกว่าไม่ต้องการอาหารประเภทใด คำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ หรือไม่แพง ไม่นับ',
+      none: 'ไม่มี: ไม่ได้ปฏิเสธอาหารประเภทใด ชื่ออาหารที่อยากกิน และคำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ ไม่แพง ไม่เผ็ด หรือไม่ซ่า ไม่นับ',
     },
   },
 };
