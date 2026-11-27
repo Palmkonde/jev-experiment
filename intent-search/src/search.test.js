@@ -143,8 +143,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
 
   // Not "ข้าวไก่ทอด": Jev splits it between ข้าวมันไก่ and ไก่ทอด (.59 / .41), the two-wanted-food-types limit.
-  // Known issue (PIPELINE.md): fails every run, unwanted ไก่ทอด .27 to .29 puts all 14 at .71 to .73, under the gate.
-  // Do not loosen the test.
+  // All 14 must reach the gate: the A2 wording keeps unwanted ไก่ทอด at .06 to .08 here (PIPELINE.md Known issues).
   it('"ไก่ทอด" asks the two questions in one pinned-model call and shows all 14 ไก่ทอด menu items', async () => {
     const query = 'ไก่ทอด';
     const result = await jev(query);
@@ -157,7 +156,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   });
 
   // The unwanted question's ไม่มี criterion names ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
-  // Known issue (PIPELINE.md): "ไก่ทอดไม่รีบ" sits at .82 to .84, just over the gate, and failed 1 run in 5.
+  // That keeps unwanted ไก่ทอด at .03 to .04 for "ไก่ทอดไม่รีบ" (PIPELINE.md Known issues).
   it.each(['ไก่ทอดไม่รีบ', 'ไก่ทอดราคาไม่แพง'])('"%s" still shows all 14 ไก่ทอด menu items', async (query) => {
     const { menuItems } = await jev(query);
     expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
@@ -166,8 +165,8 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   describe('relatedness', () => {
     const fizzy = ['น้ำมะนาวโซดา', 'น้ำแดงโซดา', 'โคล่า'];
 
-    // Known issue (PIPELINE.md): "เครื่องดื่มซ่าๆ" sits at .78 to .83, on the gate. "เครื่องดื่มที่ไม่ซ่า" fails every run:
-    // the unwanted question reads ไม่ซ่า as unwanted เครื่องดื่ม (.80) and hides every drink. Do not loosen the test.
+    // All 17 drinks must reach the gate: the A2 wording keeps unwanted เครื่องดื่ม at .03 to .04 for "เครื่องดื่มซ่าๆ" and
+    // .07 to .09 for "เครื่องดื่มที่ไม่ซ่า", the latter only because the ไม่มี criterion names ไม่ซ่า (PIPELINE.md Known issues).
     it.each([
       ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
       ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
@@ -222,7 +221,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(Object.keys(result.answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });
 
-    // The A11 gate hides เบอร์เกอร์/พิซซ่า (0.35 to 0.60 over 8 calls), which used to land on either side of the 0.5 cut.
+    // The A11 gate hides เบอร์เกอร์/พิซซ่า (match confidence 0.04 to 0.37 over 8 calls), which used to land on either side of the 0.5 cut.
     it('"ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" hides all three food types and still shows ก๋วยเตี๋ยว and ส้มตำ', async () => {
       const types = shownTypes((await jev('ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า')).menuItems);
       for (const t of ['fried_chicken', 'burger_pizza', 'drink']) expect(types).not.toContain(t);
