@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET_LEVELS, TYPE_OPTIONS, URGENCY_LEVELS } from './constants.js';
+import { BUDGET_LEVELS, FOOD_TYPES, TYPE_OPTIONS, URGENCY_LEVELS } from './constants.js';
 import { loadDb } from './db.js';
 import { search } from './search.js';
 
@@ -15,7 +15,7 @@ describe('Regex parser search', () => {
     expect(result.menuItems).toHaveLength(14);
     expect(ids(result.menuItems)).toEqual(expect.arrayContaining(['fried-chicken-139', 'fried-chicken-far-85']));
     for (const m of result.menuItems) {
-      expect(m.factors).toEqual({ type: 1, budget: 1, urgency: 1 });
+      expect(m.factors).toEqual({ type: 1, exclusion: 1, budget: 1, urgency: 1 });
       expect(m.confidence).toBe(1);
     }
   });
@@ -128,6 +128,28 @@ describe('Regex parser search', () => {
     expect(result.answers.budget.chosen).toEqual(['cheap']);
     expect(new Set(result.menuItems.flatMap((m) => m.foodTypes)).size).toBeGreaterThanOrEqual(10);
     expect(ids(result.menuItems)).not.toContain('shabu-599');
+  });
+
+  it('answers the unwanted food type question with ไม่มี at 100%: the Regex parser reads no negation', async () => {
+    const { unwanted } = (await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด')).answers;
+    expect(Object.keys(unwanted.probabilities)).toEqual([...Object.keys(FOOD_TYPES), 'none']);
+    expect(unwanted).toMatchObject({ chosen: ['none'], confidence: 1 });
+    for (const [k, p] of Object.entries(unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
+  });
+
+  it('gives every menu item an exclusion factor of 1', async () => {
+    const { menuItems } = await regex('อยากกินอะไรก็ได้');
+    expect(menuItems).toHaveLength(95);
+    for (const m of menuItems) {
+      expect(m.factors).toEqual({ type: 1, exclusion: 1, budget: 1, urgency: 1 });
+      expect(m.confidence).toBe(1);
+    }
+  });
+
+  it('"อะไรก็ได้ที่ไม่ใช่ไก่ทอด" still shows the ไก่ทอด menu items: no negation in the Regex parser', async () => {
+    const { menuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
+    expect(menuItems).toHaveLength(14);
+    for (const m of menuItems) expect(m.foodTypes).toContain('fried_chicken');
   });
 
   describe('recommended restaurants', () => {

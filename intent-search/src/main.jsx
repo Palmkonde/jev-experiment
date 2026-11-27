@@ -1,12 +1,17 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BUDGET_LEVELS, CATEGORIES, JEV_QUESTIONS, PARSERS, TYPE_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
+import { BUDGET_LEVELS, CATEGORIES, JEV_QUESTIONS, PARSERS, TYPE_OPTIONS, UNWANTED_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
-// The three questions: card label and answer options, in JEV_QUESTIONS order.
-const QUESTIONS = { type: ['ประเภท', TYPE_OPTIONS], budget: ['งบ', BUDGET_LEVELS], urgency: ['ความเร็ว', URGENCY_LEVELS] };
+// The four questions: card label and answer options, in card order.
+const QUESTIONS = {
+  type: ['ประเภท', TYPE_OPTIONS],
+  unwanted: ['ไม่เอา', UNWANTED_OPTIONS],
+  budget: ['งบ', BUDGET_LEVELS],
+  urgency: ['ความเร็ว', URGENCY_LEVELS],
+};
 
 function App() {
   const [parser, setParser] = useState('regex');
@@ -94,7 +99,8 @@ function QuestionCard({ q, parser, result }) {
   const head = (
     <>
       <span className="q-label">{label}</span>
-      <span className="q-text">{JEV_QUESTIONS[q].instructions}</span>
+      {/* No unwanted instructions until ticket 02 adds the question to JEV_QUESTIONS. */}
+      <span className="q-text">{JEV_QUESTIONS[q]?.instructions}</span>
     </>
   );
   if (!answer) return <div className="card">{head}<span className="q-answer">รอ…</span></div>;
@@ -132,7 +138,8 @@ function Results({ result: { menuItems, restaurants } }) {
           <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
           <p className="calc">
-            มั่นใจ {pct(m.confidence)} = ประเภท {m.factors.type.toFixed(2)} × งบ {m.factors.budget.toFixed(2)} × ความเร็ว {m.factors.urgency.toFixed(2)}
+            มั่นใจ {pct(m.confidence)} = ประเภท {m.factors.type.toFixed(2)} × ไม่เอา {m.factors.exclusion.toFixed(2)} × งบ{' '}
+            {m.factors.budget.toFixed(2)} × ความเร็ว {m.factors.urgency.toFixed(2)}
           </p>
         </article>
       ))}

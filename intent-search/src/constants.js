@@ -35,8 +35,9 @@ export const CATEGORIES = {
   shabu_mookata: 'ชาบู/หมูกระทะ',
 };
 
-// Answer options for the three questions. Budget and urgency run loosest first, strictest last.
+// Answer options for the four questions. Budget and urgency run loosest first, strictest last.
 export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
+export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
 export const BUDGET_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', cheap: 'ประหยัด', very_cheap: 'ถูกมาก' };
 export const URGENCY_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', urgent: 'รีบ', very_urgent: 'ด่วนมาก' };
 
