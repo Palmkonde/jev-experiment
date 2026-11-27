@@ -127,9 +127,9 @@ function matchMenuItems(items, answers, priceCap) {
   const capOf = (type, share) => pricesByType[type][Math.ceil(share * pricesByType[type].length) - 1];
   const typeProbabilities = answers.type.probabilities;
   // Dividing by the top food type reads all of a split across several unwanted food types as unwanted.
-  const unwanted = answers.unwanted.probabilities;
-  const top = Math.max(...Object.keys(FOOD_TYPES).map((t) => unwanted[t]));
-  const unwantedShare = (t) => (top ? ((1 - unwanted.none) * unwanted[t]) / top : 0);
+  const unwantedProbabilities = answers.unwanted.probabilities;
+  const top = Math.max(...Object.keys(FOOD_TYPES).map((t) => unwantedProbabilities[t]));
+  const unwantedShare = (t) => (top ? ((1 - unwantedProbabilities.none) * unwantedProbabilities[t]) / top : 0);
   return items.map((item) => {
     const { foodTypes } = item;
     const km = distanceKm(item.lat, item.lng);

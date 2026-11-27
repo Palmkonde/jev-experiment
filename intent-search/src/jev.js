@@ -52,13 +52,11 @@ function toAnswers(response) {
     if (!a?.probabilities) throw new Error(`Jev's response has no answer for "${q}"`);
     return a;
   };
-  const fromChoice = (q, options) => {
-    const a = jevAnswer(q);
-    return makeAnswer(options, (k) => a.probabilities[k] ?? 0, a.confidence, [a.choice]);
-  };
+  const fromChoice = ({ confidence, probabilities, choice }, options) =>
+    makeAnswer(options, (k) => probabilities[k] ?? 0, confidence, [choice]);
   return {
-    type: fromChoice('type', TYPE_OPTIONS),
-    unwanted: fromChoice('unwanted', UNWANTED_OPTIONS),
+    type: fromChoice(jevAnswer('type'), TYPE_OPTIONS),
+    unwanted: fromChoice(jevAnswer('unwanted'), UNWANTED_OPTIONS),
     budget: fromScore('budget', jevAnswer('budget'), BUDGET_LEVELS),
     urgency: fromScore('urgency', jevAnswer('urgency'), URGENCY_LEVELS),
   };

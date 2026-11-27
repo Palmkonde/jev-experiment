@@ -75,7 +75,7 @@ flowchart TD
     I --> TF["Type factor<br/>Jev: P(any of its food types) + P(ไม่ระบุ)<br/>Regex: 1 if a found type matches, or none found, else 0"]
     I --> BF["A4 Budget factor<br/>sum of P(levels whose cap ≥ price)<br/>caps = cheapest 25 / 50 / 90 % of its food type<br/>two food types: the looser cap<br/>or 1 / 0 against the price number"]
     D --> UF["A3 Urgency factor<br/>sum of P(levels whose cap ≥ delivery time)<br/>caps = none / 45 / 30 / 20 min"]
-    I --> EF["Exclusion factor<br/>1 − the largest unwanted share of its food types<br/>unwanted share of t = (1 − P(ไม่มี)) × P(t) / top<br/>top = the highest P over the 15 food types<br/>Regex: always 1"]
+    I --> EF["Exclusion factor<br/>1 − the largest unwanted share of its food types<br/>unwanted share of t = (1 − P(ไม่มี)) × P(t) / top, or 0 when top is 0<br/>top = the highest P over the 15 food types<br/>Regex: always 1"]
     TF --> X["Match confidence = type × exclusion × budget × urgency<br/>the card shows all four factors"]
     EF --> X
     BF --> X
@@ -201,3 +201,7 @@ Each one becomes a single named value in the code.
 - A menu item with two food types uses the looser budget cap of the two.
 - The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Jev cases are skipped without `TYPESAFE_API_KEY`.
 - Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… npm test`.
+
+## Known issues
+
+- The live test for "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" fails about 2 runs in 5. Jev splits the unwanted answer differently between calls, so the เบอร์เกอร์/พิซซ่า menu items are hidden in only about 7 of 12 calls (see the exclusion worked example in chart 4). 18 A2 wordings were tried and none fixed it. A fix needs a change to the exclusion rule or to the shape of the unwanted question. The test is kept as it is.

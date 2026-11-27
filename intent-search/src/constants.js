@@ -109,7 +109,7 @@ export const JEV_QUESTIONS = {
   unwanted: {
     type: 'choice',
     // Tuned from the prototype wording. Without the ไม่รีบ example Jev read "ไก่ทอดไม่รีบ" as unwanted ไก่ทอด (.79).
-    // The no-spaces sentence gave the most to the last of several food names written together, of 18 wordings tried,
+    // The no-spaces sentence gave the most to the last of several food type names written together, of 18 wordings tried,
     // but พิซซ่า in "…ไก่ทอดพิซซ่า" still lands on either side of the 0.5 cut between calls.
     instructions: 'ผู้ค้นหาบอกว่าไม่ต้องการอาหารประเภทใด? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
     criteria: {
