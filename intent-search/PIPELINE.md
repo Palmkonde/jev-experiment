@@ -22,7 +22,7 @@ flowchart TD
     G -->|no| H
     G -->|yes| RQ["A12 Second Jev call: relatedness, once per search<br/>skipped when no menu item passes<br/>see chart 5"]
     RQ --> MJ["Menu item cards<br/>relatedness first, then confidence, then cheapest"]
-    M --> RR["A7 Recommended restaurants<br/>confidence = its best menu item<br/>top 5, ties by fastest delivery"]
+    M --> RR["A7 Recommended restaurants<br/>best menu item = its first menu item card<br/>Regex parser: ranked by that menu item's confidence<br/>Jev parser: ranked by that menu item's relatedness<br/>top 5, ties by fastest delivery"]
     MJ --> RR
     A --> P["Question cards: answer, confidence, P per option<br/>raw request / response panel, with the relatedness call after the Jev parser"]
 
