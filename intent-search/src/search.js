@@ -15,8 +15,9 @@
 //     confidence = type × exclusion, only ≥ A6 and within the filters, highest first, then cheapest.
 //     After the Jev parser: only confidence ≥ A11, and relatedness = P(yes) of its name's relatedness question (A12),
 //     sorted by relatedness first. After the Regex parser there is no relatedness.
-//   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence }]
-//     confidence and delivery time of its best menu item, at most A7, highest first, then fastest.
+//   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence, relatedness }]
+//     those of its best menu item, its first in menuItems; at most A7, highest confidence first, then fastest.
+//     After the Jev parser: ranked by relatedness instead of confidence. After the Regex parser there is no relatedness.
 // }
 // Numbers are unrounded; the page formats them.
 import {
@@ -66,13 +67,20 @@ function checkFilter(name, value) {
   if (value != null && !(Number.isFinite(value) && value >= 0)) throw new Error(`${name} must be a number ≥ 0, got ${value}`);
 }
 
-// A restaurant's match confidence is that of its best shown menu item; menuItems is already sorted best first.
+// A restaurant's match confidence and relatedness are those of its best shown menu item; menuItems is already sorted best first.
 function recommend(menuItems) {
   const best = new Map();
   for (const m of menuItems) if (!best.has(m.restaurant.id)) best.set(m.restaurant.id, m);
   return [...best.values()]
-    .map(({ restaurant, distanceKm, deliveryMinutes, confidence }) => ({ ...restaurant, distanceKm, deliveryMinutes, confidence }))
-    .sort((a, b) => b.confidence - a.confidence || a.deliveryMinutes - b.deliveryMinutes)
+    .map(({ restaurant, distanceKm, deliveryMinutes, confidence, relatedness }) => ({
+      ...restaurant,
+      distanceKm,
+      deliveryMinutes,
+      confidence,
+      ...(relatedness != null && { relatedness }),
+    }))
+    // Ranked by relatedness after the Jev parser, by match confidence after the Regex parser (no relatedness).
+    .sort((a, b) => (b.relatedness ?? b.confidence) - (a.relatedness ?? a.confidence) || a.deliveryMinutes - b.deliveryMinutes)
     .slice(0, MAX_RECOMMENDED_RESTAURANTS);
 }
 

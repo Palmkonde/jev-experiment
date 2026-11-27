@@ -182,6 +182,7 @@ function Results({ result: { menuItems, restaurants } }) {
                 <h3>{r.name}</h3>
                 <p>{r.categories.map((c) => CATEGORIES[c]).join(', ')}</p>
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
+                {r.relatedness != null && <p className="calc">เกี่ยวข้อง {pct(r.relatedness)}</p>}
               </article>
             ))}
           </div>
