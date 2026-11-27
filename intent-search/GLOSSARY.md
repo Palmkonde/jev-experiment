@@ -36,8 +36,12 @@ The raw text a person types into the search bar.
 _Avoid_: keyword, search term, prompt
 
 **Intent**:
-What the search understood from a query: the food type wanted, the budget, and the urgency.
+What the search understood from a query: the food type wanted, the unwanted food types, the budget, and the urgency.
 _Avoid_: filters, parsed query, slots
+
+**Unwanted food type**:
+A food type the query says the person does not want, such as ไก่ทอด in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". A menu item with an unwanted food type is hidden, even when its other food types are wanted.
+_Avoid_: excluded type, exception, negative filter
 
 **Urgency**:
 How fast the person wants the food, on four levels from ไม่ได้ระบุ to ด่วนมาก. Each level allows a longest delivery time.
@@ -64,7 +68,7 @@ A parser that asks Jev typed questions about the query, and uses patterns only f
 _Avoid_: AI parser, model parser
 
 **Answer**:
-A parser's reply to one of the three questions about a query (food type, budget, urgency): the chosen option or options, and a probability for every option.
+A parser's reply to one of the four questions about a query (food type wanted, unwanted food type, budget, urgency): the chosen option or options, and a probability for every option.
 _Avoid_: prediction, output, slot
 
 **Question confidence**:
@@ -76,7 +80,7 @@ How sure the search is, from 0 to 1, that a menu item fits the intent. A restaur
 _Avoid_: score, relevance, probability
 
 **Factor**:
-One of the three parts of a menu item's match confidence, from 0 to 1: the type factor, the budget factor and the urgency factor. Match confidence is their product.
+One of the four parts of a menu item's match confidence, from 0 to 1: the type factor, the exclusion factor, the budget factor and the urgency factor. Match confidence is their product.
 _Avoid_: weight, sub-score
 
 **Recommended restaurant**:
