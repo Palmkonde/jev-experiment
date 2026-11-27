@@ -164,6 +164,13 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
 
   describe('relatedness', () => {
     const fizzy = ['น้ำมะนาวโซดา', 'น้ำแดงโซดา', 'โคล่า'];
+    // Each pair of neighbours is in order: the first key whose values differ is higher for the earlier one.
+    const expectSortedBy = (list, ...keys) => {
+      for (let i = 1; i < list.length; i++) {
+        const key = keys.find((k) => k(list[i - 1]) !== k(list[i]));
+        if (key) expect(key(list[i - 1])).toBeGreaterThan(key(list[i]));
+      }
+    };
 
     // All 17 drinks must reach the gate: the A2 wording keeps unwanted เครื่องดื่ม at .03 to .04 for "เครื่องดื่มซ่าๆ" and
     // .07 to .09 for "เครื่องดื่มที่ไม่ซ่า", the latter only because the ไม่มี criterion names ไม่ซ่า (PIPELINE.md Known issues).
@@ -192,12 +199,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
         expect(m.relatedness).toBeLessThanOrEqual(1);
       }
       // Relatedness highest first, then match confidence highest first, then cheapest.
-      for (let i = 1; i < menuItems.length; i++) {
-        const [a, b] = [menuItems[i - 1], menuItems[i]];
-        if (a.relatedness !== b.relatedness) expect(a.relatedness).toBeGreaterThan(b.relatedness);
-        else if (a.confidence !== b.confidence) expect(a.confidence).toBeGreaterThan(b.confidence);
-        else expect(a.price).toBeLessThanOrEqual(b.price);
-      }
+      expectSortedBy(menuItems, (m) => m.relatedness, (m) => m.confidence, (m) => -m.price);
     });
 
     it('"เครื่องดื่มซ่าๆ" recommends first the restaurant of the first menu item, with its relatedness', async () => {
@@ -205,11 +207,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(fizzy).toContain(menuItems[0].name);
       expect(restaurants[0]).toMatchObject({ id: menuItems[0].restaurant.id, relatedness: menuItems[0].relatedness });
       // Relatedness highest first, then fastest.
-      for (let i = 1; i < restaurants.length; i++) {
-        const [a, b] = [restaurants[i - 1], restaurants[i]];
-        if (a.relatedness !== b.relatedness) expect(a.relatedness).toBeGreaterThan(b.relatedness);
-        else expect(a.deliveryMinutes).toBeLessThanOrEqual(b.deliveryMinutes);
-      }
+      expectSortedBy(restaurants, (r) => r.relatedness, (r) => -r.deliveryMinutes);
     });
   });
 
