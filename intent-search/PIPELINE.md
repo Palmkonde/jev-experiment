@@ -17,12 +17,12 @@ flowchart TD
     F -->|no| H["Hidden"]
     F -->|yes| L{"Filters, buttons on the page<br/>price ≤ ราคาไม่เกิน: ไม่จำกัด · 50 · 100 · 200 บาท<br/>delivery time ≤ ส่งภายใน: ไม่จำกัด · 15 · 20 · 30 นาที"}
     L -->|no| H
-    L -->|"yes, Regex parser"| M["Menu item cards<br/>highest confidence first, then cheapest"]
+    L -->|"yes, Regex parser"| M["Menu item cards<br/>highest confidence first, then cheapest, then fastest"]
     L -->|"yes, Jev parser"| G{"A11 Gate<br/>match confidence ≥ 0.8?"}
     G -->|no| H
     G -->|yes| RQ["A12 Second Jev call: relatedness, once per search<br/>skipped when no menu item passes<br/>see chart 5"]
-    RQ --> MJ["Menu item cards<br/>relatedness first, then confidence, then cheapest"]
-    M --> RR["A7 Recommended restaurants<br/>best menu item = its first menu item card<br/>Regex parser: ranked by that menu item's confidence<br/>Jev parser: ranked by that menu item's relatedness<br/>top 5, ties by fastest delivery"]
+    RQ --> MJ["Menu item cards<br/>relatedness first, then confidence, then cheapest, then fastest"]
+    M --> RR["A7 Recommended restaurants, top 5<br/>best menu item = its first menu item card<br/>Regex parser: ranked by that menu item's confidence, ties by fastest delivery<br/>Jev parser: in the order of those menu item cards,<br/>so the first one sells the first menu item"]
     MJ --> RR
     A --> P["Question cards: answer, confidence, P per option<br/>raw request / response panel, with the relatedness call after the Jev parser"]
 
@@ -97,7 +97,7 @@ flowchart TD
     N --> REQ["A8 One Jev request<br/>model jev-1.13.0<br/>state = { query }"]
     REQ --> QS["A12 One noul per name<br/>เมนู #quot;name#quot; กับคำค้นหาเกี่ยวข้องกันไหม<br/>yes = เกี่ยวข้องกันมากที่สุด · no = ไม่เกี่ยวข้องกันเลย"]
     QS --> R["Relatedness = P(yes) of its name<br/>a missing answer makes the search throw"]
-    R --> SORT["Sort: relatedness highest first<br/>then match confidence highest first<br/>then cheapest"]
+    R --> SORT["Sort: relatedness highest first<br/>then match confidence highest first<br/>then cheapest, then fastest"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
     class REQ,QS adjust
@@ -123,7 +123,7 @@ sequenceDiagram
     S->>S: match, keep ≥ 0.5 and within the filters, keep ≥ the 0.8 gate
     S->>J: POST /v1/systemone, one relatedness question per unique name (skipped when none pass the gate)
     J-->>S: P(yes) per name
-    S->>S: sort by relatedness, then confidence, then price
+    S->>S: sort by relatedness, then confidence, then price, then delivery time
     S-->>B: answers, menu items, recommended restaurants, raw and relatednessRaw request and response
 ```
 

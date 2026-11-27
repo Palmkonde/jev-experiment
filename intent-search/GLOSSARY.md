@@ -88,7 +88,7 @@ Jev's probability, from 0 to 1, from the relatedness question, that a menu item 
 _Avoid_: P(match), similarity, relevance, score
 
 **Recommended restaurant**:
-One of up to five restaurants with the highest match confidence for a query, shown beside the menu items. After the Jev parser, they are ranked by the relatedness of their best menu item instead.
+One of up to five restaurants with the highest match confidence for a query, shown beside the menu items. After the Jev parser, they follow the order of their best menu items instead, so they are ranked by relatedness first and the first one sells the first menu item.
 _Avoid_: top restaurant, suggested shop
 
 ## Tuning

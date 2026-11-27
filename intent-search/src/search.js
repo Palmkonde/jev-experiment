@@ -12,12 +12,12 @@
 //     or when no menu item reaches the gate (A11): then the call is skipped and no menu items are shown.
 //   menuItems: [{ id, name, price, foodTypes: [key], restaurant: { id, name, categories: [key] },
 //                 distanceKm, deliveryMinutes, factors: { type, exclusion }, confidence, relatedness }]
-//     confidence = type × exclusion, only ≥ A6 and within the filters, highest first, then cheapest.
+//     confidence = type × exclusion, only ≥ A6 and within the filters, highest first, then cheapest, then fastest.
 //     After the Jev parser: only confidence ≥ A11, and relatedness = P(yes) of its name's relatedness question (A12),
 //     sorted by relatedness first. After the Regex parser there is no relatedness.
 //   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence, relatedness }]
 //     those of its best menu item, its first in menuItems; at most A7, highest confidence first, then fastest.
-//     After the Jev parser: ranked by relatedness instead of confidence. After the Regex parser there is no relatedness.
+//     After the Jev parser: in the order of their best menu items in menuItems. After the Regex parser there is no relatedness.
 // }
 // Numbers are unrounded; the page formats them.
 import {
@@ -57,7 +57,7 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes }
       for (const m of menuItems) m.relatedness = relatednessCall.relatedness[m.name];
     }
   }
-  menuItems.sort((a, b) => rank(b) - rank(a) || b.confidence - a.confidence || a.price - b.price);
+  menuItems.sort((a, b) => rank(b) - rank(a) || b.confidence - a.confidence || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes);
   return { answers, raw, relatednessRaw, menuItems, restaurants: recommend(menuItems) };
 }
 
@@ -74,16 +74,17 @@ function checkFilter(name, value) {
 function recommend(menuItems) {
   const best = new Map();
   for (const m of menuItems) if (!best.has(m.restaurant.id)) best.set(m.restaurant.id, m);
-  return [...best.values()]
-    .map(({ restaurant, distanceKm, deliveryMinutes, confidence, relatedness }) => ({
-      ...restaurant,
-      distanceKm,
-      deliveryMinutes,
-      confidence,
-      ...(relatedness != null && { relatedness }),
-    }))
-    .sort((a, b) => rank(b) - rank(a) || a.deliveryMinutes - b.deliveryMinutes)
-    .slice(0, MAX_RECOMMENDED_RESTAURANTS);
+  const restaurants = [...best.values()].map(({ restaurant, distanceKm, deliveryMinutes, confidence, relatedness }) => ({
+    ...restaurant,
+    distanceKm,
+    deliveryMinutes,
+    confidence,
+    ...(relatedness != null && { relatedness }),
+  }));
+  // After the Jev parser, restaurants keep the order of their best menu items (the Map keeps first-seen order),
+  // so the first one sells the first menu item. After the Regex parser: highest match confidence first, then fastest.
+  if (restaurants[0]?.relatedness == null) restaurants.sort((a, b) => rank(b) - rank(a) || a.deliveryMinutes - b.deliveryMinutes);
+  return restaurants.slice(0, MAX_RECOMMENDED_RESTAURANTS);
 }
 
 const oneHot = (options, chosen) => makeAnswer(options, (k) => Number(chosen.includes(k)), 1, chosen);

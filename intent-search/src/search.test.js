@@ -103,6 +103,14 @@ describe('Regex parser search', () => {
     }
   });
 
+  it('breaks a full tie in match confidence and price by the faster delivery time', async () => {
+    // The four น้ำเก๊กฮวย are 20 บาท each; the seed lists far-fried-chicken (the slowest) first.
+    const kekHuay = (await regex('เครื่องดื่ม')).menuItems.filter((m) => m.name === 'น้ำเก๊กฮวย');
+    expect(kekHuay).toHaveLength(4);
+    const minutes = kekHuay.map((m) => m.deliveryMinutes);
+    expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
+  });
+
   it('"อะไรก็ได้ที่ไม่ใช่ไก่ทอด" still shows the ไก่ทอด menu items: no negation in the Regex parser', async () => {
     const { menuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
     expect(menuItems).toHaveLength(14);
@@ -178,7 +186,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
       ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
     ])('"%s" shows all 17 drink menu items, the 3 fizzy drinks %s', async (query, _, pick) => {
-      const { menuItems, relatednessRaw } = await jev(query);
+      const { menuItems, relatednessRaw, restaurants } = await jev(query);
       expect(menuItems).toHaveLength(17);
       for (const m of menuItems) expect(m.foodTypes).toContain('drink');
       expect(pick(menuItems.map((m) => m.name)).sort()).toEqual([...fizzy].sort());
@@ -198,16 +206,12 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
         expect(m.relatedness).toBeGreaterThanOrEqual(0);
         expect(m.relatedness).toBeLessThanOrEqual(1);
       }
-      // Relatedness highest first, then match confidence highest first, then cheapest.
-      expectSortedBy(menuItems, (m) => m.relatedness, (m) => m.confidence, (m) => -m.price);
-    });
+      // Relatedness highest first, then match confidence highest first, then cheapest, then fastest.
+      expectSortedBy(menuItems, (m) => m.relatedness, (m) => m.confidence, (m) => -m.price, (m) => -m.deliveryMinutes);
 
-    it('"เครื่องดื่มซ่าๆ" recommends first the restaurant of the first menu item, with its relatedness', async () => {
-      const { menuItems, restaurants } = await jev('เครื่องดื่มซ่าๆ');
-      expect(fizzy).toContain(menuItems[0].name);
-      expect(restaurants[0]).toMatchObject({ id: menuItems[0].restaurant.id, relatedness: menuItems[0].relatedness });
-      // Relatedness highest first, then fastest.
-      expectSortedBy(restaurants, (r) => r.relatedness, (r) => -r.deliveryMinutes);
+      // Recommended restaurants follow the menu item order: the first one sells the first menu item, with its relatedness.
+      expect(ids(restaurants)).toEqual([...new Set(menuItems.map((m) => m.restaurant.id))].slice(0, 5));
+      expect(restaurants[0].relatedness).toBe(menuItems[0].relatedness);
     });
   });
 
