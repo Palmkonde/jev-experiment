@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BUDGET_LEVELS, CATEGORIES, PARSERS, TYPE_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
+import { BUDGET_LEVELS, CATEGORIES, JEV_QUESTIONS, PARSERS, TYPE_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
+// The three questions: card label and answer options, in JEV_QUESTIONS order.
+const QUESTIONS = { type: ['ประเภท', TYPE_OPTIONS], budget: ['งบ', BUDGET_LEVELS], urgency: ['ความเร็ว', URGENCY_LEVELS] };
 
 function App() {
   const [parser, setParser] = useState('regex');
@@ -60,39 +62,84 @@ function App() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </form>
-      {state?.loading && <p>กำลังค้นหา…</p>}
-      {state?.error && <p className="error" role="alert">{state.error}</p>}
-      {state?.result && <Result parser={state.parser} result={state.result} />}
+      <div className="layout">
+        <aside aria-label="คำถาม">
+          <h2>คำถาม</h2>
+          {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} parser={state?.parser} result={state?.result} />)}
+        </aside>
+        <section aria-label="ผลการค้นหา">
+          {!state && <p>ยังไม่ได้ค้นหา</p>}
+          {state?.loading && <p>กำลังค้นหา…</p>}
+          {state?.error && <p className="error" role="alert">{state.error}</p>}
+          {state?.result && <Results result={state.result} />}
+        </section>
+      </div>
+      {state?.result && (
+        <details className="raw">
+          <summary>Raw request / response</summary>
+          <h4>Request</h4>
+          <pre>{JSON.stringify(state.result.raw.request, null, 2)}</pre>
+          <h4>Response</h4>
+          <pre>{JSON.stringify(state.result.raw.response, null, 2)}</pre>
+        </details>
+      )}
     </main>
   );
 }
 
-function Result({ parser, result }) {
-  const { answers, priceCap, menuItems, restaurants, raw } = result;
-  const conf = (answer) => (parser === 'jev' ? ` ${pct(answer.confidence)}` : '');
+// One question: collapsed it shows the chosen option(s) and, for Jev, the question confidence; expanded, P for every option.
+function QuestionCard({ q, parser, result }) {
+  const [label, options] = QUESTIONS[q];
+  const answer = result?.answers[q];
+  const head = (
+    <>
+      <span className="q-label">{label}</span>
+      <span className="q-text">{JEV_QUESTIONS[q].instructions}</span>
+    </>
+  );
+  if (!answer) return <div className="card">{head}<span className="q-answer">รอ…</span></div>;
+  const priceCap = q === 'budget' ? result.priceCap : null;
+  return (
+    <details className="card">
+      <summary>
+        {head}
+        <span className="q-answer">
+          <span>{priceCap == null ? answer.chosen.map((k) => options[k]).join(', ') : `≤ ${priceCap} บาท จากตัวเลข`}</span>
+          {parser === 'jev' && <span>{pct(answer.confidence)}</span>}
+        </span>
+      </summary>
+      {priceCap != null && <p className="calc">ใช้ราคาจากตัวเลขแทนคำตอบนี้</p>}
+      <ul className="probs">
+        {Object.entries(options).map(([k, name]) => (
+          <li key={k} className={answer.chosen.includes(k) ? 'chosen' : undefined}>
+            <span>{name}</span>
+            <meter min="0" max="1" value={answer.probabilities[k]} aria-label={name} />
+            <span>{pct(answer.probabilities[k])}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Results({ result: { menuItems, restaurants } }) {
   return (
     <>
-      <ul className="chips" aria-label="สิ่งที่ค้นหาเข้าใจ">
-        <li>ประเภท: {answers.type.chosen.map((k) => TYPE_OPTIONS[k]).join(', ')}{conf(answers.type)}</li>
-        <li>งบ: {priceCap == null ? `${BUDGET_LEVELS[answers.budget.chosen[0]]}${conf(answers.budget)}` : `≤ ${priceCap} บาท จากตัวเลข`}</li>
-        <li>ความเร็ว: {URGENCY_LEVELS[answers.urgency.chosen[0]]}{conf(answers.urgency)}</li>
-      </ul>
-      <div className="columns">
-        <section aria-label="เมนู">
-          {menuItems.length === 0 && <p>ไม่พบเมนูที่ตรง</p>}
-          {menuItems.map((m) => (
-            <article key={m.id} className="card">
-              <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
-              <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
-              <p className="calc">
-                มั่นใจ {pct(m.confidence)} = ประเภท {m.factors.type.toFixed(2)} × งบ {m.factors.budget.toFixed(2)} × ความเร็ว {m.factors.urgency.toFixed(2)}
-              </p>
-            </article>
-          ))}
-        </section>
-        {restaurants.length > 0 && (
-          <aside>
-            <h2>ร้านอาหารแนะนำ</h2>
+      <h2>เมนู ({menuItems.length})</h2>
+      {menuItems.length === 0 && <p>ไม่พบเมนูที่ตรง</p>}
+      {menuItems.map((m) => (
+        <article key={m.id} className="card">
+          <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
+          <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
+          <p className="calc">
+            มั่นใจ {pct(m.confidence)} = ประเภท {m.factors.type.toFixed(2)} × งบ {m.factors.budget.toFixed(2)} × ความเร็ว {m.factors.urgency.toFixed(2)}
+          </p>
+        </article>
+      ))}
+      {restaurants.length > 0 && (
+        <section className="restaurants" aria-label="ร้านอาหารแนะนำ">
+          <h2>ร้านอาหารแนะนำ</h2>
+          <div className="row">
             {restaurants.map((r) => (
               <article key={r.id} className="card">
                 <h3>{r.name}</h3>
@@ -100,16 +147,9 @@ function Result({ parser, result }) {
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
               </article>
             ))}
-          </aside>
-        )}
-      </div>
-      <details>
-        <summary>Raw request / response</summary>
-        <h4>Request</h4>
-        <pre>{JSON.stringify(raw.request, null, 2)}</pre>
-        <h4>Response</h4>
-        <pre>{JSON.stringify(raw.response, null, 2)}</pre>
-      </details>
+          </div>
+        </section>
+      )}
     </>
   );
 }

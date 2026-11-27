@@ -12,17 +12,27 @@
   .toggle { border: 0; padding: 0; margin: 0 0 8px; display: flex; gap: 16px; }
   .toggle legend { float: left; margin-right: 8px; font-weight: 600; }
   input[type=search] { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 1rem; border: 1px solid #bbb; border-radius: 8px; }
-  .chips { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { background: #e4ecf7; border-radius: 999px; padding: 4px 12px; }
-  .columns { display: grid; gap: 16px; }
-  @media (min-width: 900px) { .columns { grid-template-columns: 1fr 320px; align-items: start; } }
+  .layout { display: grid; gap: 16px; margin-top: 16px; }
+  @media (min-width: 900px) { .layout { grid-template-columns: 320px 1fr; align-items: start; } }
+  h2 { margin: 0 0 8px; font-size: 1.1rem; }
   .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
   .card h3 { margin: 0 0 4px; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; }
   .card p { margin: 2px 0; color: #444; }
   .card .calc { font-size: 0.85rem; color: #666; font-variant-numeric: tabular-nums; }
-  aside h2 { margin: 0 0 8px; font-size: 1.1rem; }
+  summary { cursor: pointer; }
+  .q-label { font-weight: 600; }
+  .q-text { display: block; color: #666; font-size: 0.85rem; }
+  .q-answer { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .probs { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .probs li { display: grid; grid-template-columns: 8em 1fr 3em; align-items: center; gap: 8px; color: #666; }
+  .probs li.chosen { font-weight: 600; color: #1d1d1b; }
+  .probs meter { width: 100%; }
+  .probs li span:last-child { text-align: right; }
+  .restaurants { margin-top: 16px; }
+  .restaurants .row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .restaurants .card { margin: 0; }
   .error { background: #fde8e8; border: 1px solid #e6a6a6; border-radius: 8px; padding: 10px 14px; }
-  details { margin-top: 16px; }
+  .raw { margin-top: 16px; }
   pre { background: #fff; border: 1px solid #ddd; padding: 10px; overflow: auto; font-size: 0.8rem; }
 </style>
 </head>

@@ -21,7 +21,7 @@ flowchart TD
     F -->|no| H["Hidden"]
     F -->|yes| M["Menu item cards<br/>highest confidence first, then cheapest"]
     M --> RR["A7 Recommended restaurants<br/>confidence = its best menu item<br/>top 5, ties by fastest delivery"]
-    A --> P["Intent chips with question confidence<br/>raw request / response panel"]
+    A --> P["Question cards: answer, confidence, P per option<br/>raw request / response panel"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
     class N,F,RR adjust
