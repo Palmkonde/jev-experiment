@@ -1,6 +1,6 @@
-// The Jev parser: one TypeSafe system-one call per query, mapped into the answers shape the Regex parser returns.
-// Server only: it needs the API key.
-import { JEV_MODEL, JEV_QUESTIONS, QUESTION_OPTIONS } from './constants.js';
+// The Jev parser: one TypeSafe system-one call per query, mapped into the answers shape the Regex parser returns,
+// and the relatedness call that follows it. Server only: it needs the API key.
+import { JEV_MODEL, JEV_QUESTIONS, QUESTION_OPTIONS, relatednessQuestion } from './constants.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
@@ -11,6 +11,23 @@ export async function parseJev(query, apiKey) {
   const request = { state: { query }, model: JEV_MODEL, questions: JEV_QUESTIONS };
   const response = await askJev(request, apiKey);
   return { answers: toAnswers(response), raw: { request, response } };
+}
+
+// The relatedness call: one relatedness question per name, all in one call.
+// Returns { relatedness: { name: P(yes) }, raw: { request, response } }. Throws like parseJev, and when a name has no answer.
+export async function askRelatedness(query, names, apiKey) {
+  // Short ASCII keys, mapped back to names by position: names never go into keys.
+  const questions = Object.fromEntries(names.map((name, i) => [`m${i}`, relatednessQuestion(name)]));
+  const request = { state: { query }, model: JEV_MODEL, questions };
+  const response = await askJev(request, apiKey);
+  const relatedness = Object.fromEntries(
+    names.map((name, i) => {
+      const p = response?.answers?.[`m${i}`]?.noul;
+      if (typeof p !== 'number') throw new Error(`Jev's response has no relatedness for "${name}"`);
+      return [name, p];
+    }),
+  );
+  return { relatedness, raw: { request, response } };
 }
 
 // One POST to Jev with `request` as the body; returns the parsed response.

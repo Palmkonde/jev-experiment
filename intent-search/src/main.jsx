@@ -95,6 +95,14 @@ function App() {
           <pre>{JSON.stringify(state.result.raw.request, null, 2)}</pre>
           <h4>Response</h4>
           <pre>{JSON.stringify(state.result.raw.response, null, 2)}</pre>
+          {state.result.relatednessRaw && (
+            <>
+              <h4>Relatedness request</h4>
+              <pre>{JSON.stringify(state.result.relatednessRaw.request, null, 2)}</pre>
+              <h4>Relatedness response</h4>
+              <pre>{JSON.stringify(state.result.relatednessRaw.response, null, 2)}</pre>
+            </>
+          )}
         </details>
       )}
     </main>
@@ -162,6 +170,7 @@ function Results({ result: { menuItems, restaurants } }) {
             มั่นใจ {pct(m.confidence)} = {QUESTIONS.type} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted}{' '}
             {m.factors.exclusion.toFixed(2)}
           </p>
+          {m.relatedness != null && <p className="calc">เกี่ยวข้อง {pct(m.relatedness)}</p>}
         </article>
       ))}
       {restaurants.length > 0 && (

@@ -8,9 +8,13 @@
 //     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere; confidence is 1.
 //     Regex always answers unwanted with none.
 //   raw: { request, response }   Jev: the exact JSON sent and received. Regex: { query } and the answers.
+//   relatednessRaw: { request, response } of the relatedness call after the Jev parser; null after the Regex parser,
+//     or when no menu item reaches the gate (A11): then the call is skipped and no menu items are shown.
 //   menuItems: [{ id, name, price, foodTypes: [key], restaurant: { id, name, categories: [key] },
-//                 distanceKm, deliveryMinutes, factors: { type, exclusion }, confidence }]
+//                 distanceKm, deliveryMinutes, factors: { type, exclusion }, confidence, relatedness }]
 //     confidence = type × exclusion, only ≥ A6 and within the filters, highest first, then cheapest.
+//     After the Jev parser: only confidence ≥ A11, and relatedness = P(yes) of its name's relatedness question (A12),
+//     sorted by relatedness first. After the Regex parser there is no relatedness.
 //   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence }]
 //     confidence and delivery time of its best menu item, at most A7, highest first, then fastest.
 // }
@@ -23,9 +27,10 @@ import {
   MINUTES_PER_KM,
   PARSERS,
   QUESTION_OPTIONS,
+  RELATEDNESS_GATE,
   USER_LOCATION,
 } from './constants.js';
-import { makeAnswer, parseJev } from './jev.js';
+import { askRelatedness, makeAnswer, parseJev } from './jev.js';
 
 export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes } = {}) {
   if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
@@ -39,10 +44,21 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes }
     raw = { request: { query }, response: answers };
   }
   const within = (value, max) => max == null || value <= max;
-  const menuItems = matchMenuItems(readMenuItems(db), answers)
-    .filter((m) => m.confidence >= MIN_MATCH_CONFIDENCE && within(m.price, maxPrice) && within(m.deliveryMinutes, maxMinutes))
-    .sort((a, b) => b.confidence - a.confidence || a.price - b.price);
-  return { answers, raw, menuItems, restaurants: recommend(menuItems) };
+  let menuItems = matchMenuItems(readMenuItems(db), answers).filter(
+    (m) => m.confidence >= MIN_MATCH_CONFIDENCE && within(m.price, maxPrice) && within(m.deliveryMinutes, maxMinutes),
+  );
+  let relatednessRaw = null;
+  if (parser === 'jev') {
+    menuItems = menuItems.filter((m) => m.confidence >= RELATEDNESS_GATE);
+    if (menuItems.length) {
+      const asked = await askRelatedness(query, [...new Set(menuItems.map((m) => m.name))], apiKey);
+      relatednessRaw = asked.raw;
+      for (const m of menuItems) m.relatedness = asked.relatedness[m.name];
+    }
+  }
+  // After the Regex parser no menu item has relatedness, so the first key ties and the order is unchanged.
+  menuItems.sort((a, b) => (b.relatedness ?? 0) - (a.relatedness ?? 0) || b.confidence - a.confidence || a.price - b.price);
+  return { answers, raw, relatednessRaw, menuItems, restaurants: recommend(menuItems) };
 }
 
 // Filters come from the page's URL, so reject anything that is not a number ≥ 0.

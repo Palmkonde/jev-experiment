@@ -17,17 +17,22 @@ flowchart TD
     F -->|no| H["Hidden"]
     F -->|yes| L{"Filters, buttons on the page<br/>price ≤ ราคาไม่เกิน: ไม่จำกัด · 50 · 100 · 200 บาท<br/>delivery time ≤ ส่งภายใน: ไม่จำกัด · 15 · 20 · 30 นาที"}
     L -->|no| H
-    L -->|yes| M["Menu item cards<br/>highest confidence first, then cheapest"]
+    L -->|"yes, Regex parser"| M["Menu item cards<br/>highest confidence first, then cheapest"]
+    L -->|"yes, Jev parser"| G{"A11 Gate<br/>match confidence ≥ 0.8?"}
+    G -->|no| H
+    G -->|yes| RQ["A12 Second Jev call: relatedness, once per search<br/>skipped when no menu item passes<br/>see chart 5"]
+    RQ --> MJ["Menu item cards<br/>relatedness first, then confidence, then cheapest"]
     M --> RR["A7 Recommended restaurants<br/>confidence = its best menu item<br/>top 5, ties by fastest delivery"]
-    A --> P["Question cards: answer, confidence, P per option<br/>raw request / response panel"]
+    MJ --> RR
+    A --> P["Question cards: answer, confidence, P per option<br/>raw request / response panel, with the relatedness call after the Jev parser"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class F,RR adjust
+    class F,G,RQ,RR adjust
 ```
 
 ## 2. Jev parser
 
-One call per search. Questions and criteria are in Thai. Choice keys stay English, and the page shows Thai labels.
+The first Jev call of a search; chart 5 is the second. Questions and criteria are in Thai. Choice keys stay English, and the page shows Thai labels.
 
 ```mermaid
 flowchart LR
@@ -80,11 +85,29 @@ Worked example for the exclusion factor, "ข้าวอะไรก็ได�
 | พิซซ่า | .98 × .20 / .39 = .50 | 0.50 | 0.48 | no, by 0.02 |
 | ก๋วยเตี๋ยว | 0 | 1.00 | 0.97 | yes |
 
-Jev's split moves between calls, so the พิซซ่า row lands on either side of the cut.
+Jev's split moves between calls, so the พิซซ่า row lands on either side of the cut. After the Jev parser the A11 gate (0.8) hides it anyway: over 8 calls it scored 0.35 to 0.60. The gate fixed the live test for this query, which used to fail about 2 runs in 5: it passed 13 of 13 runs.
 
-## 5. Where each step runs
+## 5. Relatedness and the sort after the Jev parser
 
-The regex parser skips the Jev call. The Jev key never leaves the dev server.
+The second Jev call. It asks only about the menu items that pass the filters and the gate, one question per unique name, so the four น้ำเก๊กฮวย share one answer. The question shows the name only: no food types, restaurant, price or delivery time. Relatedness hides nothing and does not change match confidence.
+
+```mermaid
+flowchart TD
+    K["Menu items that pass the filters and the A11 gate"] --> N["Unique names<br/>keys m0, m1, … mapped back to names"]
+    N --> REQ["A8 One Jev request<br/>model jev-1.13.0<br/>state = { query }"]
+    REQ --> QS["A12 One noul per name<br/>เมนู #quot;name#quot; กับคำค้นหาเกี่ยวข้องกันไหม<br/>yes = เกี่ยวข้องกันมากที่สุด · no = ไม่เกี่ยวข้องกันเลย"]
+    QS --> R["Relatedness = P(yes) of its name<br/>a missing answer makes the search throw"]
+    R --> SORT["Sort: relatedness highest first<br/>then match confidence highest first<br/>then cheapest"]
+
+    classDef adjust fill:#fde68a,stroke:#b45309,color:#000
+    class REQ,QS adjust
+```
+
+For "เครื่องดื่มซ่าๆ" one call gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same match confidence.
+
+## 6. Where each step runs
+
+The regex parser skips both Jev calls. The Jev key never leaves the dev server.
 
 ```mermaid
 sequenceDiagram
@@ -97,11 +120,14 @@ sequenceDiagram
     J-->>S: answers with probabilities
     S->>D: load restaurants, menu items, food types
     D-->>S: rows
-    S->>S: match, keep ≥ 0.5 and within the filters, sort
-    S-->>B: answers, menu items, recommended restaurants, raw request and response
+    S->>S: match, keep ≥ 0.5 and within the filters, keep ≥ the 0.8 gate
+    S->>J: POST /v1/systemone, one relatedness question per unique name (skipped when none pass the gate)
+    J-->>S: P(yes) per name
+    S->>S: sort by relatedness, then confidence, then price
+    S-->>B: answers, menu items, recommended restaurants, raw and relatednessRaw request and response
 ```
 
-## 6. Data
+## 7. Data
 
 ```mermaid
 flowchart LR
@@ -151,7 +177,9 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A5 | Delivery time formula | prep minutes + 3 min per km |
 | A6 | Lowest match confidence that is shown | 0.5 |
 | A7 | Recommended restaurants shown | 5 |
-| A8 | Jev model version | `jev-1.13.0` |
+| A8 | Jev model version, for both Jev calls | `jev-1.13.0` |
+| A11 | The gate: after the Jev parser, the lowest match confidence a menu item needs before its relatedness question is asked; below it the menu item is hidden | 0.8, `RELATEDNESS_GATE` in `src/constants.js` |
+| A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/constants.js` |
 
 ## Data rules
 
@@ -160,5 +188,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 ## Known issues
 
-- Food type is the finest thing the search understands. In "เครื่องดื่มซ่าๆ" the type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
-- The live test for "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" fails about 2 runs in 5. Jev splits the unwanted answer differently between calls, so the เบอร์เกอร์/พิซซ่า menu items are hidden in only about 7 of 12 calls (see the exclusion worked example in chart 4). 18 A2 wordings were tried and none fixed it. A fix needs a change to the exclusion rule or to the shape of the unwanted question. The test is kept as it is.
+- With the Regex parser, food type is still the finest thing the search understands; after the Jev parser, relatedness breaks the tie (chart 5). In "เครื่องดื่มซ่าๆ" the Regex parser's type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
+- One relatedness question used about 130 input tokens (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.
+- The gate hides the menu items of the one food type a query names. When a query names one food type and no unwanted one, the unwanted question still puts some probability on that food type: ไก่ทอด .27 to .29 for "ไก่ทอด", ไก่ทอด .16 to .18 for "ไก่ทอดไม่รีบ", เครื่องดื่ม .17 to .21 for "เครื่องดื่มซ่าๆ". Their match confidence is then about P(ไม่มี): .71 to .73, .82 to .84 and .78 to .83, against the 0.8 gate. So "ไก่ทอด" shows no menu items after the Jev parser, and the other two land on either side of the gate between calls. A lower gate has no safe value: the เบอร์เกอร์/พิซซ่า menu items it must hide in "…ไก่ทอดพิซซ่า" scored up to .60. The live tests are kept as they are.
+- The unwanted question reads the ไม่ in "เครื่องดื่มที่ไม่ซ่า" as unwanted เครื่องดื่ม (.80 to .81), so every drink is hidden before the gate and the relatedness question never sees them. A fix needs an A2 change. The live test is kept as it is.
