@@ -1,6 +1,6 @@
 // The Jev parser: one TypeSafe system-one call per query, mapped into the answers shape the Regex parser returns.
 // Server only: it needs the API key.
-import { BUDGET_LEVELS, JEV_MODEL, JEV_QUESTIONS, TYPE_OPTIONS, URGENCY_LEVELS } from './constants.js';
+import { BUDGET_LEVELS, JEV_MODEL, JEV_QUESTIONS, TYPE_OPTIONS, UNWANTED_OPTIONS, URGENCY_LEVELS } from './constants.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
@@ -55,6 +55,8 @@ function toAnswers(response) {
   const type = jevAnswer('type');
   return {
     type: makeAnswer(TYPE_OPTIONS, (k) => type.probabilities[k] ?? 0, type.confidence, [type.choice]),
+    // shortcut: Jev is not asked the unwanted question yet, so it answers ไม่มี like the Regex parser; ticket 02 replaces this.
+    unwanted: makeAnswer(UNWANTED_OPTIONS, (k) => Number(k === 'none'), 1, ['none']),
     budget: fromScore('budget', jevAnswer('budget'), BUDGET_LEVELS),
     urgency: fromScore('urgency', jevAnswer('urgency'), URGENCY_LEVELS),
   };
