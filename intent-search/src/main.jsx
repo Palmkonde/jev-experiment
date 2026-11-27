@@ -7,6 +7,8 @@ const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
 // The two questions' card labels, in card order; the match confidence line reuses them for its factors.
 const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา' };
+// After the Jev parser, menu item and recommended restaurant cards show relatedness as its own line.
+const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 // The fixed filter choices the page offers; null is no filter. Picked so each splits the seed's 95 menu items usefully.
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
@@ -170,7 +172,7 @@ function Results({ result: { menuItems, restaurants } }) {
             มั่นใจ {pct(m.confidence)} = {QUESTIONS.type} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted}{' '}
             {m.factors.exclusion.toFixed(2)}
           </p>
-          {m.relatedness != null && <p className="calc">เกี่ยวข้อง {pct(m.relatedness)}</p>}
+          {relatednessLine(m.relatedness)}
         </article>
       ))}
       {restaurants.length > 0 && (
@@ -182,7 +184,7 @@ function Results({ result: { menuItems, restaurants } }) {
                 <h3>{r.name}</h3>
                 <p>{r.categories.map((c) => CATEGORIES[c]).join(', ')}</p>
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
-                {r.relatedness != null && <p className="calc">เกี่ยวข้อง {pct(r.relatedness)}</p>}
+                {relatednessLine(r.relatedness)}
               </article>
             ))}
           </div>
