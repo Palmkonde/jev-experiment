@@ -85,11 +85,13 @@ describe('Regex parser search', () => {
     for (const [k, p] of Object.entries(unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
   });
 
-  it('asks no relatedness question: relatednessRaw is null and no menu item has relatedness', async () => {
+  it('asks no relatedness question: relatednessRaw is null and no menu item or recommended restaurant has relatedness', async () => {
     const result = await regex('เครื่องดื่ม');
     expect(result.relatednessRaw).toBeNull();
     expect(result.menuItems).toHaveLength(17);
     for (const m of result.menuItems) expect(m).not.toHaveProperty('relatedness');
+    expect(result.restaurants).toHaveLength(5);
+    for (const r of result.restaurants) expect(r).not.toHaveProperty('relatedness');
   });
 
   it('gives every menu item an exclusion factor of 1', async () => {
@@ -196,6 +198,18 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
         if (a.relatedness !== b.relatedness) expect(a.relatedness).toBeGreaterThan(b.relatedness);
         else if (a.confidence !== b.confidence) expect(a.confidence).toBeGreaterThan(b.confidence);
         else expect(a.price).toBeLessThanOrEqual(b.price);
+      }
+    });
+
+    it('"เครื่องดื่มซ่าๆ" recommends first the restaurant of the first menu item, with its relatedness', async () => {
+      const { menuItems, restaurants } = await jev('เครื่องดื่มซ่าๆ');
+      expect(fizzy).toContain(menuItems[0].name);
+      expect(restaurants[0]).toMatchObject({ id: menuItems[0].restaurant.id, relatedness: menuItems[0].relatedness });
+      // Relatedness highest first, then fastest.
+      for (let i = 1; i < restaurants.length; i++) {
+        const [a, b] = [restaurants[i - 1], restaurants[i]];
+        if (a.relatedness !== b.relatedness) expect(a.relatedness).toBeGreaterThan(b.relatedness);
+        else expect(a.deliveryMinutes).toBeLessThanOrEqual(b.deliveryMinutes);
       }
     });
   });
