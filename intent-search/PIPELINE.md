@@ -160,4 +160,5 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 ## Known issues
 
+- Food type is the finest thing the search understands. In "เครื่องดื่มซ่าๆ" the type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
 - The live test for "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" fails about 2 runs in 5. Jev splits the unwanted answer differently between calls, so the เบอร์เกอร์/พิซซ่า menu items are hidden in only about 7 of 12 calls (see the exclusion worked example in chart 4). 18 A2 wordings were tried and none fixed it. A fix needs a change to the exclusion rule or to the shape of the unwanted question. The test is kept as it is.

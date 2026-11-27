@@ -75,8 +75,20 @@ _Avoid_: score, relevance, probability
 One of the two parts of a menu item's match confidence, from 0 to 1: the type factor and the exclusion factor. Match confidence is their product.
 _Avoid_: weight, sub-score
 
+**Gate**:
+After the Jev parser, the lowest match confidence a menu item needs before the search asks a relatedness question about it. A menu item below the gate is hidden, and no relatedness question is asked about it.
+_Avoid_: threshold, pre-filter, candidate cut
+
+**Relatedness question**:
+A Jev yes/no question asking whether a menu item, given by its name only, is related to the query. Menu items with the same name share one relatedness question.
+_Avoid_: similarity question, match question
+
+**Relatedness**:
+Jev's probability, from 0 to 1, from the relatedness question, that a menu item is related to the query. After the Jev parser, menu items are sorted by it first. It is shown beside match confidence and does not change it.
+_Avoid_: P(match), similarity, relevance, score
+
 **Recommended restaurant**:
-One of up to five restaurants with the highest match confidence for a query, shown beside the menu items.
+One of up to five restaurants with the highest match confidence for a query, shown beside the menu items. After the Jev parser, they are ranked by the relatedness of their best menu item instead.
 _Avoid_: top restaurant, suggested shop
 
 ## Tuning
