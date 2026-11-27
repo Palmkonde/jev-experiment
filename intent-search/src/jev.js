@@ -8,9 +8,16 @@ const TIMEOUT_MS = 10_000;
 // Returns { answers, raw: { request, response } }, raw being the exact JSON sent and received.
 // Throws an Error the page can show on no key, network error, timeout, a non-2xx status or a malformed answer.
 export async function parseJev(query, apiKey) {
+  const request = { state: { query }, model: JEV_MODEL, questions: JEV_QUESTIONS };
+  const response = await askJev(request, apiKey);
+  return { answers: toAnswers(response), raw: { request, response } };
+}
+
+// One POST to Jev with `request` as the body; returns the parsed response.
+// Throws an Error the page can show on no key, network error, timeout or a non-2xx status.
+async function askJev(request, apiKey) {
   const key = apiKey?.trim();
   if (!key) throw new Error('The Jev parser needs an API key: set TYPESAFE_API_KEY in intent-search/.env');
-  const request = { state: { query }, model: JEV_MODEL, questions: JEV_QUESTIONS };
   let res, text;
   try {
     res = await fetch(JEV_URL, {
@@ -35,7 +42,7 @@ export async function parseJev(query, apiKey) {
     const id = res.headers.get('x-typesafe-request-id');
     throw new Error(`Jev error ${res.status}: ${errorMessage(response)}.${hint}${id ? ` (request_id=${id})` : ''}`);
   }
-  return { answers: toAnswers(response), raw: { request, response } };
+  return response;
 }
 
 // One answer in the shape both parsers return (see search.js): P for every key of `options`, in order,
