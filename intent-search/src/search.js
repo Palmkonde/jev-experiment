@@ -27,8 +27,7 @@ import {
   MINUTES_PER_KM,
   PARSERS,
   PRICE_NUMBER_WORDS,
-  TYPE_OPTIONS,
-  UNWANTED_OPTIONS,
+  QUESTION_OPTIONS,
   URGENCY_LEVELS,
   URGENCY_MAX_MINUTES,
   URGENCY_WORDS,
@@ -85,13 +84,14 @@ function strictestLevel(query, words, levels) {
 
 function parseRegex(query) {
   const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => query.includes(w)));
-  return {
-    type: oneHot(TYPE_OPTIONS, types.length ? types : ['unspecified']),
+  const chosen = {
+    type: types.length ? types : ['unspecified'],
     // No negation words: unwanted keywords still read as wanted above.
-    unwanted: oneHot(UNWANTED_OPTIONS, ['none']),
-    budget: oneHot(BUDGET_LEVELS, [strictestLevel(query, BUDGET_WORDS, BUDGET_LEVELS)]),
-    urgency: oneHot(URGENCY_LEVELS, [strictestLevel(query, URGENCY_WORDS, URGENCY_LEVELS)]),
+    unwanted: ['none'],
+    budget: [strictestLevel(query, BUDGET_WORDS, BUDGET_LEVELS)],
+    urgency: [strictestLevel(query, URGENCY_WORDS, URGENCY_LEVELS)],
   };
+  return Object.fromEntries(Object.entries(QUESTION_OPTIONS).map(([q, options]) => [q, oneHot(options, chosen[q])]));
 }
 
 const rad = (deg) => (deg * Math.PI) / 180;

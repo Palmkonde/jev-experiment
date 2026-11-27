@@ -1,6 +1,6 @@
 // The Jev parser: one TypeSafe system-one call per query, mapped into the answers shape the Regex parser returns.
 // Server only: it needs the API key.
-import { BUDGET_LEVELS, JEV_MODEL, JEV_QUESTIONS, TYPE_OPTIONS, UNWANTED_OPTIONS, URGENCY_LEVELS } from './constants.js';
+import { JEV_MODEL, JEV_QUESTIONS, QUESTION_OPTIONS } from './constants.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
@@ -54,12 +54,12 @@ function toAnswers(response) {
   };
   const fromChoice = ({ confidence, probabilities, choice }, options) =>
     makeAnswer(options, (k) => probabilities[k] ?? 0, confidence, [choice]);
-  return {
-    type: fromChoice(jevAnswer('type'), TYPE_OPTIONS),
-    unwanted: fromChoice(jevAnswer('unwanted'), UNWANTED_OPTIONS),
-    budget: fromScore('budget', jevAnswer('budget'), BUDGET_LEVELS),
-    urgency: fromScore('urgency', jevAnswer('urgency'), URGENCY_LEVELS),
-  };
+  return Object.fromEntries(
+    Object.entries(QUESTION_OPTIONS).map(([q, options]) => {
+      const a = jevAnswer(q);
+      return [q, JEV_QUESTIONS[q].type === 'choice' ? fromChoice(a, options) : fromScore(q, a, options)];
+    }),
+  );
 }
 
 // Jev keys score probabilities by level index ("0", "1", ...) in the order of the criteria sent, but its docs

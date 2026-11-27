@@ -40,6 +40,8 @@ export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ
 export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
 export const BUDGET_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', cheap: 'ประหยัด', very_cheap: 'ถูกมาก' };
 export const URGENCY_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', urgent: 'รีบ', very_urgent: 'ด่วนมาก' };
+// Each question's answer options, in question order.
+export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS, budget: BUDGET_LEVELS, urgency: URGENCY_LEVELS };
 
 // A1: Regex parser keywords per food type. Every food type whose keyword is in the query counts.
 export const FOOD_TYPE_KEYWORDS = {

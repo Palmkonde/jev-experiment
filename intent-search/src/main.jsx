@@ -1,17 +1,12 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BUDGET_LEVELS, CATEGORIES, JEV_QUESTIONS, PARSERS, TYPE_OPTIONS, UNWANTED_OPTIONS, URGENCY_LEVELS, USER_LOCATION } from './constants.js';
+import { CATEGORIES, JEV_QUESTIONS, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
-// The four questions: card label and answer options, in card order.
-const QUESTIONS = {
-  type: ['ประเภท', TYPE_OPTIONS],
-  unwanted: ['ไม่เอา', UNWANTED_OPTIONS],
-  budget: ['งบ', BUDGET_LEVELS],
-  urgency: ['ความเร็ว', URGENCY_LEVELS],
-};
+// The four questions' card labels, in card order; the match confidence line reuses them for its factors.
+const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา', budget: 'งบ', urgency: 'ความเร็ว' };
 
 function App() {
   const [parser, setParser] = useState('regex');
@@ -94,11 +89,11 @@ function App() {
 
 // One question: collapsed it shows the chosen option(s) and, for Jev, the question confidence; expanded, P for every option.
 function QuestionCard({ q, parser, result }) {
-  const [label, options] = QUESTIONS[q];
+  const options = QUESTION_OPTIONS[q];
   const answer = result?.answers[q];
   const head = (
     <>
-      <span className="q-label">{label}</span>
+      <span className="q-label">{QUESTIONS[q]}</span>
       <span className="q-text">{JEV_QUESTIONS[q].instructions}</span>
     </>
   );
@@ -137,8 +132,9 @@ function Results({ result: { menuItems, restaurants } }) {
           <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
           <p className="calc">
-            มั่นใจ {pct(m.confidence)} = ประเภท {m.factors.type.toFixed(2)} × ไม่เอา {m.factors.exclusion.toFixed(2)} × งบ{' '}
-            {m.factors.budget.toFixed(2)} × ความเร็ว {m.factors.urgency.toFixed(2)}
+            มั่นใจ {pct(m.confidence)} = {QUESTIONS.type} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted}{' '}
+            {m.factors.exclusion.toFixed(2)} × {QUESTIONS.budget} {m.factors.budget.toFixed(2)} × {QUESTIONS.urgency}{' '}
+            {m.factors.urgency.toFixed(2)}
           </p>
         </article>
       ))}
