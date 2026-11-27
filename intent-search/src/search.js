@@ -52,15 +52,18 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes }
   if (parser === 'jev') {
     menuItems = menuItems.filter((m) => m.confidence >= RELATEDNESS_GATE);
     if (menuItems.length) {
-      const asked = await askRelatedness(query, [...new Set(menuItems.map((m) => m.name))], apiKey);
-      relatednessRaw = asked.raw;
-      for (const m of menuItems) m.relatedness = asked.relatedness[m.name];
+      const relatednessCall = await askRelatedness(query, [...new Set(menuItems.map((m) => m.name))], apiKey);
+      relatednessRaw = relatednessCall.raw;
+      for (const m of menuItems) m.relatedness = relatednessCall.relatedness[m.name];
     }
   }
-  // After the Regex parser no menu item has relatedness, so the first key ties and the order is unchanged.
-  menuItems.sort((a, b) => (b.relatedness ?? 0) - (a.relatedness ?? 0) || b.confidence - a.confidence || a.price - b.price);
+  menuItems.sort((a, b) => rank(b) - rank(a) || b.confidence - a.confidence || a.price - b.price);
   return { answers, raw, relatednessRaw, menuItems, restaurants: recommend(menuItems) };
 }
+
+// The parser's ranking key for menu items and recommended restaurants: relatedness after the Jev parser,
+// match confidence after the Regex parser (no relatedness).
+const rank = (x) => x.relatedness ?? x.confidence;
 
 // Filters come from the page's URL, so reject anything that is not a number ≥ 0.
 function checkFilter(name, value) {
@@ -79,8 +82,7 @@ function recommend(menuItems) {
       confidence,
       ...(relatedness != null && { relatedness }),
     }))
-    // Ranked by relatedness after the Jev parser, by match confidence after the Regex parser (no relatedness).
-    .sort((a, b) => (b.relatedness ?? b.confidence) - (a.relatedness ?? a.confidence) || a.deliveryMinutes - b.deliveryMinutes)
+    .sort((a, b) => rank(b) - rank(a) || a.deliveryMinutes - b.deliveryMinutes)
     .slice(0, MAX_RECOMMENDED_RESTAURANTS);
 }
 
