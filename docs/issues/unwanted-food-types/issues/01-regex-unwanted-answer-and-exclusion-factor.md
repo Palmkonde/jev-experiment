@@ -1,6 +1,6 @@
 # 01: Regex parser answers the unwanted question; the page shows the fourth card and the exclusion factor
 
-Status: ready-for-agent
+Status: resolved
 
 **What to build:** Every search result carries a fourth answer, the unwanted food type. Every menu item's match confidence has a fourth factor, the exclusion factor. The Regex parser answers ไม่มี at 100%, so its exclusion factor is 1 everywhere and its results do not change. On the page, the ไม่เอา question card sits between ประเภท and งบ, and each menu item card shows the exclusion factor in its match confidence formula. This is the tracer bullet. The Jev parser fills the same answer and factor in ticket 02.
 
