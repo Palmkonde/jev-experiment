@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET_LEVELS, FOOD_TYPES, TYPE_OPTIONS, URGENCY_LEVELS } from './constants.js';
+import { BUDGET_LEVELS, TYPE_OPTIONS, UNWANTED_OPTIONS, URGENCY_LEVELS } from './constants.js';
 import { loadDb } from './db.js';
 import { search } from './search.js';
 
@@ -46,7 +46,7 @@ describe('Regex parser search', () => {
       expect(card).toMatchObject({
         price: 65,
         restaurant: { id: 'near-fried-chicken', name: 'ไก่ทอดหาดใหญ่ป้าแดง' },
-        factors: { type: 1, budget: 1, urgency: 1 },
+        factors: { type: 1, exclusion: 1, budget: 1, urgency: 1 },
         confidence: 1,
       });
       expect(card.distanceKm).toBeCloseTo(2, 1);
@@ -132,7 +132,7 @@ describe('Regex parser search', () => {
 
   it('answers the unwanted food type question with ไม่มี at 100%: the Regex parser reads no negation', async () => {
     const { unwanted } = (await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด')).answers;
-    expect(Object.keys(unwanted.probabilities)).toEqual([...Object.keys(FOOD_TYPES), 'none']);
+    expect(Object.keys(unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     expect(unwanted).toMatchObject({ chosen: ['none'], confidence: 1 });
     for (const [k, p] of Object.entries(unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
   });
@@ -220,10 +220,10 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
     it('asks four questions in one request and answers unwanted with P for every food type plus ไม่มี', async () => {
       const result = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
       expect(Object.keys(result.raw.request.questions)).toEqual(['type', 'unwanted', 'budget', 'urgency']);
-      expect(Object.keys(result.answers.unwanted.probabilities)).toEqual([...Object.keys(FOOD_TYPES), 'none']);
+      expect(Object.keys(result.answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });
 
-    // Thin margin: pizza was 0.48 in the prototype. If this flips, tune the A2 wording, do not loosen the test.
+    // Known issue (PIPELINE.md): fails about 2 runs in 5, เบอร์เกอร์/พิซซ่า hidden in about 7 of 12 calls. Do not loosen the test.
     it('"ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" hides all three food types and still shows ก๋วยเตี๋ยว and ส้มตำ', async () => {
       const types = shownTypes((await jev('ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า')).menuItems);
       for (const t of ['fried_chicken', 'burger_pizza', 'drink']) expect(types).not.toContain(t);

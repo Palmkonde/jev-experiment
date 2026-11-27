@@ -40,6 +40,8 @@ export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ
 export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
 export const BUDGET_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', cheap: 'ประหยัด', very_cheap: 'ถูกมาก' };
 export const URGENCY_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', urgent: 'รีบ', very_urgent: 'ด่วนมาก' };
+// Each question's answer options, in question order.
+export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS, budget: BUDGET_LEVELS, urgency: URGENCY_LEVELS };
 
 // A1: Regex parser keywords per food type. Every food type whose keyword is in the query counts.
 export const FOOD_TYPE_KEYWORDS = {
@@ -109,7 +111,7 @@ export const JEV_QUESTIONS = {
   unwanted: {
     type: 'choice',
     // Tuned from the prototype wording. Without the ไม่รีบ example Jev read "ไก่ทอดไม่รีบ" as unwanted ไก่ทอด (.79).
-    // The no-spaces sentence gave the most to the last of several food names written together, of 18 wordings tried,
+    // The no-spaces sentence gave the most to the last of several food type names written together, of 18 wordings tried,
     // but พิซซ่า in "…ไก่ทอดพิซซ่า" still lands on either side of the 0.5 cut between calls.
     instructions: 'ผู้ค้นหาบอกว่าไม่ต้องการอาหารประเภทใด? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
     criteria: {

@@ -27,8 +27,7 @@ import {
   MINUTES_PER_KM,
   PARSERS,
   PRICE_NUMBER_WORDS,
-  TYPE_OPTIONS,
-  UNWANTED_OPTIONS,
+  QUESTION_OPTIONS,
   URGENCY_LEVELS,
   URGENCY_MAX_MINUTES,
   URGENCY_WORDS,
@@ -85,13 +84,14 @@ function strictestLevel(query, words, levels) {
 
 function parseRegex(query) {
   const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => query.includes(w)));
-  return {
-    type: oneHot(TYPE_OPTIONS, types.length ? types : ['unspecified']),
+  const chosen = {
+    type: types.length ? types : ['unspecified'],
     // No negation words: unwanted keywords still read as wanted above.
-    unwanted: oneHot(UNWANTED_OPTIONS, ['none']),
-    budget: oneHot(BUDGET_LEVELS, [strictestLevel(query, BUDGET_WORDS, BUDGET_LEVELS)]),
-    urgency: oneHot(URGENCY_LEVELS, [strictestLevel(query, URGENCY_WORDS, URGENCY_LEVELS)]),
+    unwanted: ['none'],
+    budget: [strictestLevel(query, BUDGET_WORDS, BUDGET_LEVELS)],
+    urgency: [strictestLevel(query, URGENCY_WORDS, URGENCY_LEVELS)],
   };
+  return Object.fromEntries(Object.entries(QUESTION_OPTIONS).map(([q, options]) => [q, oneHot(options, chosen[q])]));
 }
 
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -127,9 +127,9 @@ function matchMenuItems(items, answers, priceCap) {
   const capOf = (type, share) => pricesByType[type][Math.ceil(share * pricesByType[type].length) - 1];
   const typeProbabilities = answers.type.probabilities;
   // Dividing by the top food type reads all of a split across several unwanted food types as unwanted.
-  const unwanted = answers.unwanted.probabilities;
-  const top = Math.max(...Object.keys(FOOD_TYPES).map((t) => unwanted[t]));
-  const unwantedShare = (t) => (top ? ((1 - unwanted.none) * unwanted[t]) / top : 0);
+  const unwantedProbabilities = answers.unwanted.probabilities;
+  const top = Math.max(...Object.keys(FOOD_TYPES).map((t) => unwantedProbabilities[t]));
+  const unwantedShare = (t) => (top ? ((1 - unwantedProbabilities.none) * unwantedProbabilities[t]) / top : 0);
   return items.map((item) => {
     const { foodTypes } = item;
     const km = distanceKm(item.lat, item.lng);
