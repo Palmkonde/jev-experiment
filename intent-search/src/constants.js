@@ -73,6 +73,18 @@ export const MAX_RECOMMENDED_RESTAURANTS = 5;
 // A8: Jev model version, pinned so results don't change when TypeSafe releases a new model.
 export const JEV_MODEL = 'jev-1.13.0';
 
+// A11: the gate. After the Jev parser, the lowest match confidence a menu item needs before the relatedness question
+// is asked about it; below it the menu item is hidden.
+export const RELATEDNESS_GATE = 0.8;
+
+// A12: the relatedness question about state = { query }, one per unique menu item name. The name only: no food types,
+// restaurant, price or delivery time. The wording measured during design.
+export const relatednessQuestion = (name) => ({
+  type: 'noul',
+  instructions: `เมนู "${name}" กับคำค้นหาเกี่ยวข้องกันไหม`,
+  criteria: { true: 'เกี่ยวข้องกันมากที่สุด', false: 'ไม่เกี่ยวข้องกันเลย' },
+});
+
 // A2: the two Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS / UNWANTED_OPTIONS keys).
 export const JEV_QUESTIONS = {
   type: {
@@ -84,7 +96,7 @@ export const JEV_QUESTIONS = {
     type: 'choice',
     // Tuned from the prototype wording. Without the ไม่รีบ example Jev read "ไก่ทอดไม่รีบ" as unwanted ไก่ทอด (.79).
     // The no-spaces sentence gave the most to the last of several food type names written together, of 18 wordings tried,
-    // but พิซซ่า in "…ไก่ทอดพิซซ่า" still lands on either side of the 0.5 cut between calls.
+    // but พิซซ่า in "…ไก่ทอดพิซซ่า" still lands on either side of the 0.5 cut between calls (the A11 gate hides it).
     instructions: 'ผู้ค้นหาบอกว่าไม่ต้องการอาหารประเภทใด? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
     criteria: {
       ...FOOD_TYPES,

@@ -85,6 +85,13 @@ describe('Regex parser search', () => {
     for (const [k, p] of Object.entries(unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
   });
 
+  it('asks no relatedness question: relatednessRaw is null and no menu item has relatedness', async () => {
+    const result = await regex('เครื่องดื่ม');
+    expect(result.relatednessRaw).toBeNull();
+    expect(result.menuItems).toHaveLength(17);
+    for (const m of result.menuItems) expect(m).not.toHaveProperty('relatedness');
+  });
+
   it('gives every menu item an exclusion factor of 1', async () => {
     const { menuItems } = await regex('อยากกินอะไรก็ได้');
     expect(menuItems).toHaveLength(95);
@@ -129,10 +136,13 @@ describe('Regex parser search', () => {
 
 // Live Jev API, no mocks: each test spends credits, so they run only when TYPESAFE_API_KEY is exported.
 // Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
-describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 20_000 }, () => {
+// A search makes two Jev calls in a row (parser, then relatedness), each with a 10 s timeout.
+describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
 
   // Not "ข้าวไก่ทอด": Jev splits it between ข้าวมันไก่ and ไก่ทอด (.59 / .41), the two-wanted-food-types limit.
+  // Known issue (PIPELINE.md): fails every run, unwanted ไก่ทอด .27 to .29 puts all 14 at .71 to .73, under the gate.
+  // Do not loosen the test.
   it('"ไก่ทอด" asks the two questions in one pinned-model call and shows all 14 ไก่ทอด menu items', async () => {
     const query = 'ไก่ทอด';
     const result = await jev(query);
@@ -145,9 +155,49 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   });
 
   // The unwanted question's ไม่มี criterion names ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
+  // Known issue (PIPELINE.md): "ไก่ทอดไม่รีบ" sits at .82 to .84, just over the gate, and failed 1 run in 5.
   it.each(['ไก่ทอดไม่รีบ', 'ไก่ทอดราคาไม่แพง'])('"%s" still shows all 14 ไก่ทอด menu items', async (query) => {
     const { menuItems } = await jev(query);
     expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
+  });
+
+  describe('relatedness', () => {
+    const fizzy = ['น้ำมะนาวโซดา', 'น้ำแดงโซดา', 'โคล่า'];
+
+    // Known issue (PIPELINE.md): "เครื่องดื่มซ่าๆ" sits at .78 to .83, on the gate. "เครื่องดื่มที่ไม่ซ่า" fails every run:
+    // the unwanted question reads ไม่ซ่า as unwanted เครื่องดื่ม (.80) and hides every drink. Do not loosen the test.
+    it.each([
+      ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
+      ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
+    ])('"%s" shows all 17 drink menu items, the 3 fizzy drinks %s', async (query, _, pick) => {
+      const { menuItems, relatednessRaw } = await jev(query);
+      expect(menuItems).toHaveLength(17);
+      for (const m of menuItems) expect(m.foodTypes).toContain('drink');
+      expect(pick(menuItems.map((m) => m.name)).sort()).toEqual([...fizzy].sort());
+
+      // One call: state is the query, the model is pinned, one noul per unique drink name.
+      expect(relatednessRaw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
+      const questions = Object.values(relatednessRaw.request.questions);
+      expect(questions).toHaveLength(12);
+      for (const q of questions) expect(q.type).toBe('noul');
+
+      const kekHuay = menuItems.filter((m) => m.name === 'น้ำเก๊กฮวย');
+      expect(kekHuay).toHaveLength(4);
+      expect(new Set(kekHuay.map((m) => m.relatedness)).size).toBe(1);
+
+      for (const m of menuItems) {
+        expect(m.confidence).toBeGreaterThanOrEqual(0.8);
+        expect(m.relatedness).toBeGreaterThanOrEqual(0);
+        expect(m.relatedness).toBeLessThanOrEqual(1);
+      }
+      // Relatedness highest first, then match confidence highest first, then cheapest.
+      for (let i = 1; i < menuItems.length; i++) {
+        const [a, b] = [menuItems[i - 1], menuItems[i]];
+        if (a.relatedness !== b.relatedness) expect(a.relatedness).toBeGreaterThan(b.relatedness);
+        else if (a.confidence !== b.confidence) expect(a.confidence).toBeGreaterThan(b.confidence);
+        else expect(a.price).toBeLessThanOrEqual(b.price);
+      }
+    });
   });
 
   describe('unwanted food types', () => {
@@ -158,7 +208,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(Object.keys(result.answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });
 
-    // Known issue (PIPELINE.md): fails about 2 runs in 5, เบอร์เกอร์/พิซซ่า hidden in about 7 of 12 calls. Do not loosen the test.
+    // The A11 gate hides เบอร์เกอร์/พิซซ่า (0.35 to 0.60 over 8 calls), which used to land on either side of the 0.5 cut.
     it('"ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" hides all three food types and still shows ก๋วยเตี๋ยว and ส้มตำ', async () => {
       const types = shownTypes((await jev('ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า')).menuItems);
       for (const t of ['fried_chicken', 'burger_pizza', 'drink']) expect(types).not.toContain(t);
