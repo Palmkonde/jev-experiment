@@ -35,13 +35,11 @@ export const CATEGORIES = {
   shabu_mookata: 'ชาบู/หมูกระทะ',
 };
 
-// Answer options for the four questions. Budget and urgency run loosest first, strictest last.
+// Answer options for the two questions.
 export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
 export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
-export const BUDGET_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', cheap: 'ประหยัด', very_cheap: 'ถูกมาก' };
-export const URGENCY_LEVELS = { unspecified: 'ไม่ได้ระบุ', normal: 'ปกติ', urgent: 'รีบ', very_urgent: 'ด่วนมาก' };
 // Each question's answer options, in question order.
-export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS, budget: BUDGET_LEVELS, urgency: URGENCY_LEVELS };
+export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS };
 
 // A1: Regex parser keywords per food type. Every food type whose keyword is in the query counts.
 export const FOOD_TYPE_KEYWORDS = {
@@ -63,13 +61,6 @@ export const FOOD_TYPE_KEYWORDS = {
   drink: ['เครื่องดื่ม', 'กาแฟ', 'ชานม', 'ชาเย็น', 'ชาไทย', 'น้ำปั่น'],
 };
 
-// A3: longest delivery time in minutes per urgency level; null means no limit.
-export const URGENCY_MAX_MINUTES = { unspecified: null, normal: 45, urgent: 30, very_urgent: 20 };
-
-// A4: price cap per budget level, as the cheapest share of the same food type's prices; null means no cap.
-// A menu item with two or more food types uses the looser cap.
-export const BUDGET_PRICE_SHARE = { unspecified: null, normal: 0.9, cheap: 0.5, very_cheap: 0.25 };
-
 // A5: delivery time = prep minutes + this many minutes per km of straight-line distance to the user location.
 export const MINUTES_PER_KM = 3;
 
@@ -79,29 +70,10 @@ export const MIN_MATCH_CONFIDENCE = 0.5;
 // A7: most recommended restaurants shown.
 export const MAX_RECOMMENDED_RESTAURANTS = 5;
 
-// A9: a number right before or after one of these words is a hard price cap (≤ N บาท) in both parsers.
-export const PRICE_NUMBER_WORDS = ['ไม่เกิน', 'ต่ำกว่า', 'ไม่ถึง', 'ถูกกว่า', 'งบ', 'ประมาณ', 'บาท'];
-
-// A10: Regex parser words per urgency level. The longest phrase matches first; the strictest level found wins.
-// No word maps to 'normal', so the regex never picks it.
-export const URGENCY_WORDS = {
-  very_urgent: ['ด่วนมาก', 'ด่วนๆ', 'เดี๋ยวนี้'],
-  urgent: ['เร็ว', 'เร็วๆ', 'รีบ', 'ด่วน', 'ใกล้', 'ใกล้ๆ', 'แถวนี้', 'ไม่ไกล', 'ส่งไว'],
-  unspecified: ['ไม่รีบ', 'ไม่เร็ว', 'ช้าได้'],
-};
-// A10, budget: no bare 'แพง', so 'ไม่แพง' can only read as cheap.
-export const BUDGET_WORDS = {
-  very_cheap: ['ถูกที่สุด', 'ถูกมาก'],
-  cheap: ['ถูก', 'ถูกๆ', 'ไม่แพง', 'ประหยัด'],
-  normal: ['ราคากลางๆ'],
-  unspecified: ['ไม่ถูก', 'แพงได้', 'ไม่จำกัดงบ'],
-};
-
 // A8: Jev model version, pinned so results don't change when TypeSafe releases a new model.
 export const JEV_MODEL = 'jev-1.13.0';
 
-// A2: the four Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS / UNWANTED_OPTIONS keys).
-// Score criteria run in BUDGET_LEVELS / URGENCY_LEVELS order: index 0 is the loosest level.
+// A2: the two Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS / UNWANTED_OPTIONS keys).
 export const JEV_QUESTIONS = {
   type: {
     type: 'choice',
@@ -118,25 +90,5 @@ export const JEV_QUESTIONS = {
       ...FOOD_TYPES,
       none: 'ไม่มี: ไม่ได้บอกว่าไม่ต้องการอาหารประเภทใด คำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ หรือไม่แพง ไม่นับ',
     },
-  },
-  budget: {
-    type: 'score',
-    instructions: 'ผู้ค้นหาอยากได้อาหารราคาแค่ไหน เมื่อเทียบกับราคาทั่วไปของอาหารประเภทนั้น?',
-    criteria: [
-      'ไม่ได้ระบุ: ข้อความค้นหาไม่ได้พูดถึงราคา หรือบอกว่าแพงได้',
-      'ปกติ: ราคาทั่วไป ไม่เอาที่แพงเกินไป',
-      'ประหยัด: อยากได้ราคาถูก ประหยัด หรือไม่แพง',
-      'ถูกมาก: อยากได้ราคาถูกที่สุด',
-    ],
-  },
-  urgency: {
-    type: 'score',
-    instructions: 'ผู้ค้นหาอยากได้อาหารเร็วแค่ไหน?',
-    criteria: [
-      'ไม่ได้ระบุ: ข้อความค้นหาไม่ได้พูดถึงความเร็ว หรือบอกว่าไม่รีบ',
-      'ปกติ: รอเวลาส่งปกติได้',
-      'รีบ: อยากได้เร็ว ส่งไว หรือร้านใกล้ๆ',
-      'ด่วนมาก: ต้องการด่วนมาก เดี๋ยวนี้',
-    ],
   },
 };

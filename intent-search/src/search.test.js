@@ -1,36 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET_LEVELS, TYPE_OPTIONS, UNWANTED_OPTIONS, URGENCY_LEVELS } from './constants.js';
+import { TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
 import { loadDb } from './db.js';
 import { search } from './search.js';
 
 const db = loadDb(':memory:');
-const regex = (query) => search(db, query, 'regex');
+const regex = (query, filters) => search(db, query, 'regex', filters);
 const ids = (items) => items.map((m) => m.id);
 
 describe('Regex parser search', () => {
-  it('"ไก่ทอด" with no price or urgency words applies no budget cap and no delivery time limit', async () => {
+  it('"ไก่ทอด" with no filters shows all 14 ไก่ทอด menu items, even the priciest and the 40 min one', async () => {
     const result = await regex('ไก่ทอด');
-    expect(result.priceCap).toBeNull();
-    // All 14 ไก่ทอด menu items in the seed, including the priciest and the 40 min one.
     expect(result.menuItems).toHaveLength(14);
     expect(ids(result.menuItems)).toEqual(expect.arrayContaining(['fried-chicken-139', 'fried-chicken-far-85']));
     for (const m of result.menuItems) {
-      expect(m.factors).toEqual({ type: 1, exclusion: 1, budget: 1, urgency: 1 });
+      expect(m.factors).toEqual({ type: 1, exclusion: 1 });
       expect(m.confidence).toBe(1);
     }
   });
 
-  describe('"ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท"', async () => {
-    const result = await regex('ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท');
+  it('reads no price or speed words from the query: only the filters limit price and delivery time', async () => {
+    const result = await regex('อยากกินไก่ทอดเร็วๆ ราคาไม่แพง ไม่เกิน 90 บาท');
+    expect(Object.keys(result.answers)).toEqual(['type', 'unwanted']);
+    expect(result.menuItems).toHaveLength(14);
+  });
+
+  describe('"ข้าวไก่ทอด" with the filters ราคาไม่เกิน 90 บาท and ส่งภายใน 30 นาที', async () => {
+    const result = await regex('ข้าวไก่ทอด', { maxPrice: 90, maxMinutes: 30 });
     const shown = ids(result.menuItems);
 
-    it('caps the price at 90 บาท from the number', () => {
-      expect(result.priceCap).toBe(90);
+    it('hides the 95 and 139 บาท ไก่ทอด, over the price filter', () => {
       expect(shown).not.toContain('fried-chicken-95');
+      expect(shown).not.toContain('fried-chicken-139');
     });
 
-    it('hides the 85 บาท ไก่ทอด that is 40 min away (urgency รีบ, ≤ 30 min)', () => {
-      expect(result.answers.urgency.chosen).toEqual(['urgent']);
+    it('hides the 85 บาท ไก่ทอด that is 40 min away, over the delivery time filter', () => {
       expect(shown).not.toContain('fried-chicken-far-85');
     });
 
@@ -41,12 +44,12 @@ describe('Regex parser search', () => {
       expect(prices).toEqual([...prices].sort((a, b) => a - b));
     });
 
-    it('shows the 65 บาท ไก่ทอด card: restaurant, about 2 km and 14 min, all factors 1', () => {
+    it('shows the 65 บาท ไก่ทอด card: restaurant, about 2 km and 14 min, both factors 1', () => {
       const card = result.menuItems.find((m) => m.id === 'fried-chicken-65');
       expect(card).toMatchObject({
         price: 65,
         restaurant: { id: 'near-fried-chicken', name: 'ไก่ทอดหาดใหญ่ป้าแดง' },
-        factors: { type: 1, exclusion: 1, budget: 1, urgency: 1 },
+        factors: { type: 1, exclusion: 1 },
         confidence: 1,
       });
       expect(card.distanceKm).toBeCloseTo(2, 1);
@@ -54,80 +57,25 @@ describe('Regex parser search', () => {
     });
   });
 
-  it.each(['ไก่ทอด ประมาณ 100', 'ไก่ทอดงบ 100', 'ไก่ทอดต่ำกว่า 100', 'ไก่ทอด 100 บาท'])(
-    '"%s" is a cap of 100 บาท',
-    async (query) => {
-      const result = await regex(query);
-      expect(result.priceCap).toBe(100);
-      expect(ids(result.menuItems)).toContain('fried-chicken-95');
-      expect(ids(result.menuItems)).not.toContain('fried-chicken-139');
-    },
-  );
-
-  it('"ไก่ทอดไม่รีบ" reads ไม่รีบ as no urgency, so the ไก่ทอด 40 min away is shown', async () => {
-    const result = await regex('ไก่ทอดไม่รีบ');
-    expect(result.answers.urgency.chosen).toEqual(['unspecified']);
-    const far = result.menuItems.find((m) => m.id === 'fried-chicken-far-85');
-    expect(far.factors.urgency).toBe(1);
-    expect(far.deliveryMinutes).toBeCloseTo(40, 0);
+  it('keeps a menu item priced exactly at the price filter', async () => {
+    const { menuItems } = await regex('ไก่ทอด', { maxPrice: 65 });
+    expect(ids(menuItems)).toContain('fried-chicken-65');
+    for (const m of menuItems) expect(m.price).toBeLessThanOrEqual(65);
   });
 
-  it('"ไก่ทอดไม่เร็ว" reads ไม่เร็ว as no urgency, never รีบ', async () => {
-    const result = await regex('ไก่ทอดไม่เร็ว');
-    expect(result.answers.urgency.chosen).toEqual(['unspecified']);
-    expect(ids(result.menuItems)).toContain('fried-chicken-far-85');
-  });
-
-  it('"ไก่ทอดไม่ถูก" reads ไม่ถูก as no budget, never ประหยัด', async () => {
-    const result = await regex('ไก่ทอดไม่ถูก');
-    expect(result.answers.budget.chosen).toEqual(['unspecified']);
-    expect(ids(result.menuItems)).toContain('fried-chicken-139');
-  });
-
-  it('"อยากกินไก่ทอดเร็วๆ ราคาไม่แพง" shows only ไก่ทอด in the cheaper half of ไก่ทอด prices, within 30 min', async () => {
-    const result = await regex('อยากกินไก่ทอดเร็วๆ ราคาไม่แพง');
-    const shown = ids(result.menuItems);
-    expect(result.answers.budget.chosen).toEqual(['cheap']);
-    expect(shown).toEqual(expect.arrayContaining(['fried-chicken-65', 'garlic-fried-chicken-rice-70', 'khao-man-kai-tod-55']));
-    expect(shown).not.toContain('fried-chicken-95');
-    expect(shown).not.toContain('fried-chicken-far-85');
-    for (const m of result.menuItems) {
-      expect(m.foodTypes).toContain('fried_chicken');
-      // The 50% cap falls between 75 and 79 บาท in the seed's 14 ไก่ทอด prices.
-      expect(m.price).toBeLessThanOrEqual(79);
-      expect(m.deliveryMinutes).toBeLessThanOrEqual(30);
+  it('applies the filters to every food type when the query names none', async () => {
+    const { menuItems } = await regex('อยากกินอะไรก็ได้', { maxPrice: 100, maxMinutes: 20 });
+    expect(menuItems.length).toBeGreaterThan(0);
+    expect(ids(menuItems)).not.toContain('shabu-599');
+    for (const m of menuItems) {
+      expect(m.price).toBeLessThanOrEqual(100);
+      expect(m.deliveryMinutes).toBeLessThanOrEqual(20);
     }
   });
 
-  it('"ชาบูราคาไม่แพง" shows the cheaper half of สุกี้/ชาบู, not nothing', async () => {
-    const shown = ids((await regex('ชาบูราคาไม่แพง')).menuItems);
-    expect(shown).toContain('shabu-199');
-    expect(shown).not.toContain('shabu-599');
-  });
-
-  it('"ไก่ทอดไม่แพง" reads ไม่แพง as cheap, never expensive', async () => {
-    const result = await regex('ไก่ทอดไม่แพง');
-    expect(result.answers.budget.chosen).toEqual(['cheap']);
-    expect(ids(result.menuItems)).toContain('fried-chicken-65');
-    expect(ids(result.menuItems)).not.toContain('fried-chicken-139');
-  });
-
-  it('"ไก่ทอดถูกๆ ถูกที่สุด" uses the stricter budget word (ถูกมาก)', async () => {
-    const result = await regex('ไก่ทอดถูกๆ ถูกที่สุด');
-    expect(result.answers.budget.chosen).toEqual(['very_cheap']);
-    const shown = ids(result.menuItems);
-    // 70 บาท is in the cheapest 50% but not the cheapest 25% of ไก่ทอด prices.
-    expect(shown).not.toContain('garlic-fried-chicken-rice-70');
-    // Two food types: the looser cap of ข้าวมันไก่ and ไก่ทอด applies.
-    expect(shown).toContain('khao-man-kai-tod-55');
-  });
-
-  it('"อยากกินอะไรก็ได้ถูกๆ" matches every food type, on a ประหยัด budget', async () => {
-    const result = await regex('อยากกินอะไรก็ได้ถูกๆ');
-    expect(result.answers.type.chosen).toEqual(['unspecified']);
-    expect(result.answers.budget.chosen).toEqual(['cheap']);
-    expect(new Set(result.menuItems.flatMap((m) => m.foodTypes)).size).toBeGreaterThanOrEqual(10);
-    expect(ids(result.menuItems)).not.toContain('shabu-599');
+  it.each([-1, NaN])('rejects a filter of %s', async (bad) => {
+    await expect(regex('ไก่ทอด', { maxPrice: bad })).rejects.toThrow('maxPrice must be a number ≥ 0');
+    await expect(regex('ไก่ทอด', { maxMinutes: bad })).rejects.toThrow('maxMinutes must be a number ≥ 0');
   });
 
   it('answers the unwanted food type question with ไม่มี at 100%: the Regex parser reads no negation', async () => {
@@ -141,7 +89,7 @@ describe('Regex parser search', () => {
     const { menuItems } = await regex('อยากกินอะไรก็ได้');
     expect(menuItems).toHaveLength(95);
     for (const m of menuItems) {
-      expect(m.factors).toEqual({ type: 1, exclusion: 1, budget: 1, urgency: 1 });
+      expect(m.factors).toEqual({ type: 1, exclusion: 1 });
       expect(m.confidence).toBe(1);
     }
   });
@@ -164,7 +112,7 @@ describe('Regex parser search', () => {
     });
 
     it('rank a restaurant by its best menu item, even when its others are hidden', async () => {
-      const recommended = ids((await regex('ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท')).restaurants);
+      const recommended = ids((await regex('ข้าวไก่ทอด', { maxMinutes: 30 })).restaurants);
       expect(recommended).toContain('near-fried-chicken');
       // Its only ไก่ทอด is 40 min away.
       expect(recommended).not.toContain('far-fried-chicken');
@@ -184,42 +132,29 @@ describe('Regex parser search', () => {
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 20_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
 
-  it('"ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท" shows the 65 บาท ไก่ทอด, not the 95 บาท one, from one pinned-model call', async () => {
-    const query = 'ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท';
+  // Not "ข้าวไก่ทอด": Jev splits it between ข้าวมันไก่ and ไก่ทอด (.59 / .41), the two-wanted-food-types limit.
+  it('"ไก่ทอด" asks the two questions in one pinned-model call and shows all 14 ไก่ทอด menu items', async () => {
+    const query = 'ไก่ทอด';
     const result = await jev(query);
     expect(result.raw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
-    // The pinned model is still served (spec, Further Notes).
+    // The pinned model is still served.
     expect(result.raw.response.model).toBe('jev-1.13.0');
+    expect(Object.keys(result.raw.request.questions)).toEqual(['type', 'unwanted']);
     expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
-    expect(Object.keys(result.answers.budget.probabilities)).toEqual(Object.keys(BUDGET_LEVELS));
-    expect(Object.keys(result.answers.urgency.probabilities)).toEqual(Object.keys(URGENCY_LEVELS));
-    expect(result.priceCap).toBe(90);
-    const shown = ids(result.menuItems);
-    expect(shown).toEqual(expect.arrayContaining(['fried-chicken-65', 'fried-chicken-with-rice-60']));
-    expect(shown).not.toContain('fried-chicken-95');
+    expect(result.menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
   });
 
-  it('"ไก่ทอดไม่รีบ" shows the ไก่ทอด 40 min away', async () => {
-    expect(ids((await jev('ไก่ทอดไม่รีบ')).menuItems)).toContain('fried-chicken-far-85');
-  });
-
-  it('"อยากกินไก่ทอดเร็วๆ ราคาไม่แพง" shows the cheap, near ไก่ทอด and hides the priciest and the far one', async () => {
-    const shown = ids((await jev('อยากกินไก่ทอดเร็วๆ ราคาไม่แพง')).menuItems);
-    expect(shown).toContain('fried-chicken-65');
-    expect(shown).not.toContain('fried-chicken-139');
-    expect(shown).not.toContain('fried-chicken-far-85');
-  });
-
-  it('"ชาบูราคาไม่แพง" shows the cheaper สุกี้/ชาบู, not nothing', async () => {
-    expect(ids((await jev('ชาบูราคาไม่แพง')).menuItems)).toContain('shabu-199');
+  // The unwanted question's ไม่มี criterion names ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
+  it.each(['ไก่ทอดไม่รีบ', 'ไก่ทอดราคาไม่แพง'])('"%s" still shows all 14 ไก่ทอด menu items', async (query) => {
+    const { menuItems } = await jev(query);
+    expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
   });
 
   describe('unwanted food types', () => {
     const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
 
-    it('asks four questions in one request and answers unwanted with P for every food type plus ไม่มี', async () => {
+    it('answers unwanted with P for every food type plus ไม่มี', async () => {
       const result = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
-      expect(Object.keys(result.raw.request.questions)).toEqual(['type', 'unwanted', 'budget', 'urgency']);
       expect(Object.keys(result.answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });
 
@@ -244,11 +179,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
         expect(m.foodTypes).toContain('fried_rice');
         expect(m.foodTypes).not.toContain('fried_chicken');
       }
-    });
-
-    it('"ไก่ทอด" still shows all 14 ไก่ทอด menu items', async () => {
-      const { menuItems } = await jev('ไก่ทอด');
-      expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
     });
   });
 });

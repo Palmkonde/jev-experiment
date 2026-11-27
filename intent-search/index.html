@@ -12,6 +12,11 @@
   .toggle { border: 0; padding: 0; margin: 0 0 8px; display: flex; gap: 16px; }
   .toggle legend { float: left; margin-right: 8px; font-weight: 600; }
   input[type=search] { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 1rem; border: 1px solid #bbb; border-radius: 8px; }
+  .chips { margin: 8px 0 0; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chips label { padding: 4px 12px; border: 1px solid #bbb; border-radius: 999px; background: #fff; cursor: pointer; }
+  .chips label:has(input:checked) { background: #1d1d1b; border-color: #1d1d1b; color: #fff; }
+  .chips label:has(input:focus-visible) { outline: 2px solid #b45309; outline-offset: 2px; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
   .layout { display: grid; gap: 16px; margin-top: 16px; }
   @media (min-width: 900px) { .layout { grid-template-columns: 320px 1fr; align-items: start; } }
   h2 { margin: 0 0 8px; font-size: 1.1rem; }

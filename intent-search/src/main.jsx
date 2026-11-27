@@ -5,25 +5,31 @@ import { CATEGORIES, JEV_QUESTIONS, PARSERS, QUESTION_OPTIONS, USER_LOCATION } f
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
-// The four questions' card labels, in card order; the match confidence line reuses them for its factors.
-const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา', budget: 'งบ', urgency: 'ความเร็ว' };
+// The two questions' card labels, in card order; the match confidence line reuses them for its factors.
+const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา' };
+// The fixed filter choices the page offers; null is no filter. Picked so each splits the seed's 95 menu items usefully.
+const PRICE_CHOICES = [null, 50, 100, 200];
+const MINUTE_CHOICES = [null, 15, 20, 30];
 
 function App() {
   const [parser, setParser] = useState('regex');
   const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState({ maxPrice: null, maxMinutes: null });
   const [state, setState] = useState(null); // { loading } | { error } | { parser, result }
   const latest = useRef(0);
-  // The last query searched with Enter. A parser switch re-runs only this, never unsubmitted text (a Jev call costs).
-  const submitted = useRef('');
+  // The last search submitted: query and filters. A parser switch or a filter click re-runs only this,
+  // never unsubmitted text (a Jev call costs).
+  const submitted = useRef(null);
 
-  async function run(q, p) {
-    if (!q.trim()) return;
-    submitted.current = q;
+  async function run(s, p) {
+    if (!s?.q.trim()) return;
+    submitted.current = s;
     const n = ++latest.current;
     setState({ loading: true });
     let next;
     try {
-      const res = await fetch(`/api/search?${new URLSearchParams({ q, parser: p })}`);
+      const params = { q: s.q, parser: p, ...(s.maxPrice != null && { maxPrice: s.maxPrice }), ...(s.maxMinutes != null && { maxMinutes: s.maxMinutes }) };
+      const res = await fetch(`/api/search?${new URLSearchParams(params)}`);
       const body = await res.json();
       next = res.ok ? { parser: p, result: body } : { error: body.error };
     } catch (err) {
@@ -36,6 +42,12 @@ function App() {
   function switchParser(p) {
     setParser(p);
     run(submitted.current, p);
+  }
+
+  function setFilter(name, value) {
+    const next = { ...filters, [name]: value };
+    setFilters(next);
+    if (submitted.current) run({ ...submitted.current, ...next }, parser);
   }
 
   return (
@@ -53,15 +65,17 @@ function App() {
           </label>
         ))}
       </fieldset>
-      <form onSubmit={(e) => { e.preventDefault(); run(query, parser); }}>
+      <form onSubmit={(e) => { e.preventDefault(); run({ q: query, ...filters }, parser); }}>
         <input
           type="search"
           aria-label="ค้นหาเมนู"
-          placeholder="เช่น ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท แล้วกด Enter"
+          placeholder="เช่น อะไรก็ได้ที่ไม่ใช่ไก่ทอด แล้วกด Enter"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </form>
+      <FilterChoices legend="ราคาไม่เกิน" unit="บาท" choices={PRICE_CHOICES} value={filters.maxPrice} onChange={(v) => setFilter('maxPrice', v)} />
+      <FilterChoices legend="ส่งภายใน" unit="นาที" choices={MINUTE_CHOICES} value={filters.maxMinutes} onChange={(v) => setFilter('maxMinutes', v)} />
       <div className="layout">
         <aside aria-label="คำถาม">
           <h2>คำถาม</h2>
@@ -87,6 +101,21 @@ function App() {
   );
 }
 
+// One filter as a row of buttons, one pick at a time; radios underneath, like the parser toggle.
+function FilterChoices({ legend, unit, choices, value, onChange }) {
+  return (
+    <fieldset className="toggle chips">
+      <legend>{legend}</legend>
+      {choices.map((c) => (
+        <label key={c ?? 'any'}>
+          <input type="radio" name={legend} checked={value === c} onChange={() => onChange(c)} />
+          {c == null ? 'ไม่จำกัด' : `${c} ${unit}`}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 // One question: collapsed it shows the chosen option(s) and, for Jev, the question confidence; expanded, P for every option.
 function QuestionCard({ q, parser, result }) {
   const options = QUESTION_OPTIONS[q];
@@ -98,17 +127,15 @@ function QuestionCard({ q, parser, result }) {
     </>
   );
   if (!answer) return <div className="card">{head}<span className="q-answer">รอ…</span></div>;
-  const priceCap = q === 'budget' ? result.priceCap : null;
   return (
     <details className="card">
       <summary>
         {head}
         <span className="q-answer">
-          <span>{priceCap == null ? answer.chosen.map((k) => options[k]).join(', ') : `≤ ${priceCap} บาท จากตัวเลข`}</span>
+          <span>{answer.chosen.map((k) => options[k]).join(', ')}</span>
           {parser === 'jev' && <span>{pct(answer.confidence)}</span>}
         </span>
       </summary>
-      {priceCap != null && <p className="calc">ใช้ราคาจากตัวเลขแทนคำตอบนี้</p>}
       <ul className="probs">
         {Object.entries(options).map(([k, name]) => (
           <li key={k} className={answer.chosen.includes(k) ? 'chosen' : undefined}>
@@ -133,8 +160,7 @@ function Results({ result: { menuItems, restaurants } }) {
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
           <p className="calc">
             มั่นใจ {pct(m.confidence)} = {QUESTIONS.type} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted}{' '}
-            {m.factors.exclusion.toFixed(2)} × {QUESTIONS.budget} {m.factors.budget.toFixed(2)} × {QUESTIONS.urgency}{' '}
-            {m.factors.urgency.toFixed(2)}
+            {m.factors.exclusion.toFixed(2)}
           </p>
         </article>
       ))}

@@ -8,7 +8,7 @@ import { USER_LOCATION } from '../src/constants.js';
 const FRIED_CHICKEN = ['fried_chicken'];
 // Menu items are [name, price, food types, id?]. Without an id, the id is `<restaurant id>-<n>`.
 const RESTAURANTS = [
-  // Planted: "ข้าวไก่ทอดใกล้ๆ ไม่เกิน 90 บาท". 2 km + 8 prep = 14 min.
+  // Planted: "ข้าวไก่ทอด" with the filters ราคาไม่เกิน 90 บาท and ส่งภายใน 30 นาที. 2 km + 8 prep = 14 min.
   { id: 'near-fried-chicken', name: 'ไก่ทอดหาดใหญ่ป้าแดง', categories: ['chicken_rice_fried_chicken'], km: 2, bearing: 30, prep: 8, menu: [
     ['ไก่ทอดหาดใหญ่ (เล็ก)', 65, FRIED_CHICKEN, 'fried-chicken-65'],
     ['ไก่ทอดหาดใหญ่ (ใหญ่)', 95, FRIED_CHICKEN, 'fried-chicken-95'],
@@ -24,7 +24,7 @@ const RESTAURANTS = [
     ['ข้าวมันไก่ (พิเศษ)', 70, ['chicken_rice']],
     ['น้ำกระเจี๊ยบ', 20, ['drink']],
   ] },
-  // Planted: hidden by urgency รีบ (≤ 30 min), shown for "ไก่ทอดไม่รีบ". 9 km + 13 prep = 40 min.
+  // Planted: hidden by a ส่งภายใน 30 นาที filter, shown for "ไก่ทอดไม่รีบ". 9 km + 13 prep = 40 min.
   { id: 'far-fried-chicken', name: 'ไก่ทอดเจ๊หมวย', categories: ['chicken_rice_fried_chicken'], km: 9, bearing: 250, prep: 13, menu: [
     ['ไก่ทอดน้ำปลา', 85, FRIED_CHICKEN, 'fried-chicken-far-85'],
     ['ข้าวมันไก่ต้ม', 45, ['chicken_rice']],
@@ -32,7 +32,7 @@ const RESTAURANTS = [
     ['น้ำเก๊กฮวย', 20, ['drink']],
   ] },
   // Planted recommended restaurant tie: the only ข้าวขาหมู sellers, same menu and prices,
-  // 13 vs 18 min (both ≤ 20, so every urgency level treats them alike). The faster ranks first.
+  // 13 vs 18 min (both ≤ 20, so a ส่งภายใน filter of 20 min or more keeps both). The faster ranks first.
   { id: 'kha-moo-fast', name: 'ข้าวขาหมูเจ้าเก่าอารีย์', categories: ['made_to_order'], km: 1, bearing: 300, prep: 10, menu: [
     ['ข้าวขาหมู', 60, ['pork_leg_rice'], 'kha-moo-fast-60'],
     ['ข้าวขาหมู (พิเศษ)', 80, ['pork_leg_rice'], 'kha-moo-fast-80'],
@@ -45,7 +45,7 @@ const RESTAURANTS = [
     ['น้ำเก๊กฮวย', 20, ['drink']],
     ['ชาเย็น', 30, ['drink']],
   ] },
-  // Planted: "ชาบูราคาไม่แพง". 1.5 km + 10 prep = 14.5 min.
+  // Planted: two สุกี้/ชาบู prices far apart, for the price filter. 1.5 km + 10 prep = 14.5 min.
   { id: 'shabu-ari', name: 'ชาบูซอยอารีย์', categories: ['shabu_mookata', 'japanese'], km: 1.5, bearing: 80, prep: 10, menu: [
     ['สุกี้ชุดเล็ก', 159, ['suki_shabu']],
     ['ชาบูชุดหมู', 199, ['suki_shabu'], 'shabu-199'],
