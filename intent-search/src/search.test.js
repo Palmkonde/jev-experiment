@@ -213,6 +213,44 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   it('"ชาบูราคาไม่แพง" shows the cheaper สุกี้/ชาบู, not nothing', async () => {
     expect(ids((await jev('ชาบูราคาไม่แพง')).menuItems)).toContain('shabu-199');
   });
+
+  describe('unwanted food types', () => {
+    const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
+
+    it('asks four questions in one request and answers unwanted with P for every food type plus ไม่มี', async () => {
+      const result = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
+      expect(Object.keys(result.raw.request.questions)).toEqual(['type', 'unwanted', 'budget', 'urgency']);
+      expect(Object.keys(result.answers.unwanted.probabilities)).toEqual([...Object.keys(FOOD_TYPES), 'none']);
+    });
+
+    // Thin margin: pizza was 0.48 in the prototype. If this flips, tune the A2 wording, do not loosen the test.
+    it('"ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" hides all three food types and still shows ก๋วยเตี๋ยว and ส้มตำ', async () => {
+      const types = shownTypes((await jev('ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า')).menuItems);
+      for (const t of ['fried_chicken', 'burger_pizza', 'drink']) expect(types).not.toContain(t);
+      expect(types).toEqual(expect.arrayContaining(['noodles', 'som_tam']));
+    });
+
+    it('"อะไรก็ได้ที่ไม่ใช่ไก่ทอด" hides every ไก่ทอด menu item, even ข้าวมันไก่ทอด, and shows ข้าวมันไก่ต้ม', async () => {
+      const { menuItems } = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
+      expect(shownTypes(menuItems)).not.toContain('fried_chicken');
+      expect(ids(menuItems)).not.toContain('khao-man-kai-tod-55');
+      expect(ids(menuItems)).toContain('near-chicken-rice-2');
+    });
+
+    it('"ไม่เอาไก่ทอด เอาข้าวผัด" shows only ข้าวผัด menu items, none with ไก่ทอด', async () => {
+      const { menuItems } = await jev('ไม่เอาไก่ทอด เอาข้าวผัด');
+      expect(menuItems.length).toBeGreaterThan(0);
+      for (const m of menuItems) {
+        expect(m.foodTypes).toContain('fried_rice');
+        expect(m.foodTypes).not.toContain('fried_chicken');
+      }
+    });
+
+    it('"ไก่ทอด" still shows all 14 ไก่ทอด menu items', async () => {
+      const { menuItems } = await jev('ไก่ทอด');
+      expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
+    });
+  });
 });
 
 it('Jev parser search with no API key says to set TYPESAFE_API_KEY, and the Regex parser still works', async () => {

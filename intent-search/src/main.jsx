@@ -99,8 +99,7 @@ function QuestionCard({ q, parser, result }) {
   const head = (
     <>
       <span className="q-label">{label}</span>
-      {/* No unwanted instructions until ticket 02 adds the question to JEV_QUESTIONS. */}
-      <span className="q-text">{JEV_QUESTIONS[q]?.instructions}</span>
+      <span className="q-text">{JEV_QUESTIONS[q].instructions}</span>
     </>
   );
   if (!answer) return <div className="card">{head}<span className="q-answer">รอ…</span></div>;

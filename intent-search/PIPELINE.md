@@ -9,7 +9,7 @@ flowchart TD
     U["User types a query, presses Enter"] --> T{"Parser toggle"}
     T -->|Regex| R["Regex parser<br/>see chart 3"]
     T -->|Jev| J["Jev parser<br/>see chart 2"]
-    R --> A["Answers for type, budget, urgency<br/>a probability for every option"]
+    R --> A["Answers for type, unwanted, budget, urgency<br/>a probability for every option"]
     J --> A
     A --> N{"A9 Price number<br/>in the query?"}
     N -->|yes| C["Budget = hard cap, price ≤ N"]
@@ -35,25 +35,28 @@ One call per search. Questions and criteria are in Thai. Choice keys stay Englis
 flowchart LR
     Q["Query"] --> REQ["A8 One Jev request<br/>model jev-1.13.0<br/>state = { query }"]
     REQ --> T1["A1 A2 type · choice<br/>15 food types + ไม่ระบุ"]
+    REQ --> T4["A1 A2 unwanted · choice<br/>15 food types + ไม่มี"]
     REQ --> T2["A2 budget · score<br/>ไม่ได้ระบุ · ปกติ · ประหยัด · ถูกมาก"]
     REQ --> T3["A2 urgency · score<br/>ไม่ได้ระบุ · ปกติ · รีบ · ด่วนมาก"]
     T1 --> OUT["Probability for every option<br/>question confidence = probability of the pick"]
+    T4 --> OUT
     T2 --> OUT
     T3 --> OUT
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class REQ,T1,T2,T3 adjust
+    class REQ,T1,T4,T2,T3 adjust
 ```
 
 ## 3. Regex parser
 
-Gives the same three answers, with 100% on the options it found, so chart 4 matches both parsers the same way.
+Gives the same four answers, with 100% on the options it found, so chart 4 matches both parsers the same way. It reads no negation words, so in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" it reads ไก่ทอด as wanted.
 
 ```mermaid
 flowchart LR
     Q["Query"] --> K1["A1 Food type keywords<br/>every keyword found counts"]
     Q --> K2["A10 Urgency words"]
     Q --> K3["A10 Budget words"]
+    Q --> NO["unwanted = ไม่มี, always"]
     K1 -->|none found| NA["type = ไม่ระบุ"]
     K1 -->|found| FT["type = the set found"]
     K2 --> UL["One urgency level<br/>none found = ไม่ได้ระบุ"]
@@ -72,7 +75,9 @@ flowchart TD
     I --> TF["Type factor<br/>Jev: P(any of its food types) + P(ไม่ระบุ)<br/>Regex: 1 if a found type matches, or none found, else 0"]
     I --> BF["A4 Budget factor<br/>sum of P(levels whose cap ≥ price)<br/>caps = cheapest 25 / 50 / 90 % of its food type<br/>two food types: the looser cap<br/>or 1 / 0 against the price number"]
     D --> UF["A3 Urgency factor<br/>sum of P(levels whose cap ≥ delivery time)<br/>caps = none / 45 / 30 / 20 min"]
-    TF --> X["Match confidence = type × budget × urgency<br/>the card shows all three factors"]
+    I --> EF["Exclusion factor<br/>1 − the largest unwanted share of its food types<br/>unwanted share of t = (1 − P(ไม่มี)) × P(t) / top<br/>top = the highest P over the 15 food types<br/>Regex: always 1"]
+    TF --> X["Match confidence = type × exclusion × budget × urgency<br/>the card shows all four factors"]
+    EF --> X
     BF --> X
     UF --> X
 
@@ -80,13 +85,24 @@ flowchart TD
     class D,BF,UF adjust
 ```
 
-Worked example for "อยากกินไก่ทอดเร็วๆ ราคาไม่แพง". Jev says type ไก่ทอด 0.9, budget [ไม่ได้ระบุ .05, ปกติ .15, ประหยัด .70, ถูกมาก .10], and urgency [ไม่ได้ระบุ .05, ปกติ .10, รีบ .75, ด่วนมาก .10]. Assume the ไก่ทอด caps work out to ถูกมาก ≤ 50, ประหยัด ≤ 65 and ปกติ ≤ 90:
+Worked example for "อยากกินไก่ทอดเร็วๆ ราคาไม่แพง". Jev says type ไก่ทอด 0.9, unwanted ไม่มี 1.0, budget [ไม่ได้ระบุ .05, ปกติ .15, ประหยัด .70, ถูกมาก .10], and urgency [ไม่ได้ระบุ .05, ปกติ .10, รีบ .75, ด่วนมาก .10]. Assume the ไก่ทอด caps work out to ถูกมาก ≤ 50, ประหยัด ≤ 65 and ปกติ ≤ 90:
 
-| Menu item | Type | Budget | Urgency | Match confidence | Shown |
-|---|---|---|---|---|---|
-| ไก่ทอด, 60 บาท, 14 min | 0.90 | .05 + .15 + .70 = 0.90 | 1.00 | 0.81 | yes |
-| ไก่ทอด, 85 บาท, 14 min | 0.90 | .05 + .15 = 0.20 | 1.00 | 0.18 | no |
-| ไก่ทอด, 60 บาท, 40 min | 0.90 | 0.90 | .05 + .10 = 0.15 | 0.12 | no |
+| Menu item | Type | Exclusion | Budget | Urgency | Match confidence | Shown |
+|---|---|---|---|---|---|---|
+| ไก่ทอด, 60 บาท, 14 min | 0.90 | 1.00 | .05 + .15 + .70 = 0.90 | 1.00 | 0.81 | yes |
+| ไก่ทอด, 85 บาท, 14 min | 0.90 | 1.00 | .05 + .15 = 0.20 | 1.00 | 0.18 | no |
+| ไก่ทอด, 60 บาท, 40 min | 0.90 | 1.00 | 0.90 | .05 + .10 = 0.15 | 0.12 | no |
+
+Worked example for the exclusion factor, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" (prototype numbers). A `choice` spreads one probability, so Jev splits it: unwanted ไก่ทอด .39, เครื่องดื่ม .36, เบอร์เกอร์/พิซซ่า .20, ไม่มี .02, so top = .39. Type ไม่ระบุ .97; budget and urgency are 1:
+
+| Menu item | Unwanted share | Exclusion | Match confidence | Shown |
+|---|---|---|---|---|
+| ไก่ทอด | .98 × .39 / .39 = .98 | 0.02 | 0.02 | no |
+| ข้าวมันไก่ทอด (ข้าวมันไก่ + ไก่ทอด) | the larger, .98 | 0.02 | 0.02 | no |
+| พิซซ่า | .98 × .20 / .39 = .50 | 0.50 | 0.48 | no, by 0.02 |
+| ก๋วยเตี๋ยว | 0 | 1.00 | 0.97 | yes |
+
+Jev's split moves between calls, so the พิซซ่า row lands on either side of the cut.
 
 ## 5. Where each step runs
 
@@ -153,7 +169,7 @@ Each one becomes a single named value in the code.
 | # | What it controls | Starting value |
 |---|---|---|
 | A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ; keywords in `FOOD_TYPE_KEYWORDS`, `src/constants.js` |
-| A2 | Thai wording of the three Jev questions and their criteria | `JEV_QUESTIONS` in `src/constants.js` |
+| A2 | Thai wording of the four Jev questions (type, unwanted, budget, urgency) and their criteria | `JEV_QUESTIONS` in `src/constants.js` |
 | A3 | Longest delivery time per urgency level | none / 45 / 30 / 20 min |
 | A4 | Budget caps per level, as a share of the same food type's prices | cheapest 25 / 50 / 90 % |
 | A5 | Delivery time formula | prep minutes + 3 min per km |

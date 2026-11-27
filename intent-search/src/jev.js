@@ -52,11 +52,13 @@ function toAnswers(response) {
     if (!a?.probabilities) throw new Error(`Jev's response has no answer for "${q}"`);
     return a;
   };
-  const type = jevAnswer('type');
+  const fromChoice = (q, options) => {
+    const a = jevAnswer(q);
+    return makeAnswer(options, (k) => a.probabilities[k] ?? 0, a.confidence, [a.choice]);
+  };
   return {
-    type: makeAnswer(TYPE_OPTIONS, (k) => type.probabilities[k] ?? 0, type.confidence, [type.choice]),
-    // shortcut: Jev is not asked the unwanted question yet, so it answers ไม่มี like the Regex parser; ticket 02 replaces this.
-    unwanted: makeAnswer(UNWANTED_OPTIONS, (k) => Number(k === 'none'), 1, ['none']),
+    type: fromChoice('type', TYPE_OPTIONS),
+    unwanted: fromChoice('unwanted', UNWANTED_OPTIONS),
     budget: fromScore('budget', jevAnswer('budget'), BUDGET_LEVELS),
     urgency: fromScore('urgency', jevAnswer('urgency'), URGENCY_LEVELS),
   };

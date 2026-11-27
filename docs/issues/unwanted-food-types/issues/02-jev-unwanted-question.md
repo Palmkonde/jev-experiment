@@ -45,3 +45,8 @@ The exclusion factor works like this. Let U be the unwanted answer's probabiliti
   - the A2 row covers four questions
 
 ## Comments
+
+**2026-11-27, A2 tuning (live, `jev-1.13.0`).** The prototype wording failed two live tests:
+
+- "ไก่ทอดไม่รีบ" (an existing test) showed nothing: Jev read ไม่รีบ as negating ไก่ทอด, unwanted ไก่ทอด .79. Fixed by the ไม่มี criterion's example (คำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ หรือไม่แพง ไม่นับ): unwanted ไม่มี .79 to .91, all 14 ไก่ทอด shown.
+- Case 1 pizza flips between calls. 18 wordings tried, most of them 3 calls each. Hints about several food types ("บ้าง", "เท่ากัน", "ทุกประเภท", "แยกแต่ละชื่อ", a three-item example) pushed เบอร์เกอร์/พิซซ่า down to .09 to .15 and always showed it. The best, kept, adds "ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค": เบอร์เกอร์/พิซซ่า .16 to .28, pizza match confidence .30 to .66, hidden in about 7 of 12 calls. The test is not loosened, so case 1 still fails about 2 runs in 5. Not solved by wording; a fix needs a decision outside A2 (the exclusion rule or the question shape).
