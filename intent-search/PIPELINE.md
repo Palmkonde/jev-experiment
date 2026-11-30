@@ -6,7 +6,10 @@ How a query such as "อะไรก็ได้ที่ไม่ใช่ไ�
 
 ```mermaid
 flowchart TD
-    U["User types a query, presses Enter<br/>a parser switch or filter click re-runs it"] --> T{"Parser toggle"}
+    U["User types a query, presses Enter<br/>a parser switch or filter click re-runs it"] --> W["Tokenizer server<br/>AttaCut splits the query into words"]
+    W -->|"error, or no answer in 10 s"| E["The page shows an error<br/>naming the tokenizer's address"]
+    W --> SP["A14 A15 Split at negation words<br/>text outside every negation scope · text inside them<br/>both shown above the question cards"]
+    SP --> T{"Parser toggle"}
     T -->|Regex| R["Regex parser<br/>see chart 3"]
     T -->|Jev| J["Jev parser<br/>see chart 2"]
     R --> A["Answers for type and unwanted<br/>a probability for every option"]
@@ -27,8 +30,10 @@ flowchart TD
     A --> P["Question cards: every chosen food type, and P per option<br/>raw request / response panel, with the relatedness call after the Jev parser"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class F,G,RQ,RR adjust
+    class SP,F,G,RQ,RR adjust
 ```
+
+The split happens before either parser reads food types. A negation scope starts at a negation word (A14) and ends at the next scope-ending word (A15) or at the end of the query. Words match whole, so the ขอ at the start of ของหวาน ends nothing; a negation word may be one or several of the tokenizer's words (ไม่ · ใช่). Several stretches on one side are joined with a space. The Regex parser reads the two parts (chart 3); the Jev parser still asks about the whole query (chart 2). Why: [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md).
 
 ## 2. Jev parser
 
@@ -50,17 +55,19 @@ flowchart LR
 
 ## 3. Regex parser
 
-Gives the same two answers, with 100% on the options it found, so chart 4 matches both parsers the same way. It reads no negation words, so in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" it reads ไก่ทอด as wanted.
+Gives the same two answers, with 100% on the options it found, so chart 4 matches both parsers the same way. It reads negation through the split (chart 1): keywords outside every negation scope are wanted food types, keywords inside one are unwanted, so "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" rejects ไก่ทอด.
 
 ```mermaid
 flowchart LR
-    Q["Query"] --> K1["A1 Food type keywords<br/>every keyword found counts"]
-    Q --> NO["unwanted = ไม่มี, always"]
+    O["Text outside negation"] --> K1["A1 Food type keywords<br/>every keyword found counts"]
+    I["Text inside negation"] --> K2["A1 The same keywords"]
     K1 -->|none found| NA["type = ไม่ระบุ"]
     K1 -->|found| FT["type = the set found"]
+    K2 -->|none found| NO["unwanted = ไม่มี"]
+    K2 -->|found| UT["unwanted = the set found"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class K1 adjust
+    class K1,K2 adjust
 ```
 
 ## 4. Match confidence of one menu item
@@ -70,7 +77,7 @@ flowchart TD
     I["Menu item<br/>price, food types,<br/>its restaurant's position and prep minutes"]
     I --> D["A5 Delivery time<br/>prep minutes + 3 min per km to user location<br/>shown on the card, checked by the ส่งภายใน filter"]
     I --> TF["Type factor<br/>1 if it has a chosen wanted food type, or ไม่ระบุ is chosen, else 0<br/>Jev: chosen = noul over the A13 cut<br/>Regex: chosen = keyword found"]
-    I --> EF["Exclusion factor<br/>0 if it has a chosen unwanted food type, else 1<br/>Jev: chosen = noul over the A13 cut<br/>Regex: always 1"]
+    I --> EF["Exclusion factor<br/>0 if it has a chosen unwanted food type, else 1<br/>Jev: chosen = noul over the A13 cut<br/>Regex: chosen = keyword found in a negation scope"]
     TF --> X["Match confidence = type × exclusion<br/>the card shows both factors"]
     EF --> X
 
@@ -107,15 +114,19 @@ For "เครื่องดื่มซ่าๆ" one call gave โคล่�
 
 ## 6. Where each step runs
 
-The regex parser skips both Jev calls. The Jev key never leaves the dev server.
+The regex parser skips both Jev calls. The Jev key never leaves the dev server. The tokenizer server is a small Python server (`tokenizer/`) on 127.0.0.1 only, port `TOKENIZER_PORT` in `.env` (default 8765). The dev server and the test run start it and wait up to 60 s for `/health`, or reuse one whose `/health` already answers; one they started exits when they do.
 
 ```mermaid
 sequenceDiagram
     participant B as Browser (React)
     participant S as Vite dev server middleware
+    participant W as Tokenizer server (Python, AttaCut)
     participant D as SQLite intent.db
     participant J as Jev API
     B->>S: GET /api/search?q=...&parser=jev&maxPrice=...&maxMinutes=...
+    S->>W: POST /tokenize { text }
+    W-->>S: { words }
+    S->>S: split at negation words
     S->>J: POST /v1/systemone, Bearer key from .env
     J-->>S: answers with probabilities
     S->>D: load restaurants, menu items, food types
@@ -124,7 +135,7 @@ sequenceDiagram
     S->>J: POST /v1/systemone, one relatedness question per unique name (skipped when none pass the gate)
     J-->>S: P(yes) per name
     S->>S: sort by relatedness, then confidence, then price, then delivery time
-    S-->>B: answers, menu items, recommended restaurants, raw and relatednessRaw request and response
+    S-->>B: split, answers, menu items, recommended restaurants, raw and relatednessRaw request and response
 ```
 
 ## 7. Data
@@ -181,14 +192,19 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A11 | The gate: after the Jev parser, the lowest match confidence a menu item needs before its relatedness question is asked; below it the menu item is hidden. While match confidence is 0 or 1 it hides nothing beyond A6 | 0.8, `RELATEDNESS_GATE` in `src/constants.js` |
 | A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/constants.js` |
 | A13 | The Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
+| A14 | Negation words: each starts a negation scope | ไม่เอา, ไม่ใช่, ไม่อยากกิน, ไม่กิน, ยกเว้น; `NEGATION_WORDS` in `src/constants.js` |
+| A15 | Scope-ending words: each ends a negation scope, matched as a whole word | เอา, อยาก, ขอ, แต่; `SCOPE_ENDING_WORDS` in `src/constants.js` |
 
 ## Data rules
 
-- The planted test cases sit in the seed data and in a Vitest file, run only by `bun run test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub the network call and always run; they check the A13 rule on both questions, the error that names a missing noul or one that is not a number, and the noul keys of the request.
-- Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… bun run test`.
+- The planted test cases sit in the seed data and in a Vitest file, run only by `bun run test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub only Jev's URL and always run; they check the A13 rule on both questions, the error that names a missing noul or one that is not a number, and the noul keys of the request.
+- The tests need Python and uv: `bun run test` starts the tokenizer server (or reuses a running one) and fails, naming the setup step, when it cannot. Setup: install uv, then run `uv sync` in `intent-search/tokenizer` (uv fetches Python 3.12 and the locked packages; without this step the first start downloads them, and must finish within its 60 s wait). The split and the Regex parser cases use the real tokenizer server, and so do the Jev cases.
+- Vitest does not read `.env` for the key (only for `TOKENIZER_PORT`), so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… bun run test`.
 
 ## Known issues
 
+- Known miss: in "ไม่เอาไก่ทอดข้าวผัดก็ได้" the split reads ข้าวผัด as inside the negation scope, since no scope-ending word comes before it, so the Regex parser rejects ข้าวผัด too. Today's Jev parser, which reads the whole query, also misses it (unwanted ข้าวผัด .60 in one call). No test asserts it.
+- Food type is the finest thing the search filters on: "ขอของหวานแต่ไม่เอาบิงซู" wants ของหวาน and, since บิงซู is a ของหวาน, rejects it too, so with the Regex parser every dessert is hidden and nothing is shown.
 - With the Regex parser, food type is still the finest thing the search understands; after the Jev parser, relatedness breaks the tie (chart 5). In "เครื่องดื่มซ่าๆ" the Regex parser's type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
 - One relatedness question used about 130 input tokens (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.
 - The nouls (A2) put a little probability on food types the query does not name. Only a noul over the A13 cut (0.5) chooses a food type. The ranges below are over 5 runs of the live suite on `jev-1.13.0`, with all 30 nouls in the request.

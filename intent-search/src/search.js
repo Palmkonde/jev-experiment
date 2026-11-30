@@ -1,12 +1,14 @@
 // The search module: the one function the page and the tests call.
 //
-// search(db, query, parser, { apiKey, maxPrice, maxMinutes }) -> Promise<result>, parser is 'regex' or 'jev'.
+// search(db, query, parser, { apiKey, maxPrice, maxMinutes, tokenizerUrl }) -> Promise<result>, parser is 'regex' or 'jev'.
 // maxPrice (บาท) and maxMinutes (delivery time) are the page's filters: a number ≥ 0, or null / undefined for no filter.
+// tokenizerUrl is the tokenizer server's address, default 127.0.0.1:8765. The search throws when the tokenizer fails.
 // result = {
+//   split: { outside, inside }: the text outside every negation scope and the text inside them (split.js).
 //   answers: { type, unwanted }, each { chosen: [key], probabilities: { key: P } }. Neither has a confidence.
 //     type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS (Thai labels in constants.js).
 //     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere.
-//     Regex always answers unwanted with none.
+//     Regex reads its type answer from split.outside and its unwanted answer from split.inside.
 //     Jev's P is each food type's noul probability; every food type over A13 is chosen. unspecified and none are not
 //     asked: each is chosen, with P = 1, when no food type is, and has P = 0 otherwise.
 //   raw: { request, response }   Jev: the exact JSON sent and received. Regex: { query } and the answers.
@@ -31,21 +33,26 @@ import {
   MINUTES_PER_KM,
   PARSERS,
   RELATEDNESS_GATE,
+  TOKENIZER_PORT,
+  tokenizerAddress,
   TYPE_OPTIONS,
   UNWANTED_OPTIONS,
   USER_LOCATION,
 } from './constants.js';
 import { askRelatedness, makeAnswer, parseJev } from './jev.js';
+import { splitQuery } from './split.js';
 
-export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes } = {}) {
+export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, tokenizerUrl = tokenizerAddress(TOKENIZER_PORT) } = {}) {
   if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
   checkFilter('maxPrice', maxPrice);
   checkFilter('maxMinutes', maxMinutes);
+  // Before either parser reads food types.
+  const split = await splitQuery(query, tokenizerUrl);
   let answers, raw;
   if (parser === 'jev') {
     ({ answers, raw } = await parseJev(query, apiKey));
   } else {
-    answers = parseRegex(query);
+    answers = parseRegex(split);
     raw = { request: { query }, response: answers };
   }
   const within = (value, max) => max == null || value <= max;
@@ -62,7 +69,7 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes }
     }
   }
   menuItems.sort((a, b) => rank(b) - rank(a) || b.confidence - a.confidence || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes);
-  return { answers, raw, relatednessRaw, menuItems, restaurants: recommend(menuItems) };
+  return { split, answers, raw, relatednessRaw, menuItems, restaurants: recommend(menuItems) };
 }
 
 // The parser's ranking key for menu items and recommended restaurants: relatedness after the Jev parser,
@@ -93,12 +100,15 @@ function recommend(menuItems) {
 
 const oneHot = (options, chosen) => makeAnswer(options, (k) => Number(chosen.includes(k)), chosen);
 
-function parseRegex(query) {
-  const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => query.includes(w)));
+// Keywords outside the negation scopes are wanted food types, keywords inside them unwanted.
+function parseRegex({ outside, inside }) {
+  const answer = (options, text, noFoodTypeKey) => {
+    const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => text.includes(w)));
+    return oneHot(options, types.length ? types : [noFoodTypeKey]);
+  };
   return {
-    type: oneHot(TYPE_OPTIONS, types.length ? types : ['unspecified']),
-    // No negation words: unwanted keywords still read as wanted above.
-    unwanted: oneHot(UNWANTED_OPTIONS, ['none']),
+    type: answer(TYPE_OPTIONS, outside, 'unspecified'),
+    unwanted: answer(UNWANTED_OPTIONS, inside, 'none'),
   };
 }
 

@@ -84,6 +84,7 @@ function App() {
       <FilterChoices legend="ส่งภายใน" unit="นาที" choices={MINUTE_CHOICES} value={filters.maxMinutes} onChange={(v) => setFilter('maxMinutes', v)} />
       <div className="layout">
         <aside aria-label="คำถาม">
+          {state?.result && <Split split={state.result.split} />}
           <h2>คำถาม</h2>
           {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={state?.result} />)}
         </aside>
@@ -127,6 +128,18 @@ function FilterChoices({ legend, unit, choices, value, onChange }) {
         </label>
       ))}
     </fieldset>
+  );
+}
+
+// Where the search thinks the negation scopes start and end.
+function Split({ split: { outside, inside } }) {
+  return (
+    <dl className="card split">
+      <dt>ข้อความนอกคำปฏิเสธ</dt>
+      <dd>{outside || <span className="empty">(ว่าง)</span>}</dd>
+      <dt>ข้อความในคำปฏิเสธ</dt>
+      <dd>{inside || <span className="empty">(ว่าง)</span>}</dd>
+    </dl>
   );
 }
 

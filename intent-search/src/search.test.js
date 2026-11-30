@@ -1,10 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createServer } from 'node:http';
+import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
 import { loadDb } from './db.js';
 import { search } from './search.js';
 
 const db = loadDb(':memory:');
-const regex = (query, filters) => search(db, query, 'regex', filters);
+const realFetch = fetch;
+// The tokenizer server Vitest's global setup started or reused.
+const tokenizerUrl = inject('tokenizerUrl');
+const regex = (query, filters) => search(db, query, 'regex', { tokenizerUrl, ...filters });
 const ids = (items) => items.map((m) => m.id);
 const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
 // One wanted and one unwanted noul per food type, written out by hand.
@@ -114,8 +118,8 @@ describe('Regex parser search', () => {
     await expect(regex('ไก่ทอด', { maxMinutes: bad })).rejects.toThrow('maxMinutes must be a number ≥ 0');
   });
 
-  it('answers the unwanted food type question with ไม่มี at 100%: the Regex parser reads no negation', async () => {
-    const { unwanted } = (await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด')).answers;
+  it('answers the unwanted food type question with ไม่มี at 100% when the query has no negation word', async () => {
+    const { unwanted } = (await regex('ไก่ทอด')).answers;
     expect(Object.keys(unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     expect(unwanted.chosen).toEqual(['none']);
     expect(unwanted).not.toHaveProperty('confidence');
@@ -154,10 +158,15 @@ describe('Regex parser search', () => {
     expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
   });
 
-  it('"อะไรก็ได้ที่ไม่ใช่ไก่ทอด" still shows the ไก่ทอด menu items: no negation in the Regex parser', async () => {
-    const { menuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
-    expect(menuItems).toHaveLength(14);
-    for (const m of menuItems) expect(m.foodTypes).toContain('fried_chicken');
+  it('"อะไรก็ได้ที่ไม่ใช่ไก่ทอด" hides every ไก่ทอด menu item', async () => {
+    const { split, answers, menuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
+    expect(split).toEqual({ outside: 'อะไรก็ได้ที่', inside: 'ไก่ทอด' });
+    expect(answers.type.chosen).toEqual(['unspecified']);
+    expect(answers.unwanted.chosen).toEqual(['fried_chicken']);
+    expect(answers.unwanted.probabilities).toMatchObject({ fried_chicken: 1, none: 0 });
+    // 95 seed menu items, less the 14 with ไก่ทอด.
+    expect(menuItems).toHaveLength(81);
+    expect(shownTypes(menuItems)).not.toContain('fried_chicken');
   });
 
   describe('recommended restaurants', () => {
@@ -187,7 +196,121 @@ describe('Regex parser search', () => {
   });
 });
 
-// Canned Jev responses: the network call is stubbed, so these run without the key. They check the 0.5 rule (A13) on
+// The split and the Regex parser's reading of it, through the real tokenizer server. `wanted` and `unwanted` are the two
+// answers' chosen options; `shown` and `hidden` are planted menu items.
+describe('negation scopes, with the Regex parser', () => {
+  const dessert = ['bua-loy-1', 'cafe-tai-ton-mai-1'];
+  const drink = ['cafe-tai-ton-mai-4', 'burger-baan-suan-5'];
+  const friedChicken = ['fried-chicken-65', 'khao-man-kai-tod-55'];
+  const pizza = ['pizza-tao-tan-1', 'burger-baan-suan-1'];
+  const friedRice = ['krua-pa-nid-3'];
+
+  it.each([
+    {
+      query: 'ของหวานไม่เอาเครื่องดื่ม', outside: 'ของหวาน', inside: 'เครื่องดื่ม',
+      wanted: ['dessert'], unwanted: ['drink'], shown: dessert, hidden: [...drink, ...friedChicken],
+    },
+    {
+      query: 'ของหวาน ไม่เอาเครื่องดื่ม', outside: 'ของหวาน', inside: 'เครื่องดื่ม',
+      wanted: ['dessert'], unwanted: ['drink'], shown: dessert, hidden: [...drink, ...friedChicken],
+    },
+    {
+      query: 'ไม่เอาไก่ทอดเอาข้าวผัด', outside: 'เอาข้าวผัด', inside: 'ไก่ทอด',
+      wanted: ['fried_rice'], unwanted: ['fried_chicken'], shown: friedRice, hidden: [...friedChicken, ...dessert],
+    },
+    {
+      query: 'ไม่เอาไก่ทอดขอข้าวผัด', outside: 'ขอข้าวผัด', inside: 'ไก่ทอด',
+      wanted: ['fried_rice'], unwanted: ['fried_chicken'], shown: friedRice, hidden: [...friedChicken, ...dessert],
+    },
+    {
+      query: 'ไม่อยากกินไก่ทอดอยากกินข้าวผัด', outside: 'อยากกินข้าวผัด', inside: 'ไก่ทอด',
+      wanted: ['fried_rice'], unwanted: ['fried_chicken'], shown: friedRice, hidden: [...friedChicken, ...dessert],
+    },
+    {
+      query: 'ไม่เอาไก่ทอดพิซซ่า', outside: '', inside: 'ไก่ทอดพิซซ่า',
+      wanted: ['unspecified'], unwanted: ['fried_chicken', 'burger_pizza'],
+      shown: ['near-chicken-rice-2', ...dessert], hidden: [...friedChicken, ...pizza],
+    },
+    // ของ starts with ขอ, a scope-ending word: only a whole word ends a negation scope.
+    {
+      query: 'ไม่เอาของหวาน', outside: '', inside: 'ของหวาน',
+      wanted: ['unspecified'], unwanted: ['dessert'], shown: [...friedChicken, ...drink], hidden: dessert,
+    },
+    {
+      query: 'อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่', outside: 'อะไรก็ได้ที่', inside: 'พิซซ่ากับข้าวมันไก่',
+      wanted: ['unspecified'], unwanted: ['chicken_rice', 'burger_pizza'],
+      shown: ['fried-chicken-65'], hidden: [...pizza, 'near-chicken-rice-2', 'khao-man-kai-tod-55'],
+    },
+    {
+      query: 'ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า', outside: 'ข้าวอะไรก็ได้ที่', inside: 'เครื่องดื่มไก่ทอดพิซซ่า',
+      wanted: ['unspecified'], unwanted: ['fried_chicken', 'burger_pizza', 'drink'],
+      // ส้มตำไทย and a ก๋วยเตี๋ยว.
+      shown: ['near-fried-chicken-6', 'boat-noodle-1'], hidden: [...drink, ...friedChicken, ...pizza],
+    },
+    // ยกเว้น and ไม่กิน; two negation scopes are joined with a space.
+    {
+      query: 'ยกเว้นพิซซ่าไม่กินส้มตำ', outside: '', inside: 'พิซซ่า ส้มตำ',
+      wanted: ['unspecified'], unwanted: ['som_tam', 'burger_pizza'],
+      shown: friedChicken.slice(0, 1), hidden: [...pizza, 'near-fried-chicken-6'],
+    },
+    // ไม่ on its own is not a negation word.
+    {
+      query: 'ไก่ทอดไม่รีบ', outside: 'ไก่ทอดไม่รีบ', inside: '',
+      wanted: ['fried_chicken'], unwanted: ['none'], shown: friedChicken, hidden: [...dessert, ...drink],
+    },
+    {
+      query: 'เครื่องดื่มที่ไม่ซ่า', outside: 'เครื่องดื่มที่ไม่ซ่า', inside: '',
+      wanted: ['drink'], unwanted: ['none'], shown: drink, hidden: [...dessert, ...friedChicken],
+    },
+  ])('"$query"', async ({ query, outside, inside, wanted, unwanted, shown, hidden }) => {
+    const { split, answers, menuItems } = await regex(query);
+    expect(split).toEqual({ outside, inside });
+    expect(answers.type.chosen).toEqual(wanted);
+    expect(answers.unwanted.chosen).toEqual(unwanted);
+    expect(ids(menuItems)).toEqual(expect.arrayContaining(shown));
+    for (const id of hidden) expect(ids(menuItems)).not.toContain(id);
+  });
+
+  // Food type is the finest thing the search filters on: unwanted บิงซู is unwanted ของหวาน (PIPELINE.md Known issues).
+  it('"ขอของหวานแต่ไม่เอาบิงซู" wants and rejects ของหวาน, so it shows nothing', async () => {
+    const { split, answers, menuItems } = await regex('ขอของหวานแต่ไม่เอาบิงซู');
+    expect(split).toEqual({ outside: 'ขอของหวานแต่', inside: 'บิงซู' });
+    expect(answers.type.chosen).toEqual(['dessert']);
+    expect(answers.unwanted.chosen).toEqual(['dessert']);
+    expect(menuItems).toEqual([]);
+  });
+});
+
+describe('a failing tokenizer server', () => {
+  let server;
+  afterEach(() => server?.close());
+
+  // An address on this machine that answers every request with `status` and `body`.
+  const serve = async (status, body) => {
+    server = createServer((req, res) => res.writeHead(status).end(body));
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    return `http://127.0.0.1:${server.address().port}`;
+  };
+
+  it.each(['regex', 'jev'])('makes a %s search reject, naming the address where nothing listens', async (parser) => {
+    const url = await serve(200, '');
+    await new Promise((done) => server.close(done));
+    await expect(search(db, 'ไก่ทอด', parser, { apiKey: 'dummy', tokenizerUrl: url })).rejects.toThrow(url);
+  });
+
+  it.each([
+    [500, '{"words":["ไก่ทอด"]}'],
+    [200, 'not JSON'],
+    [200, 'null'],
+    [200, '{"words":"ไก่ทอด"}'],
+    [200, '{"words":[1]}'],
+  ])('makes a search reject, naming the address, when it answers %s %s', async (status, body) => {
+    const url = await serve(status, body);
+    await expect(search(db, 'ไก่ทอด', 'regex', { tokenizerUrl: url })).rejects.toThrow(url);
+  });
+});
+
+// Canned Jev responses: the call to Jev is stubbed, so these run without the key. They check the 0.5 rule (A13) on
 // both questions, the error on a missing or non-number noul, and the request's noul keys.
 describe('Jev parser search (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -199,13 +322,16 @@ describe('Jev parser search (canned responses)', () => {
       ...Object.entries(wanted).map(([t, p]) => [`type_${t}`, p]),
       ...Object.entries(unwanted).map(([t, p]) => [`unwanted_${t}`, p]),
     ]);
-    vi.stubGlobal('fetch', async (_url, { body }) => {
+    // Only Jev's URL is stubbed: the split still goes to the real tokenizer server.
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (url !== 'https://api.typesafe.ai/v1/systemone') return realFetch(url, init);
+      const { body } = init;
       const answers = Object.fromEntries(
         Object.keys(JSON.parse(body).questions).map((key) => [key, { noul: key in given ? given[key] : 0.1 }]),
       );
       return new Response(JSON.stringify({ answers }));
     });
-    return search(db, 'อะไรก็ได้', 'jev', { apiKey: 'dummy' });
+    return search(db, 'อะไรก็ได้', 'jev', { apiKey: 'dummy', tokenizerUrl });
   };
 
   it('does not choose an unwanted food type at exactly 0.5, and does at 0.51', async () => {
@@ -299,7 +425,7 @@ describe('Jev parser search (canned responses)', () => {
 // Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
 // A search makes two Jev calls in a row (parser, then relatedness), each with a 10 s timeout.
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
-  const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
+  const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY, tokenizerUrl });
 
   // All 14 are shown only while wanted ไก่ทอด goes over 0.5 (or no food type does) and unwanted ไก่ทอด stays at or
   // under 0.5 (see PIPELINE.md Known issues).
@@ -411,7 +537,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
 });
 
 it('Jev parser search with no API key says to set TYPESAFE_API_KEY, and the Regex parser still works', async () => {
-  await expect(search(db, 'ไก่ทอด', 'jev')).rejects.toThrow('TYPESAFE_API_KEY');
-  await expect(search(db, 'ไก่ทอด', 'jev', { apiKey: ' ' })).rejects.toThrow('TYPESAFE_API_KEY');
+  await expect(search(db, 'ไก่ทอด', 'jev', { tokenizerUrl })).rejects.toThrow('TYPESAFE_API_KEY');
+  await expect(search(db, 'ไก่ทอด', 'jev', { apiKey: ' ', tokenizerUrl })).rejects.toThrow('TYPESAFE_API_KEY');
   expect((await regex('ไก่ทอด')).menuItems).toHaveLength(14);
 });

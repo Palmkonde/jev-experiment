@@ -61,6 +61,16 @@ export const FOOD_TYPE_KEYWORDS = {
   drink: ['เครื่องดื่ม', 'กาแฟ', 'ชานม', 'ชาเย็น', 'ชาไทย', 'น้ำปั่น'],
 };
 
+// A14: a negation word starts a negation scope.
+export const NEGATION_WORDS = ['ไม่เอา', 'ไม่ใช่', 'ไม่อยากกิน', 'ไม่กิน', 'ยกเว้น'];
+
+// A15: a scope-ending word ends a negation scope. Matched as a whole word only: ของ starts with ขอ.
+export const SCOPE_ENDING_WORDS = ['เอา', 'อยาก', 'ขอ', 'แต่'];
+
+// The tokenizer server: its default port (TOKENIZER_PORT overrides it) and its address on this machine.
+export const TOKENIZER_PORT = 8765;
+export const tokenizerAddress = (port) => `http://127.0.0.1:${port}`;
+
 // A5: delivery time = prep minutes + this many minutes per km of straight-line distance to the user location.
 export const MINUTES_PER_KM = 3;
 
