@@ -85,26 +85,29 @@ export const relatednessQuestion = (name) => ({
   criteria: { true: 'เกี่ยวข้องกันมากที่สุด', false: 'ไม่เกี่ยวข้องกันเลย' },
 });
 
-// A2: the two Jev questions about state = { query }, in Thai. Choice keys stay English (TYPE_OPTIONS / UNWANTED_OPTIONS keys).
+// A13: the Jev parser chooses a food type as unwanted when its noul probability is strictly greater than this.
+export const MIN_NOUL_PROBABILITY = 0.5;
+
+// A2: the unwanted question for one food type, named by its Thai label: question keys are not sent to the model.
+// From wording 2 of research/jev-multi-answer.md ("at least one food in the food type"), with the hints the
+// earlier unwanted choice was tuned with. Without the whole-name sentence and the two examples, unwanted ข้าวมันไก่
+// leaked from the ไก่ in "ไม่เอาไก่ทอด" (.94 on "ไม่เอาไก่ทอด เอาข้าวผัด"); with them .32 to .39.
+const unwantedNoul = (label) => ({
+  type: 'noul',
+  instructions: `ผู้ค้นหาบอกว่าไม่ต้องการอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค นับเฉพาะชื่ออาหารเต็มคำ ไม่นับอาหารอื่นที่แค่มีคำบางคำเหมือนกัน`,
+  criteria: {
+    true: `ข้อความค้นหาปฏิเสธอาหารอย่างใดอย่างหนึ่งใน ${label} ด้วยคำอย่าง ไม่ใช่ ไม่เอา ไม่อยากกิน หรือยกเว้น นำหน้าชื่ออาหาร`,
+    false: `ไม่ได้บอกว่าไม่ต้องการอาหารใดใน ${label} ชื่ออาหารที่อยากกิน และคำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ ไม่แพง ไม่เผ็ด หรือไม่ซ่า ไม่นับ อาหารอื่นที่ชื่อคล้ายกันไม่นับ เช่น ไก่ทอดไม่ใช่ข้าวมันไก่ และข้าวผัดไม่ใช่ข้าวมันไก่`,
+  },
+});
+
+// A2: the Jev parser's questions about state = { query }, in Thai: the type choice and one unwanted noul per food type.
+// Choice keys stay English (TYPE_OPTIONS keys).
 export const JEV_QUESTIONS = {
   type: {
     type: 'choice',
     instructions: 'ผู้ค้นหาอยากกินอาหารประเภทใด?',
     criteria: { ...FOOD_TYPES, unspecified: 'ไม่ระบุ: ไม่ได้บอกว่าอยากกินประเภทใด กินอะไรก็ได้ หรือบอกแค่สิ่งที่ไม่ต้องการ' },
   },
-  unwanted: {
-    type: 'choice',
-    // Tuned from the prototype wording. Without the ไม่รีบ example Jev read "ไก่ทอดไม่รีบ" as unwanted ไก่ทอด (.79).
-    // The no-spaces sentence gave the most to the last of several food type names written together, of 18 wordings tried.
-    // Then 13 more for the A11 gate: "ผู้ค้นหาบอกว่าไม่ต้องการ…" put unwanted ไก่ทอด .27 on "ไก่ทอด" and unwanted
-    // เครื่องดื่ม .81 on "เครื่องดื่มที่ไม่ซ่า", under the gate. Asking which food type the query rejects with a negation
-    // word before its name, and saying a wanted food's name does not count, cut "ไก่ทอด" to .06 to .08. Only the
-    // ไม่ซ่า example fixed "เครื่องดื่มที่ไม่ซ่า" (.07 to .09): ไม่เผ็ด or "ต้มยำที่ไม่เผ็ด" alone left it at .25.
-    instructions:
-      'ผู้ค้นหาปฏิเสธอาหารประเภทใด ด้วยคำอย่าง ไม่ใช่ ไม่เอา หรือยกเว้น นำหน้าชื่ออาหาร? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค',
-    criteria: {
-      ...FOOD_TYPES,
-      none: 'ไม่มี: ไม่ได้ปฏิเสธอาหารประเภทใด ชื่ออาหารที่อยากกิน และคำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ ไม่แพง ไม่เผ็ด หรือไม่ซ่า ไม่นับ',
-    },
-  },
+  ...Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`unwanted_${k}`, unwantedNoul(label)])),
 };

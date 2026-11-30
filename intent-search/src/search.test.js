@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
 import { loadDb } from './db.js';
 import { search } from './search.js';
@@ -6,6 +6,25 @@ import { search } from './search.js';
 const db = loadDb(':memory:');
 const regex = (query, filters) => search(db, query, 'regex', filters);
 const ids = (items) => items.map((m) => m.id);
+const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
+// One unwanted noul per food type, written out by hand.
+const UNWANTED_KEYS = [
+  'unwanted_fried_chicken',
+  'unwanted_chicken_rice',
+  'unwanted_kaphrao',
+  'unwanted_fried_rice',
+  'unwanted_noodles',
+  'unwanted_som_tam',
+  'unwanted_larb',
+  'unwanted_pork_leg_rice',
+  'unwanted_red_crispy_pork',
+  'unwanted_suki_shabu',
+  'unwanted_sushi_japanese',
+  'unwanted_burger_pizza',
+  'unwanted_tom_yum',
+  'unwanted_dessert',
+  'unwanted_drink',
+];
 
 describe('Regex parser search', () => {
   it('"ไก่ทอด" with no filters shows all 14 ไก่ทอด menu items, even the priciest and the 40 min one', async () => {
@@ -81,7 +100,8 @@ describe('Regex parser search', () => {
   it('answers the unwanted food type question with ไม่มี at 100%: the Regex parser reads no negation', async () => {
     const { unwanted } = (await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด')).answers;
     expect(Object.keys(unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
-    expect(unwanted).toMatchObject({ chosen: ['none'], confidence: 1 });
+    expect(unwanted.chosen).toEqual(['none']);
+    expect(unwanted).not.toHaveProperty('confidence');
     for (const [k, p] of Object.entries(unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
   });
 
@@ -144,27 +164,93 @@ describe('Regex parser search', () => {
   });
 });
 
-// Live Jev API, no mocks: each test spends credits, so they run only when TYPESAFE_API_KEY is exported.
+// Canned Jev responses: the network call is stubbed, so these run without the key. They check only the 0.5 rule (A13).
+describe('Jev parser search (canned responses)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Answers both Jev calls. The type answer is ไม่ระบุ, so only the unwanted nouls hide menu items.
+  // `unwanted` is { food type: noul }, the rest are 0.1. A noul of undefined is left out of the response.
+  const jev = (unwanted = {}) => {
+    vi.stubGlobal('fetch', async (_url, { body }) => {
+      const answers = Object.fromEntries(
+        Object.keys(JSON.parse(body).questions).map((key) => {
+          if (key === 'type') return [key, { choice: 'unspecified', confidence: 1, probabilities: { unspecified: 1 } }];
+          const t = key.replace('unwanted_', '');
+          return [key, { noul: t in unwanted ? unwanted[t] : 0.1 }];
+        }),
+      );
+      return new Response(JSON.stringify({ answers }));
+    });
+    return search(db, 'อะไรก็ได้', 'jev', { apiKey: 'dummy' });
+  };
+
+  it('does not choose an unwanted food type at exactly 0.5, and does at 0.51', async () => {
+    const { answers, menuItems } = await jev({ fried_chicken: 0.5, drink: 0.51 });
+    expect(answers.unwanted.chosen).toEqual(['drink']);
+    expect(shownTypes(menuItems)).toContain('fried_chicken');
+    expect(shownTypes(menuItems)).not.toContain('drink');
+    expect(answers.unwanted).not.toHaveProperty('confidence');
+  });
+
+  it('chooses every unwanted food type over 0.5 and hides all their menu items', async () => {
+    const { answers, menuItems } = await jev({ burger_pizza: 0.9, chicken_rice: 0.78 });
+    expect(answers.unwanted.chosen).toEqual(['chicken_rice', 'burger_pizza']);
+    expect(answers.unwanted.probabilities).toMatchObject({ burger_pizza: 0.9, chicken_rice: 0.78, none: 0 });
+    expect(shownTypes(menuItems)).not.toContain('chicken_rice');
+    expect(shownTypes(menuItems)).not.toContain('burger_pizza');
+    expect(shownTypes(menuItems)).toContain('fried_chicken');
+    for (const m of menuItems) expect(m.factors.exclusion).toBe(1);
+  });
+
+  it('chooses ไม่มี with P 1 when no food type is over 0.5, and a leak below 0.5 hides nothing', async () => {
+    const { answers, menuItems } = await jev({ fried_chicken: 0.49 });
+    expect(answers.unwanted.chosen).toEqual(['none']);
+    expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
+    expect(answers.unwanted.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, none: 1 });
+    expect(menuItems).toHaveLength(95);
+  });
+
+  it('hides a menu item with two food types when one of them is unwanted', async () => {
+    const { menuItems } = await jev({ chicken_rice: 0.9 });
+    // ข้าวมันไก่ทอด is ข้าวมันไก่ and ไก่ทอด.
+    expect(ids(menuItems)).not.toContain('khao-man-kai-tod-55');
+    expect(ids(menuItems)).toContain('fried-chicken-65');
+  });
+
+  it.each([undefined, '0.9'])('throws an error naming the question when an unwanted noul is %s', async (bad) => {
+    await expect(jev({ tom_yum: bad })).rejects.toThrow('"unwanted_tom_yum"');
+  });
+
+  it('asks one noul per food type, naming its Thai label, beside the type question', async () => {
+    const { questions } = (await jev()).raw.request;
+    expect(Object.keys(questions)).toEqual(['type', ...UNWANTED_KEYS]);
+    expect(questions.type.type).toBe('choice');
+    for (const key of UNWANTED_KEYS) expect(questions[key].type).toBe('noul');
+    expect(questions.unwanted_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
+  });
+});
+
+// Live Jev API, no mocks (the canned tests above check only the 0.5 rule): each test spends credits, so they run only
+// when TYPESAFE_API_KEY is exported.
 // Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
 // A search makes two Jev calls in a row (parser, then relatedness), each with a 10 s timeout.
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
 
   // Not "ข้าวไก่ทอด": Jev splits it between ข้าวมันไก่ and ไก่ทอด (.59 / .41), the two-wanted-food-types limit.
-  // All 14 must reach the gate: the A2 wording keeps unwanted ไก่ทอด at .06 to .08 here (PIPELINE.md Known issues).
+  // All 14 are shown only while unwanted ไก่ทอด stays at or under 0.5 (ranges in PIPELINE.md Known issues).
   it('"ไก่ทอด" asks the two questions in one pinned-model call and shows all 14 ไก่ทอด menu items', async () => {
     const query = 'ไก่ทอด';
     const result = await jev(query);
     expect(result.raw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
     // The pinned model is still served.
     expect(result.raw.response.model).toBe('jev-1.13.0');
-    expect(Object.keys(result.raw.request.questions)).toEqual(['type', 'unwanted']);
+    expect(Object.keys(result.raw.request.questions)).toEqual(['type', ...UNWANTED_KEYS]);
     expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(result.menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
   });
 
-  // The unwanted question's ไม่มี criterion names ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
-  // That keeps unwanted ไก่ทอด at .03 to .04 for "ไก่ทอดไม่รีบ" (PIPELINE.md Known issues).
+  // The unwanted nouls name ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
   it.each(['ไก่ทอดไม่รีบ', 'ไก่ทอดราคาไม่แพง'])('"%s" still shows all 14 ไก่ทอด menu items', async (query) => {
     const { menuItems } = await jev(query);
     expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
@@ -180,8 +266,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       }
     };
 
-    // All 17 drinks must reach the gate: the A2 wording keeps unwanted เครื่องดื่ม at .03 to .04 for "เครื่องดื่มซ่าๆ" and
-    // .07 to .09 for "เครื่องดื่มที่ไม่ซ่า", the latter only because the ไม่มี criterion names ไม่ซ่า (PIPELINE.md Known issues).
+    // All 17 drinks are shown only while unwanted เครื่องดื่ม stays at or under 0.5 (ranges in PIPELINE.md Known issues).
     it.each([
       ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
       ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
@@ -216,14 +301,11 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   });
 
   describe('unwanted food types', () => {
-    const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
-
     it('answers unwanted with P for every food type plus ไม่มี', async () => {
       const result = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
       expect(Object.keys(result.answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });
 
-    // The A11 gate hides เบอร์เกอร์/พิซซ่า (match confidence 0.04 to 0.37 over 8 calls), which used to land on either side of the 0.5 cut.
     it('"ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" hides all three food types and still shows ก๋วยเตี๋ยว and ส้มตำ', async () => {
       const types = shownTypes((await jev('ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า')).menuItems);
       for (const t of ['fried_chicken', 'burger_pizza', 'drink']) expect(types).not.toContain(t);
@@ -235,6 +317,12 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(shownTypes(menuItems)).not.toContain('fried_chicken');
       expect(ids(menuItems)).not.toContain('khao-man-kai-tod-55');
       expect(ids(menuItems)).toContain('near-chicken-rice-2');
+    });
+
+    it('"อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่" hides เบอร์เกอร์/พิซซ่า and ข้าวมันไก่ and still shows ไก่ทอด', async () => {
+      const types = shownTypes((await jev('อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่')).menuItems);
+      for (const t of ['burger_pizza', 'chicken_rice']) expect(types).not.toContain(t);
+      expect(types).toContain('fried_chicken');
     });
 
     it('"ไม่เอาไก่ทอด เอาข้าวผัด" shows only ข้าวผัด menu items, none with ไก่ทอด', async () => {

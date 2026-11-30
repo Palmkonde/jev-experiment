@@ -7,6 +7,8 @@ const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
 // The two questions' card labels, in card order; the match confidence line reuses them for its factors.
 const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา' };
+// Each card's question text. The unwanted question is one noul per food type, so it has no single instructions to show.
+const CARD_TEXT = { type: JEV_QUESTIONS.type.instructions, unwanted: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' };
 // After the Jev parser, menu item and recommended restaurant cards show relatedness as its own line.
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 // The fixed filter choices the page offers; null is no filter. Picked so each splits the seed's 95 menu items usefully.
@@ -126,14 +128,15 @@ function FilterChoices({ legend, unit, choices, value, onChange }) {
   );
 }
 
-// One question: collapsed it shows the chosen option(s) and, for Jev, the question confidence; expanded, P for every option.
+// One question: collapsed it shows the chosen option(s) and, for Jev's type answer, the question confidence; expanded, P for
+// every option.
 function QuestionCard({ q, parser, result }) {
   const options = QUESTION_OPTIONS[q];
   const answer = result?.answers[q];
   const head = (
     <>
       <span className="q-label">{QUESTIONS[q]}</span>
-      <span className="q-text">{JEV_QUESTIONS[q].instructions}</span>
+      <span className="q-text">{CARD_TEXT[q]}</span>
     </>
   );
   if (!answer) return <div className="card">{head}<span className="q-answer">รอ…</span></div>;
@@ -143,7 +146,7 @@ function QuestionCard({ q, parser, result }) {
         {head}
         <span className="q-answer">
           <span>{answer.chosen.map((k) => options[k]).join(', ')}</span>
-          {parser === 'jev' && <span>{pct(answer.confidence)}</span>}
+          {parser === 'jev' && answer.confidence != null && <span>{pct(answer.confidence)}</span>}
         </span>
       </summary>
       <ul className="probs">

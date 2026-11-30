@@ -1,7 +1,15 @@
 // The Jev module: two TypeSafe system-one calls. Server only: both need the API key.
 // The Jev parser: one call per query, mapped into the answers shape the Regex parser returns.
 // The relatedness call: after the Jev parser, one call with a relatedness question per menu item name.
-import { JEV_MODEL, JEV_QUESTIONS, QUESTION_OPTIONS, relatednessQuestion } from './constants.js';
+import {
+  FOOD_TYPES,
+  JEV_MODEL,
+  JEV_QUESTIONS,
+  MIN_NOUL_PROBABILITY,
+  relatednessQuestion,
+  TYPE_OPTIONS,
+  UNWANTED_OPTIONS,
+} from './constants.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
@@ -64,20 +72,28 @@ async function askJev(request, apiKey) {
   return response;
 }
 
-// One answer in the shape both parsers return (see search.js): P for every key of `options`, in order,
-// the question confidence, and the chosen option(s).
-export function makeAnswer(options, probabilityOf, confidence, chosen) {
-  return { chosen, confidence, probabilities: Object.fromEntries(Object.keys(options).map((k) => [k, probabilityOf(k)])) };
+// One answer in the shape both parsers return (see search.js): the chosen option(s) and P for every key of `options`, in order.
+export function makeAnswer(options, probabilityOf, chosen) {
+  return { chosen, probabilities: Object.fromEntries(Object.keys(options).map((k) => [k, probabilityOf(k)])) };
 }
 
 function toAnswers(response) {
-  return Object.fromEntries(
-    Object.entries(QUESTION_OPTIONS).map(([q, options]) => {
-      const a = response?.answers?.[q];
-      if (!a?.probabilities) throw new Error(`Jev's response has no answer for "${q}"`);
-      return [q, makeAnswer(options, (k) => a.probabilities[k] ?? 0, a.confidence, [a.choice])];
+  const type = response?.answers?.type;
+  if (!type?.probabilities) throw new Error(`Jev's response has no answer for "type"`);
+  const nouls = Object.fromEntries(
+    Object.keys(FOOD_TYPES).map((t) => {
+      const p = response.answers[`unwanted_${t}`]?.noul;
+      if (typeof p !== 'number') throw new Error(`Jev's response has no answer for "unwanted_${t}"`);
+      return [t, p];
     }),
   );
+  const unwanted = Object.keys(FOOD_TYPES).filter((t) => nouls[t] > MIN_NOUL_PROBABILITY);
+  // ไม่มี is not asked of Jev: it is chosen, at P = 1, when no food type is.
+  const none = Number(!unwanted.length);
+  return {
+    type: { ...makeAnswer(TYPE_OPTIONS, (k) => type.probabilities[k] ?? 0, [type.choice]), confidence: type.confidence },
+    unwanted: makeAnswer(UNWANTED_OPTIONS, (k) => (k === 'none' ? none : nouls[k]), none ? ['none'] : unwanted),
+  };
 }
 
 // The TypeSafe SDK's order for finding a message in an error body; the raw body (cut to 200 chars) otherwise.
