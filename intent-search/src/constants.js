@@ -90,7 +90,6 @@ export const MIN_NOUL_PROBABILITY = 0.5;
 
 // A2: the wanted question for one food type, named by its Thai label. Same pattern as the unwanted one below, without its
 // whole-name sentence: "ข้าวไก่ทอด" has to fit both ข้าวมันไก่ and ไก่ทอด.
-// Not yet verified live: no run of the live suite has used this wording.
 const wantedNoul = (label) => ({
   type: 'noul',
   instructions: `ผู้ค้นหาบอกว่าอยากกินอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
@@ -103,7 +102,7 @@ const wantedNoul = (label) => ({
 // A2: the unwanted question for one food type, named by its Thai label: question keys are not sent to the model.
 // From wording 2 of research/jev-multi-answer.md ("at least one food in the food type"), with the hints the
 // earlier unwanted choice was tuned with. Without the whole-name sentence and the two examples, unwanted ข้าวมันไก่
-// leaked from the ไก่ in "ไม่เอาไก่ทอด" (.94 on "ไม่เอาไก่ทอด เอาข้าวผัด"); with them .32 to .39.
+// leaked from the ไก่ in "ไม่เอาไก่ทอด" (.94 on "ไม่เอาไก่ทอด เอาข้าวผัด"); with them .33 to .38.
 const unwantedNoul = (label) => ({
   type: 'noul',
   instructions: `ผู้ค้นหาบอกว่าไม่ต้องการอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค นับเฉพาะชื่ออาหารเต็มคำ ไม่นับอาหารอื่นที่แค่มีคำบางคำเหมือนกัน`,

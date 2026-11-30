@@ -191,16 +191,16 @@ describe('Regex parser search', () => {
 describe('Jev parser search (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // Answers both Jev calls. The type answer is ไม่ระบุ, so only the unwanted nouls hide menu items.
-  // `unwanted` is { food type: noul }, the rest are 0.1. A noul of undefined is left out of the response.
-  const jev = (unwanted = {}) => {
+  // Answers both Jev calls. `wanted` and `unwanted` are { food type: noul }, every other noul is 0.1.
+  // A noul of undefined is left out of the response.
+  const jev = ({ wanted = {}, unwanted = {} } = {}) => {
+    const given = Object.fromEntries([
+      ...Object.entries(wanted).map(([t, p]) => [`type_${t}`, p]),
+      ...Object.entries(unwanted).map(([t, p]) => [`unwanted_${t}`, p]),
+    ]);
     vi.stubGlobal('fetch', async (_url, { body }) => {
       const answers = Object.fromEntries(
-        Object.keys(JSON.parse(body).questions).map((key) => {
-          if (key === 'type') return [key, { choice: 'unspecified', confidence: 1, probabilities: { unspecified: 1 } }];
-          const t = key.replace('unwanted_', '');
-          return [key, { noul: t in unwanted ? unwanted[t] : 0.1 }];
-        }),
+        Object.keys(JSON.parse(body).questions).map((key) => [key, { noul: key in given ? given[key] : 0.1 }]),
       );
       return new Response(JSON.stringify({ answers }));
     });
@@ -208,7 +208,7 @@ describe('Jev parser search (canned responses)', () => {
   };
 
   it('does not choose an unwanted food type at exactly 0.5, and does at 0.51', async () => {
-    const { answers, menuItems } = await jev({ fried_chicken: 0.5, drink: 0.51 });
+    const { answers, menuItems } = await jev({ unwanted: { fried_chicken: 0.5, drink: 0.51 } });
     expect(answers.unwanted.chosen).toEqual(['drink']);
     expect(shownTypes(menuItems)).toContain('fried_chicken');
     expect(shownTypes(menuItems)).not.toContain('drink');
@@ -216,7 +216,7 @@ describe('Jev parser search (canned responses)', () => {
   });
 
   it('chooses every unwanted food type over 0.5 and hides all their menu items', async () => {
-    const { answers, menuItems } = await jev({ burger_pizza: 0.9, chicken_rice: 0.78 });
+    const { answers, menuItems } = await jev({ unwanted: { burger_pizza: 0.9, chicken_rice: 0.78 } });
     expect(answers.unwanted.chosen).toEqual(['chicken_rice', 'burger_pizza']);
     expect(answers.unwanted.probabilities).toMatchObject({ burger_pizza: 0.9, chicken_rice: 0.78, none: 0 });
     expect(shownTypes(menuItems)).not.toContain('chicken_rice');
@@ -226,7 +226,7 @@ describe('Jev parser search (canned responses)', () => {
   });
 
   it('chooses ไม่มี with P 1 when no food type is over 0.5, and a leak below 0.5 hides nothing', async () => {
-    const { answers, menuItems } = await jev({ fried_chicken: 0.49 });
+    const { answers, menuItems } = await jev({ unwanted: { fried_chicken: 0.49 } });
     expect(answers.unwanted.chosen).toEqual(['none']);
     expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     expect(answers.unwanted.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, none: 1 });
@@ -234,21 +234,61 @@ describe('Jev parser search (canned responses)', () => {
   });
 
   it('hides a menu item with two food types when one of them is unwanted', async () => {
-    const { menuItems } = await jev({ chicken_rice: 0.9 });
+    const { menuItems } = await jev({ unwanted: { chicken_rice: 0.9 } });
     // ข้าวมันไก่ทอด is ข้าวมันไก่ and ไก่ทอด.
     expect(ids(menuItems)).not.toContain('khao-man-kai-tod-55');
     expect(ids(menuItems)).toContain('fried-chicken-65');
   });
 
-  it.each([undefined, '0.9'])('throws an error naming the question when an unwanted noul is %s', async (bad) => {
-    await expect(jev({ tom_yum: bad })).rejects.toThrow('"unwanted_tom_yum"');
+  it('does not choose a wanted food type at exactly 0.5, and does at 0.51', async () => {
+    const { answers, menuItems } = await jev({ wanted: { fried_chicken: 0.5, drink: 0.51 } });
+    expect(answers.type.chosen).toEqual(['drink']);
+    expect(menuItems).toHaveLength(17);
+    for (const m of menuItems) expect(m.foodTypes).toContain('drink');
+    expect(answers.type).not.toHaveProperty('confidence');
   });
 
-  it('asks one noul per food type, naming its Thai label, beside the type question', async () => {
+  it('chooses every wanted food type over 0.5 and shows all their menu items with match confidence 1', async () => {
+    const { answers, menuItems } = await jev({ wanted: { fried_chicken: 0.59, chicken_rice: 0.9 } });
+    expect(answers.type.chosen).toEqual(['fried_chicken', 'chicken_rice']);
+    expect(answers.type.probabilities).toMatchObject({ fried_chicken: 0.59, chicken_rice: 0.9, unspecified: 0 });
+    expect(shownTypes(menuItems)).toEqual(expect.arrayContaining(['fried_chicken', 'chicken_rice']));
+    for (const m of menuItems) {
+      expect(m.foodTypes.some((t) => ['fried_chicken', 'chicken_rice'].includes(t))).toBe(true);
+      expect(m.factors).toEqual({ type: 1, exclusion: 1 });
+      expect(m.confidence).toBe(1);
+    }
+  });
+
+  it('chooses ไม่ระบุ with P 1 when no food type is wanted, and shows everything that is not unwanted', async () => {
+    const { answers, menuItems } = await jev({ wanted: { fried_chicken: 0.49 }, unwanted: { drink: 0.9 } });
+    expect(answers.type.chosen).toEqual(['unspecified']);
+    expect(Object.keys(answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
+    expect(answers.type.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, unspecified: 1 });
+    // 95 seed menu items, less the 17 drinks.
+    expect(menuItems).toHaveLength(78);
+    expect(shownTypes(menuItems)).not.toContain('drink');
+  });
+
+  it('hides a food type that is both wanted and unwanted', async () => {
+    const { menuItems } = await jev({ wanted: { fried_chicken: 0.9 }, unwanted: { fried_chicken: 0.9 } });
+    expect(menuItems).toEqual([]);
+  });
+
+  it.each([
+    ['type_tom_yum', 'wanted', undefined],
+    ['type_tom_yum', 'wanted', '0.9'],
+    ['unwanted_tom_yum', 'unwanted', undefined],
+    ['unwanted_tom_yum', 'unwanted', '0.9'],
+  ])('throws an error naming %s when the %s noul is %s', async (key, side, bad) => {
+    await expect(jev({ [side]: { tom_yum: bad } })).rejects.toThrow(`"${key}"`);
+  });
+
+  it('asks one wanted and one unwanted noul per food type, naming its Thai label', async () => {
     const { questions } = (await jev()).raw.request;
-    expect(Object.keys(questions)).toEqual(['type', ...UNWANTED_KEYS]);
-    expect(questions.type.type).toBe('choice');
-    for (const key of UNWANTED_KEYS) expect(questions[key].type).toBe('noul');
+    expect(Object.keys(questions)).toEqual([...WANTED_KEYS, ...UNWANTED_KEYS]);
+    for (const q of Object.values(questions)) expect(q.type).toBe('noul');
+    expect(questions.type_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
     expect(questions.unwanted_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
   });
 });

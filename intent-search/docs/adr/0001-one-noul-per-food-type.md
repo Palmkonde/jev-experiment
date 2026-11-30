@@ -2,7 +2,7 @@
 
 Date: 2026-11-30
 
-Status: accepted. Both questions are built. The wanted wording is not yet verified live: no run of the live suite has used it.
+Status: accepted. Both questions are built.
 
 ## Context
 
@@ -18,7 +18,7 @@ Each question is one yes/no question (`noul`) per food type: 15 wanted and 15 un
 
 Option (a) kept probabilities in the factors (exclusion = 1 − the largest unwanted noul probability of the menu item's food types). Option (b), taken here, reads only which food types are chosen: a factor is 0 or 1, for both parsers. Under (a) a small leak still lowers match confidence, and the gate (0.8) then hides menu items that should be shown; keeping leaks that low took 31 wordings of the unwanted choice. Under (b) a leak below the cut hides nothing.
 
-The trade-off: a probability near the cut flips a food type between chosen and not chosen, and match confidence no longer says how sure the search is. Hence the bar for the wording: every live planted case passes 5 of 5 runs, and the ranges seen are written in the Known issues of [PIPELINE.md](../../PIPELINE.md). The wanted wording has not been put to this bar yet.
+The trade-off: a probability near the cut flips a food type between chosen and not chosen, and match confidence no longer says how sure the search is. Hence the bar for the wording: every live planted case passes 5 of 5 runs, and the ranges seen are written in the Known issues of [PIPELINE.md](../../PIPELINE.md).
 
 ### The cut (A13) is 0.5
 
