@@ -1,4 +1,4 @@
-// Writes seed/restaurants.jsonl. Run by hand (`npm run generate`), then commit the JSONL.
+// Writes seed/restaurants.jsonl. Run by hand (`bun run generate`), then commit the JSONL.
 // Planted restaurants have hand-set km, bearing and prep minutes so the spec's planted
 // outcomes hold (delivery time = prep + 3 min per km). The rest get random positions within
 // 10 km and random prep minutes from a fixed seed, so a rerun gives the same file.

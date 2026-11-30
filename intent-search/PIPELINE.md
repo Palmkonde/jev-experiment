@@ -184,8 +184,8 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 ## Data rules
 
-- The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub the network call and always run; they check the A13 rule on both questions, the error that names a missing noul or one that is not a number, and the noul keys of the request.
-- Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… npm test`.
+- The planted test cases sit in the seed data and in a Vitest file, run only by `bun run test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub the network call and always run; they check the A13 rule on both questions, the error that names a missing noul or one that is not a number, and the noul keys of the request.
+- Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… bun run test`.
 
 ## Known issues
 
