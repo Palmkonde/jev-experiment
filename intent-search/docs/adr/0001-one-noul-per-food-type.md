@@ -2,7 +2,7 @@
 
 Date: 2026-11-30
 
-Status: accepted. Both questions are built.
+Status: accepted, partly replaced. The one-request decision is replaced by [ADR 0002](./0002-negation-scope-split.md): the Jev parser now sends the wanted and the unwanted nouls as two requests. The rest stands.
 
 ## Context
 

@@ -2,11 +2,11 @@
 
 Date: 2026-11-30
 
-Status: accepted. The split and the Regex parser's reading of it are built; the Jev half follows in ticket 03 (until then the Jev parser still asks about the whole query).
+Status: accepted. Both halves are built: the split with the Regex parser's reading of it, and the two Jev parser requests.
 
 ## Context
 
-Each of the Jev parser's 30 nouls (ADR 0001) sees the whole query, and nothing tells Jev where a negation word stops. "ของหวานไม่เอาเครื่องดื่ม" wants dessert and no drinks, but in single test calls wanted ของหวาน was .40 and unwanted ของหวาน .80 (.50 and .68 with a space), so the search hid the very food type the person asked for. People rarely type spaces, so the space cannot separate the two. Moving the cut (A13) does not help, since unwanted ของหวาน is over it, and neither does comparing the two probabilities: .68 beats .50. The Regex parser read no negation at all.
+Each of the Jev parser's 30 nouls (ADR 0001) saw the whole query, and nothing told Jev where a negation word stops. "ของหวานไม่เอาเครื่องดื่ม" wants dessert and no drinks, but in single test calls wanted ของหวาน was .40 and unwanted ของหวาน .80 (.50 and .68 with a space), so the search hid the very food type the person asked for. People rarely type spaces, so the space cannot separate the two. Moving the cut (A13) does not help, since unwanted ของหวาน is over it, and neither does comparing the two probabilities: .68 beats .50. The Regex parser read no negation at all.
 
 ## Decision
 
@@ -14,9 +14,9 @@ Each of the Jev parser's 30 nouls (ADR 0001) sees the whole query, and nothing t
 
 Before either parser reads food types, the search splits the query into the text outside every negation scope and the text inside them. A negation scope runs from a negation word (A14) to the next scope-ending word (A15) or the end of the query. Where a scope stops is then a rule anyone can read and change in one place, the page can show the two parts, and both parsers handle negation the same way, so the parser toggle compares only how each recognises food names.
 
-### Two parser requests (planned, ticket 03)
+### Two parser requests
 
-The Jev parser will ask its 15 wanted nouls about the outside part and its 15 unwanted nouls about the inside part, as two requests sent in parallel, not sending a part that is empty. Jev takes one state per request, so each part needs its own. This replaces ADR 0001's decision to keep all 30 nouls in one request.
+The Jev parser asks its 15 wanted nouls about the outside part and its 15 unwanted nouls about the inside part, as two requests sent in parallel, not sending a part that is empty. Jev takes one state per request, so each part needs its own. This replaces ADR 0001's decision to keep all 30 nouls in one request.
 
 ### AttaCut, not the tokenizer built into Node
 

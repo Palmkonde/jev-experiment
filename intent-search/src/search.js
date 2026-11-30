@@ -8,10 +8,11 @@
 //   answers: { type, unwanted }, each { chosen: [key], probabilities: { key: P } }. Neither has a confidence.
 //     type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS (Thai labels in constants.js).
 //     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere.
-//     Regex reads its type answer from split.outside and its unwanted answer from split.inside.
+//     Both parsers read their type answer from split.outside and their unwanted answer from split.inside.
 //     Jev's P is each food type's noul probability; every food type over A13 is chosen. unspecified and none are not
 //     asked: each is chosen, with P = 1, when no food type is, and has P = 0 otherwise.
-//   raw: { request, response }   Jev: the exact JSON sent and received. Regex: { query } and the answers.
+//   raw: Jev: { wanted, unwanted }, the parser call for each part of the split, each { request, response } (the exact
+//     JSON sent and received) or null for an empty part. Regex: { request, response }: { query } and the answers.
 //   relatednessRaw: { request, response } of the relatedness call after the Jev parser; null after the Regex parser,
 //     or when no menu item reaches the gate (A11): then the call is skipped and no menu items are shown.
 //   menuItems: [{ id, name, price, foodTypes: [key], restaurant: { id, name, categories: [key] },
@@ -50,7 +51,7 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
   const split = await splitQuery(query, tokenizerUrl);
   let answers, raw;
   if (parser === 'jev') {
-    ({ answers, raw } = await parseJev(query, apiKey));
+    ({ answers, raw } = await parseJev(split, apiKey));
   } else {
     answers = parseRegex(split);
     raw = { request: { query }, response: answers };

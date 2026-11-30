@@ -98,31 +98,19 @@ export const relatednessQuestion = (name) => ({
 // A13: the Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this.
 export const MIN_NOUL_PROBABILITY = 0.5;
 
-// A2: the wanted question for one food type, named by its Thai label. Same pattern as the unwanted one below, without its
-// whole-name sentence: "ข้าวไก่ทอด" has to fit both ข้าวมันไก่ and ไก่ทอด.
-const wantedNoul = (label) => ({
+// A2: the one question per food type, named by its Thai label (question keys are not sent to the model). Both parser
+// requests share the wording: the part of the query it is asked about makes the food wanted or unwanted, so it says
+// nothing about negation.
+const foodNoul = (label) => ({
   type: 'noul',
-  instructions: `ผู้ค้นหาบอกว่าอยากกินอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
+  instructions: `ข้อความค้นหาบอกชื่ออาหารที่จัดอยู่ในประเภท "${label}" ใช่ไหม? จะเอ่ยชื่อประเภทเอง หรือชื่ออาหารอย่างใดอย่างหนึ่งในประเภทนี้ก็นับ ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
   criteria: {
-    true: `ข้อความค้นหาบอกชื่ออาหารอย่างใดอย่างหนึ่งใน ${label} ที่อยากกิน โดยไม่มีคำปฏิเสธนำหน้าชื่ออาหาร`,
-    false: `ไม่ได้บอกว่าอยากกินอาหารใดใน ${label} ชื่ออาหารที่ตามหลังคำอย่าง ไม่ใช่ ไม่เอา ไม่อยากกิน หรือยกเว้น ไม่นับว่าอยากกิน การบอกว่ากินอะไรก็ได้ก็ไม่นับ ส่วนคำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ ไม่แพง ไม่เผ็ด หรือไม่ซ่า ไม่ใช่การปฏิเสธอาหาร`,
+    true: `ข้อความค้นหามีคำว่า ${label} หรือชื่ออาหารอย่างใดอย่างหนึ่งในประเภท ${label}`,
+    false: `ข้อความค้นหาไม่ได้เอ่ยถึง ${label} หรืออาหารใดในประเภทนี้`,
   },
 });
 
-// A2: the unwanted question for one food type, named by its Thai label: question keys are not sent to the model.
-// From wording 2 of research/jev-multi-answer.md ("at least one food in the food type"), with the hints the
-// earlier unwanted choice was tuned with. The whole-name sentence and the two examples stop unwanted ข้าวมันไก่
-// leaking from the ไก่ in "ไม่เอาไก่ทอด": measured numbers in PIPELINE.md Known issues.
-const unwantedNoul = (label) => ({
-  type: 'noul',
-  instructions: `ผู้ค้นหาบอกว่าไม่ต้องการอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค นับเฉพาะชื่ออาหารเต็มคำ ไม่นับอาหารอื่นที่แค่มีคำบางคำเหมือนกัน`,
-  criteria: {
-    true: `ข้อความค้นหาปฏิเสธอาหารอย่างใดอย่างหนึ่งใน ${label} ด้วยคำอย่าง ไม่ใช่ ไม่เอา ไม่อยากกิน หรือยกเว้น นำหน้าชื่ออาหาร`,
-    false: `ไม่ได้บอกว่าไม่ต้องการอาหารใดใน ${label} ชื่ออาหารที่อยากกิน และคำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ ไม่แพง ไม่เผ็ด หรือไม่ซ่า ไม่นับ อาหารอื่นที่ชื่อคล้ายกันไม่นับ เช่น ไก่ทอดไม่ใช่ข้าวมันไก่ และข้าวผัดไม่ใช่ข้าวมันไก่`,
-  },
-});
-
-// A2: the Jev parser's questions about state = { query }, in Thai: one wanted and one unwanted noul per food type,
-// keyed type_<food type key> and unwanted_<food type key>.
-const noulEntries = (prefix, noul) => Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, noul(label)]);
-export const JEV_QUESTIONS = Object.fromEntries([...noulEntries('type', wantedNoul), ...noulEntries('unwanted', unwantedNoul)]);
+// The Jev parser's questions for each answer, one noul per food type: type_<food type key> is asked about the text
+// outside negation, unwanted_<food type key> about the text inside.
+const nouls = (prefix) => Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, foodNoul(label)]));
+export const JEV_QUESTIONS = { type: nouls('type'), unwanted: nouls('unwanted') };

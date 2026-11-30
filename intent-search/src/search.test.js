@@ -311,13 +311,18 @@ describe('a failing tokenizer server', () => {
 });
 
 // Canned Jev responses: the call to Jev is stubbed, so these run without the key. They check the 0.5 rule (A13) on
-// both questions, the error on a missing or non-number noul, and the request's noul keys.
+// both questions, the error on a missing or non-number noul, and what each of the two parser requests holds.
 describe('Jev parser search (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // Answers both Jev calls. `wanted` and `unwanted` are { food type: noul }, every other noul is 0.1.
-  // A noul of undefined is left out of the response.
-  const jev = ({ wanted = {}, unwanted = {} } = {}) => {
+  // Text on both sides of a negation word, so both parser requests are sent.
+  const bothParts = 'อะไรก็ได้ที่ไม่ใช่ไก่ทอด';
+  // The parser requests of the last search, as sent: every Jev call but the relatedness one, whose keys are m0, m1, …
+  let sent;
+  // Answers every Jev call. `wanted` and `unwanted` are { food type: noul }, every other noul is 0.1.
+  // A noul of undefined is left out of the response. No answer goes out before `hold()` resolves.
+  const jev = ({ wanted = {}, unwanted = {}, query = bothParts, hold = () => {} } = {}) => {
+    sent = [];
     const given = Object.fromEntries([
       ...Object.entries(wanted).map(([t, p]) => [`type_${t}`, p]),
       ...Object.entries(unwanted).map(([t, p]) => [`unwanted_${t}`, p]),
@@ -325,13 +330,15 @@ describe('Jev parser search (canned responses)', () => {
     // Only Jev's URL is stubbed: the split still goes to the real tokenizer server.
     vi.stubGlobal('fetch', async (url, init) => {
       if (url !== 'https://api.typesafe.ai/v1/systemone') return realFetch(url, init);
-      const { body } = init;
+      const request = JSON.parse(init.body);
+      if (!('m0' in request.questions)) sent.push(request);
+      await hold();
       const answers = Object.fromEntries(
-        Object.keys(JSON.parse(body).questions).map((key) => [key, { noul: key in given ? given[key] : 0.1 }]),
+        Object.keys(request.questions).map((key) => [key, { noul: key in given ? given[key] : 0.1 }]),
       );
       return new Response(JSON.stringify({ answers }));
     });
-    return search(db, 'อะไรก็ได้', 'jev', { apiKey: 'dummy', tokenizerUrl });
+    return search(db, query, 'jev', { apiKey: 'dummy', tokenizerUrl });
   };
 
   it('does not choose an unwanted food type at exactly 0.5, and does at 0.51', async () => {
@@ -411,31 +418,61 @@ describe('Jev parser search (canned responses)', () => {
     await expect(jev({ [side]: { tom_yum: bad } })).rejects.toThrow(`"${key}"`);
   });
 
-  it('asks one wanted and one unwanted noul per food type, naming its Thai label', async () => {
-    const { questions } = (await jev()).raw.request;
-    expect(Object.keys(questions)).toEqual([...WANTED_KEYS, ...UNWANTED_KEYS]);
-    for (const q of Object.values(questions)) expect(q.type).toBe('noul');
-    expect(questions.type_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
-    expect(questions.unwanted_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
+  it('asks the 15 wanted nouls about the text outside negation and the 15 unwanted ones about the text inside', async () => {
+    const { raw } = await jev();
+    const { wanted, unwanted } = raw;
+    expect(sent).toEqual([wanted.request, unwanted.request]);
+    expect(wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-1.13.0' });
+    expect(unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-1.13.0' });
+    expect(Object.keys(wanted.request.questions)).toEqual(WANTED_KEYS);
+    expect(Object.keys(unwanted.request.questions)).toEqual(UNWANTED_KEYS);
+    for (const q of Object.values(wanted.request.questions)) expect(q.type).toBe('noul');
+    expect(wanted.request.questions.type_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
+    // One wording for both: the part it is asked about is what makes a food wanted or unwanted.
+    expect(Object.values(unwanted.request.questions)).toEqual(Object.values(wanted.request.questions));
+    expect(wanted.response.answers.type_drink).toEqual({ noul: 0.1 });
+  });
+
+  // A search that waits for one answer before sending the other request never gets past hold(), and times out.
+  it('sends the two parser requests at the same time', async () => {
+    let calls = 0;
+    let release;
+    const bothSent = new Promise((done) => (release = done));
+    const { raw } = await jev({ hold: () => (++calls === 2 && release(), bothSent) });
+    expect(raw.unwanted.request.state).toEqual({ query: 'ไก่ทอด' });
+  });
+
+  it('sends one parser request for a query with no negation word, and answers ไม่มี with P 1', async () => {
+    const { answers, raw } = await jev({ query: 'อะไรก็ได้', unwanted: { drink: 0.9 } });
+    expect(sent).toEqual([raw.wanted.request]);
+    expect(raw.unwanted).toBeNull();
+    expect(answers.unwanted.chosen).toEqual(['none']);
+    expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
+    for (const [k, p] of Object.entries(answers.unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
+  });
+
+  it('sends no wanted request for a query that is only a negation scope, and answers ไม่ระบุ with P 1', async () => {
+    const { answers, raw } = await jev({ query: 'ไม่เอาไก่ทอด', wanted: { drink: 0.9 } });
+    expect(sent).toEqual([raw.unwanted.request]);
+    expect(raw.wanted).toBeNull();
+    expect(answers.type.chosen).toEqual(['unspecified']);
+    expect(Object.keys(answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
+    for (const [k, p] of Object.entries(answers.type.probabilities)) expect(p).toBe(k === 'unspecified' ? 1 : 0);
   });
 });
 
 // Live Jev API, no mocks (the canned tests above stub the network): each test spends credits, so they run only
 // when TYPESAFE_API_KEY is exported.
 // Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
-// A search makes two Jev calls in a row (parser, then relatedness), each with a 10 s timeout.
+// A search makes its parser calls (in parallel) and then the relatedness call, each with a 10 s timeout.
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY, tokenizerUrl });
 
   // All 14 are shown only while wanted ไก่ทอด goes over 0.5 (or no food type does) and unwanted ไก่ทอด stays at or
   // under 0.5 (see PIPELINE.md Known issues).
-  it('"ไก่ทอด" asks the two questions in one pinned-model call and shows all 14 ไก่ทอด menu items', async () => {
-    const query = 'ไก่ทอด';
-    const result = await jev(query);
-    expect(result.raw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
-    // The pinned model is still served.
-    expect(result.raw.response.model).toBe('jev-1.13.0');
-    expect(Object.keys(result.raw.request.questions)).toEqual([...WANTED_KEYS, ...UNWANTED_KEYS]);
+  it('"ไก่ทอด" asks only the wanted question and shows all 14 ไก่ทอด menu items', async () => {
+    const result = await jev('ไก่ทอด');
+    expect(result.raw.unwanted).toBeNull();
     expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(result.menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
   });
@@ -449,7 +486,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
     expect(relatedness).toEqual([...relatedness].sort((a, b) => b - a));
   });
 
-  // The unwanted nouls name ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
+  // A ไม่ about speed or price is not a negation word: the whole query is wanted text.
   it.each(['ไก่ทอดไม่รีบ', 'ไก่ทอดราคาไม่แพง'])('"%s" still shows all 14 ไก่ทอด menu items', async (query) => {
     const { menuItems } = await jev(query);
     expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
@@ -501,9 +538,27 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   });
 
   describe('unwanted food types', () => {
-    it('answers unwanted with P for every food type plus ไม่มี', async () => {
-      const result = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
-      expect(Object.keys(result.answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
+    it('asks the two questions in two pinned-model calls, one per part, with P for every food type plus ไม่มี', async () => {
+      const { raw, answers } = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
+      expect(raw.wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-1.13.0' });
+      expect(raw.unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-1.13.0' });
+      expect(Object.keys(raw.wanted.request.questions)).toEqual(WANTED_KEYS);
+      expect(Object.keys(raw.unwanted.request.questions)).toEqual(UNWANTED_KEYS);
+      // The pinned model is still served.
+      for (const { response } of [raw.wanted, raw.unwanted]) expect(response.model).toBe('jev-1.13.0');
+      expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
+    });
+
+    it('"ของหวานไม่เอาเครื่องดื่ม" shows dessert menu items and no drinks', async () => {
+      const { menuItems } = await jev('ของหวานไม่เอาเครื่องดื่ม');
+      expect(ids(menuItems)).toEqual(expect.arrayContaining(['bua-loy-1', 'cafe-tai-ton-mai-1']));
+      expect(shownTypes(menuItems)).not.toContain('drink');
+    });
+
+    it('"ไม่เอาของหวาน" shows no dessert menu items', async () => {
+      const { menuItems } = await jev('ไม่เอาของหวาน');
+      expect(menuItems.length).toBeGreaterThan(0);
+      expect(shownTypes(menuItems)).not.toContain('dessert');
     });
 
     it('"ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" hides all three food types and still shows ก๋วยเตี๋ยว and ส้มตำ', async () => {

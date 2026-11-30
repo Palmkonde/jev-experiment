@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CATEGORIES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 
@@ -98,21 +98,26 @@ function App() {
       {state?.result && (
         <details className="raw">
           <summary>Raw request / response</summary>
-          <h4>Request</h4>
-          <pre>{JSON.stringify(state.result.raw.request, null, 2)}</pre>
-          <h4>Response</h4>
-          <pre>{JSON.stringify(state.result.raw.response, null, 2)}</pre>
-          {state.result.relatednessRaw && (
-            <>
-              <h4>Relatedness request</h4>
-              <pre>{JSON.stringify(state.result.relatednessRaw.request, null, 2)}</pre>
-              <h4>Relatedness response</h4>
-              <pre>{JSON.stringify(state.result.relatednessRaw.response, null, 2)}</pre>
-            </>
-          )}
+          <RawPairs parser={state.parser} result={state.result} />
         </details>
       )}
     </main>
+  );
+}
+
+// Every call of a search as sent and received; a call that was not made is left out.
+function RawPairs({ parser, result: { raw, relatednessRaw } }) {
+  const parserPairs = parser === 'jev' ? [['Wanted', raw.wanted], ['Unwanted', raw.unwanted]] : [['Parser', raw]];
+  return [...parserPairs, ['Relatedness', relatednessRaw]].map(
+    ([label, pair]) =>
+      pair && (
+        <Fragment key={label}>
+          <h4>{label} request</h4>
+          <pre>{JSON.stringify(pair.request, null, 2)}</pre>
+          <h4>{label} response</h4>
+          <pre>{JSON.stringify(pair.response, null, 2)}</pre>
+        </Fragment>
+      ),
   );
 }
 
