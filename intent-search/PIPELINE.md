@@ -60,7 +60,7 @@ flowchart LR
 
 A part that was not sent answers ไม่ระบุ or ไม่มี at P 1, with every food type at P 0.
 
-Cost, from the response's `usage` over the 5 live runs: one parser request of 15 nouls used 5,368 to 5,385 input tokens, so a search with one part (no negation word, or nothing but a negation scope) uses about 5.4k and a search with both parts about 10.8k. The relatedness call (chart 5) comes on top.
+Cost, from the response's `usage` over the 5 live runs: one parser request of 15 nouls used 5,368 to 5,385 input tokens, so a search with one part (no negation word, or nothing but a negation scope) uses about 5.4k. A search with both parts used 10,740 to 10,763 input tokens over its two requests (30 searches of 5 queries in those runs). The relatedness call (chart 5) comes on top.
 
 ## 3. Regex parser
 
@@ -218,6 +218,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 ## Known issues
 
 - Known miss: in "ไม่เอาไก่ทอดข้าวผัดก็ได้" the split reads ข้าวผัด as inside the negation scope, since no scope-ending word comes before it, so both parsers reject ข้าวผัด too (Jev parser: unwanted ข้าวผัด .97 in one call). No test asserts it.
+- The tokenizer can join a scope-ending word to its neighbour, and then the negation scope never ends: the food asked for after it is rejected too. AttaCut cuts "ไม่เอาไก่ทอดขอพิซซ่า" into ไม่ · เอา · ไก่ · ทอดขอ · พิซซ่า, so ไก่ทอด and เบอร์เกอร์/พิซซ่า are both read as inside the negation scope, and "ไม่เอาบิงซูขอกาแฟ" into ไม่ · เอา · บิงซู · ขอกาแฟ, so ของหวาน and เครื่องดื่ม are. Checked against the tokenizer server; the Jev parser was not measured on these. With a space before ขอ, both split right. No test asserts it.
 - Food type is the finest thing the search filters on: "ขอของหวานแต่ไม่เอาบิงซู" wants ของหวาน and, since บิงซู is a ของหวาน, rejects it too, so every dessert is hidden and nothing is shown, with either parser (Jev parser, one call: wanted ของหวาน .92, unwanted ของหวาน .95).
 - With the Regex parser, food type is still the finest thing the search understands; after the Jev parser, relatedness breaks the tie (chart 5). In "เครื่องดื่มซ่าๆ" the Regex parser's type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
 - One relatedness question used about 130 input tokens (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.

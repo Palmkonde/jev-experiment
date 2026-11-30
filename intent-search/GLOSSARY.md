@@ -55,6 +55,18 @@ _Avoid_: negator, cue, negative word
 The part of a query that one negation word covers. Foods named inside a negation scope are unwanted food types; foods named outside every negation scope are wanted food types.
 _Avoid_: clause, negated span, exclusion phrase
 
+**Scope-ending word**:
+A word in a query, such as เอา or ขอ, that ends the negation scope before it. It counts only as a whole word: the ขอ at the start of ของหวาน is not one.
+_Avoid_: terminator, stop word, closing word
+
+**Text outside negation**:
+The part of a query that no negation scope covers, scope-ending words included. Wanted food types are read from it.
+_Avoid_: positive text, wanted query, remainder
+
+**Text inside negation**:
+The part of a query that the negation scopes cover, without the negation words. Unwanted food types are read from it.
+_Avoid_: negative text, unwanted query, negated span
+
 **Filter**:
 A limit the person picks from fixed buttons in the page, not in the query: a highest price (ราคาไม่เกิน) or a longest delivery time (ส่งภายใน). A menu item over a filter is hidden, whatever its match confidence. The search reads no price or speed words from the query.
 _Avoid_: budget, urgency, price cap

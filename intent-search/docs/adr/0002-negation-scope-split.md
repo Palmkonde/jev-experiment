@@ -26,5 +26,6 @@ Words are matched whole, so the query has to be cut into words: matching parts o
 
 - AttaCut is Python, so the search needs a second process: a small HTTP server in `intent-search/tokenizer`, with its own uv lock file, on 127.0.0.1 only. The dev server and the test run start it. Running the app and the tests now needs Python and uv, and a PyTorch download (the environment is about 700 MB).
 - AttaCut takes a few seconds to load (about half a minute the first time), then about 1 ms per query.
+- AttaCut can join a scope-ending word to its neighbour ("ไม่เอาไก่ทอดขอพิซซ่า" gives ทอดขอ, "ไม่เอาบิงซูขอกาแฟ" gives ขอกาแฟ), so the negation scope never ends (PIPELINE.md Known issues). `Intl.Segmenter` cuts ขอ off in both, a difference that counts toward the switch above. Only these queries and "ไม่เอาไก่ทอดขอข้าวผัด", which both cut right, were compared since the prototype.
 - When the tokenizer fails, the search fails, with either parser. There is no fallback: a quiet one would read a query without negation.
 - The rule only knows its listed words. A negation word not on the list is not seen, and a food after "ก็ได้"-style permission stays inside the scope (PIPELINE.md Known issues).
