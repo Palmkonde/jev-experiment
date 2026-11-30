@@ -24,7 +24,7 @@ flowchart TD
     RQ --> MJ["Menu item cards<br/>relatedness first, then confidence, then cheapest, then fastest"]
     M --> RR["A7 Recommended restaurants, top 5<br/>best menu item = its first menu item card<br/>Regex parser: ranked by that menu item's confidence, ties by fastest delivery<br/>Jev parser: in the order of those menu item cards,<br/>so the first one sells the first menu item"]
     MJ --> RR
-    A --> P["Question cards: answer, P per option, and the type question's confidence<br/>raw request / response panel, with the relatedness call after the Jev parser"]
+    A --> P["Question cards: every chosen food type, and P per option<br/>raw request / response panel, with the relatedness call after the Jev parser"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
     class F,G,RQ,RR adjust
@@ -32,24 +32,25 @@ flowchart TD
 
 ## 2. Jev parser
 
-The first Jev call of a search; chart 5 is the second. Questions and criteria are in Thai. Choice and question keys stay English, and the page shows Thai labels. The unwanted question is one yes/no question (noul) per food type, 15 of them, keyed `unwanted_<food type key>`; each names its food type's Thai label, since keys are not sent to the model. Why: [docs/adr/0001-one-noul-per-food-type.md](./docs/adr/0001-one-noul-per-food-type.md).
+The first Jev call of a search; chart 5 is the second. Questions and criteria are in Thai. Question keys stay English, and the page shows Thai labels. Each of the two questions is one yes/no question (noul) per food type, 30 in all, keyed `type_<food type key>` and `unwanted_<food type key>`; each names its food type's Thai label, since keys are not sent to the model. The wanted wording is not yet verified live. Why: [docs/adr/0001-one-noul-per-food-type.md](./docs/adr/0001-one-noul-per-food-type.md).
 
 ```mermaid
 flowchart LR
     Q["Query"] --> REQ["A8 One Jev request<br/>model jev-1.13.0<br/>state = { query }"]
-    REQ --> T1["A1 A2 type · choice<br/>15 food types + ไม่ระบุ"]
+    REQ --> T1["A1 A2 wanted · 15 nouls<br/>one per food type"]
     REQ --> T4["A1 A2 unwanted · 15 nouls<br/>one per food type"]
-    T1 --> O1["Type answer<br/>probability for every option<br/>question confidence = probability of the pick"]
-    T4 --> C{"A13 noul probability > 0.5?"}
-    C --> O4["Unwanted answer<br/>chosen = every food type over the cut, or ไม่มี when none is<br/>P per food type = its noul probability<br/>P(ไม่มี) = 1 when chosen, else 0"]
+    T1 --> C1{"A13 noul probability > 0.5?"}
+    C1 --> O1["Type answer<br/>chosen = every food type over the cut, or ไม่ระบุ when none is<br/>P per food type = its noul probability<br/>P(ไม่ระบุ) = 1 when chosen, else 0"]
+    T4 --> C4{"A13 noul probability > 0.5?"}
+    C4 --> O4["Unwanted answer<br/>chosen = every food type over the cut, or ไม่มี when none is<br/>P per food type = its noul probability<br/>P(ไม่มี) = 1 when chosen, else 0"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class REQ,T1,T4,C adjust
+    class REQ,T1,T4,C1,C4 adjust
 ```
 
 ## 3. Regex parser
 
-Gives the same two answers, with 100% on the options it found (the unwanted answer has no question confidence), so chart 4 matches both parsers the same way. It reads no negation words, so in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" it reads ไก่ทอด as wanted.
+Gives the same two answers, with 100% on the options it found, so chart 4 matches both parsers the same way. It reads no negation words, so in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" it reads ไก่ทอด as wanted.
 
 ```mermaid
 flowchart LR
@@ -68,7 +69,7 @@ flowchart LR
 flowchart TD
     I["Menu item<br/>price, food types,<br/>its restaurant's position and prep minutes"]
     I --> D["A5 Delivery time<br/>prep minutes + 3 min per km to user location<br/>shown on the card, checked by the ส่งภายใน filter"]
-    I --> TF["Type factor<br/>Jev: P(any of its food types) + P(ไม่ระบุ)<br/>Regex: 1 if a found type matches, or none found, else 0"]
+    I --> TF["Type factor<br/>1 if it has a chosen wanted food type, or ไม่ระบุ is chosen, else 0<br/>Jev: chosen = noul over the A13 cut<br/>Regex: chosen = keyword found"]
     I --> EF["Exclusion factor<br/>0 if it has a chosen unwanted food type, else 1<br/>Jev: chosen = noul over the A13 cut<br/>Regex: always 1"]
     TF --> X["Match confidence = type × exclusion<br/>the card shows both factors"]
     EF --> X
@@ -77,14 +78,14 @@ flowchart TD
     class D adjust
 ```
 
-Worked example for the exclusion factor, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" (ranges over 5 runs). Each food type has its own noul probability: unwanted ไก่ทอด .61 to .68, เบอร์เกอร์/พิซซ่า .83 to .88, เครื่องดื่ม .70 to .74, so all three are chosen. The next highest, ข้าวมันไก่ at .14 to .16, is not. Type ไม่ระบุ .96 to .98:
+Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า". The unwanted noul probabilities are ranges over 5 runs: ไก่ทอด .61 to .68, เบอร์เกอร์/พิซซ่า .83 to .88, เครื่องดื่ม .70 to .74, so all three are chosen. The next highest, ข้าวมันไก่ at .14 to .16, is not. The wanted nouls for this query have not been measured. The type factors below are the intended outcome, no wanted noul over the cut, so ไม่ระบุ is chosen and every type factor is 1:
 
-| Menu item | Unwanted noul of its food types | Exclusion | Match confidence | Shown |
-|---|---|---|---|---|
-| ไก่ทอด | .61 to .68 | 0 | 0 | no |
-| ข้าวมันไก่ทอด (ข้าวมันไก่ + ไก่ทอด) | .14 to .16 and .61 to .68: one is over the cut | 0 | 0 | no |
-| พิซซ่า | .83 to .88 | 0 | 0 | no |
-| ก๋วยเตี๋ยว | .05 | 1 | .96 to .98 | yes |
+| Menu item | Unwanted noul of its food types | Type | Exclusion | Match confidence | Shown |
+|---|---|---|---|---|---|
+| ไก่ทอด | .61 to .68 | 1 | 0 | 0 | no |
+| ข้าวมันไก่ทอด (ข้าวมันไก่ + ไก่ทอด) | .14 to .16 and .61 to .68: one is over the cut | 1 | 0 | 0 | no |
+| พิซซ่า | .83 to .88 | 1 | 0 | 0 | no |
+| ก๋วยเตี๋ยว | .05 | 1 | 1 | 1 | yes |
 
 ## 5. Relatedness and the sort after the Jev parser
 
@@ -172,18 +173,18 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | # | What it controls | Starting value |
 |---|---|---|
 | A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ; keywords in `FOOD_TYPE_KEYWORDS`, `src/constants.js` |
-| A2 | Thai wording of the type choice and of the unwanted noul (one per food type), and their criteria | `JEV_QUESTIONS` and `unwantedNoul` in `src/constants.js` |
+| A2 | Thai wording of the wanted noul and the unwanted noul (one of each per food type), and their criteria. The wanted wording is not yet verified live | `wantedNoul` and `unwantedNoul` in `src/constants.js` |
 | A5 | Delivery time formula | prep minutes + 3 min per km |
 | A6 | Lowest match confidence that is shown | 0.5 |
 | A7 | Recommended restaurants shown | 5 |
 | A8 | Jev model version, for both Jev calls | `jev-1.13.0` |
-| A11 | The gate: after the Jev parser, the lowest match confidence a menu item needs before its relatedness question is asked; below it the menu item is hidden | 0.8, `RELATEDNESS_GATE` in `src/constants.js` |
+| A11 | The gate: after the Jev parser, the lowest match confidence a menu item needs before its relatedness question is asked; below it the menu item is hidden. While match confidence is 0 or 1 it hides nothing beyond A6 | 0.8, `RELATEDNESS_GATE` in `src/constants.js` |
 | A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/constants.js` |
-| A13 | The Jev parser chooses a food type as unwanted when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
+| A13 | The Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
 
 ## Data rules
 
-- The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases, which check the A13 rule, stub the network call and always run.
+- The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub the network call and always run; they check the A13 rule on the unwanted question only.
 - Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… npm test`.
 
 ## Known issues
@@ -191,4 +192,5 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 - With the Regex parser, food type is still the finest thing the search understands; after the Jev parser, relatedness breaks the tie (chart 5). In "เครื่องดื่มซ่าๆ" the Regex parser's type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
 - One relatedness question used about 130 input tokens (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.
 - The unwanted nouls (A2) put a little probability on food types the query does not reject. Only a noul over the A13 cut (0.5) hides anything. Ranges over 5 runs of the live suite on `jev-1.13.0`. Not rejected: unwanted ไก่ทอด .04 for "ไก่ทอด", .07 to .08 for "ไก่ทอดไม่รีบ" and .03 to .04 for "ไก่ทอดราคาไม่แพง"; every food type .04 or less for "เครื่องดื่มซ่าๆ"; unwanted เครื่องดื่ม .14 to .17 for "เครื่องดื่มที่ไม่ซ่า"; unwanted ข้าวมันไก่ .12 to .16 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" and .32 to .39 for "ไม่เอาไก่ทอด เอาข้าวผัด"; unwanted ไก่ทอด .13 to .15 for "อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่". Rejected: ไก่ทอด .95 to .96 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" and .96 for "ไม่เอาไก่ทอด เอาข้าวผัด"; ข้าวมันไก่ .92 to .94 and เบอร์เกอร์/พิซซ่า .93 to .94 for "…พิซซ่ากับข้าวมันไก่"; ไก่ทอด .61 to .68, เบอร์เกอร์/พิซซ่า .83 to .88 and เครื่องดื่ม .70 to .74 for "…เครื่องดื่มไก่ทอดพิซซ่า". The closest to the cut are that ไก่ทอด (.61) and that ข้าวมันไก่ (.39).
+- The wanted nouls (A2) are not yet verified live, so there are no probability ranges for them. The live suite, with its 5-of-5 bar, has not been run with this wording. The unwanted ranges above were measured when the request still held a type `choice` in place of the wanted nouls.
 - Food types whose names share words leak into each other. Without the A2 whole-name sentence and its two ข้าวมันไก่ examples, unwanted ข้าวมันไก่ was .94 for "ไม่เอาไก่ทอด เอาข้าวผัด" and .52 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". Other pairs of similar names are not covered by a planted case.

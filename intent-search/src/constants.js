@@ -1,5 +1,5 @@
 // Shared by server code and the browser, so no Node imports here.
-// Keys are English (Jev choice keys must be); values are the Thai labels the page shows.
+// Keys are English; values are the Thai labels the page shows.
 
 export const USER_LOCATION = { label: 'BTS อารีย์ (จำลอง)', lat: 13.7797, lng: 100.5447 };
 
@@ -85,8 +85,20 @@ export const relatednessQuestion = (name) => ({
   criteria: { true: 'เกี่ยวข้องกันมากที่สุด', false: 'ไม่เกี่ยวข้องกันเลย' },
 });
 
-// A13: the Jev parser chooses a food type as unwanted when its noul probability is strictly greater than this.
+// A13: the Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this.
 export const MIN_NOUL_PROBABILITY = 0.5;
+
+// A2: the wanted question for one food type, named by its Thai label. Same pattern as the unwanted one below, without its
+// whole-name sentence: "ข้าวไก่ทอด" has to fit both ข้าวมันไก่ and ไก่ทอด.
+// Not yet verified live: no run of the live suite has used this wording.
+const wantedNoul = (label) => ({
+  type: 'noul',
+  instructions: `ผู้ค้นหาบอกว่าอยากกินอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
+  criteria: {
+    true: `ข้อความค้นหาบอกชื่ออาหารอย่างใดอย่างหนึ่งใน ${label} ที่อยากกิน โดยไม่มีคำปฏิเสธนำหน้าชื่ออาหาร`,
+    false: `ไม่ได้บอกว่าอยากกินอาหารใดใน ${label} ชื่ออาหารที่ตามหลังคำอย่าง ไม่ใช่ ไม่เอา ไม่อยากกิน หรือยกเว้น ไม่นับว่าอยากกิน การบอกว่ากินอะไรก็ได้ก็ไม่นับ ส่วนคำว่า ไม่ ที่ใช้กับเรื่องอื่น เช่น ไม่รีบ ไม่แพง ไม่เผ็ด หรือไม่ซ่า ไม่ใช่การปฏิเสธอาหาร`,
+  },
+});
 
 // A2: the unwanted question for one food type, named by its Thai label: question keys are not sent to the model.
 // From wording 2 of research/jev-multi-answer.md ("at least one food in the food type"), with the hints the
@@ -101,13 +113,7 @@ const unwantedNoul = (label) => ({
   },
 });
 
-// A2: the Jev parser's questions about state = { query }, in Thai: the type choice and one unwanted noul per food type.
-// Choice keys stay English (TYPE_OPTIONS keys).
-export const JEV_QUESTIONS = {
-  type: {
-    type: 'choice',
-    instructions: 'ผู้ค้นหาอยากกินอาหารประเภทใด?',
-    criteria: { ...FOOD_TYPES, unspecified: 'ไม่ระบุ: ไม่ได้บอกว่าอยากกินประเภทใด กินอะไรก็ได้ หรือบอกแค่สิ่งที่ไม่ต้องการ' },
-  },
-  ...Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`unwanted_${k}`, unwantedNoul(label)])),
-};
+// A2: the Jev parser's questions about state = { query }, in Thai: one wanted and one unwanted noul per food type,
+// keyed type_<food type key> and unwanted_<food type key>.
+const nouls = (prefix, noul) => Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, noul(label)]);
+export const JEV_QUESTIONS = Object.fromEntries([...nouls('type', wantedNoul), ...nouls('unwanted', unwantedNoul)]);

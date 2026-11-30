@@ -68,11 +68,11 @@ A parser's reply to one of the two questions about a query (wanted food types, u
 _Avoid_: prediction, output, slot
 
 **Match confidence**:
-How sure the search is, from 0 to 1, that a menu item fits the intent. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown.
+Whether a menu item fits the intent: 1 when it does, 0 when it does not. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown.
 _Avoid_: score, relevance, probability
 
 **Factor**:
-One of the two parts of a menu item's match confidence, from 0 to 1: the type factor and the exclusion factor. Match confidence is their product.
+One of the two parts of a menu item's match confidence, 0 or 1: the type factor and the exclusion factor. Match confidence is their product.
 _Avoid_: weight, sub-score
 
 **Gate**:

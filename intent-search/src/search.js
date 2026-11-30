@@ -3,19 +3,20 @@
 // search(db, query, parser, { apiKey, maxPrice, maxMinutes }) -> Promise<result>, parser is 'regex' or 'jev'.
 // maxPrice (บาท) and maxMinutes (delivery time) are the page's filters: a number ≥ 0, or null / undefined for no filter.
 // result = {
-//   answers: { type, unwanted }, each { chosen: [key], probabilities: { key: P } }; type also has confidence.
+//   answers: { type, unwanted }, each { chosen: [key], probabilities: { key: P } }. Neither has a confidence.
 //     type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS (Thai labels in constants.js).
-//     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere; type confidence is 1.
+//     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere.
 //     Regex always answers unwanted with none.
-//     Jev's unwanted P is each food type's noul probability; every food type over A13 is chosen. none is not asked:
-//     it is chosen, with P = 1, when no food type is, and has P = 0 otherwise.
+//     Jev's P is each food type's noul probability; every food type over A13 is chosen. unspecified and none are not
+//     asked: each is chosen, with P = 1, when no food type is, and has P = 0 otherwise.
 //   raw: { request, response }   Jev: the exact JSON sent and received. Regex: { query } and the answers.
 //   relatednessRaw: { request, response } of the relatedness call after the Jev parser; null after the Regex parser,
 //     or when no menu item reaches the gate (A11): then the call is skipped and no menu items are shown.
 //   menuItems: [{ id, name, price, foodTypes: [key], restaurant: { id, name, categories: [key] },
 //                 distanceKm, deliveryMinutes, factors: { type, exclusion }, confidence, relatedness }]
+//     type is 1 when the menu item has a chosen wanted food type or unspecified is chosen, else 0.
 //     exclusion is 0 when the menu item has a chosen unwanted food type, else 1.
-//     confidence = type × exclusion, only ≥ A6 and within the filters, highest first, then cheapest, then fastest.
+//     confidence = type × exclusion (0 or 1), only ≥ A6 and within the filters, highest first, then cheapest, then fastest.
 //     After the Jev parser: only confidence ≥ A11, and relatedness = P(yes) of its name's relatedness question (A12),
 //     sorted by relatedness first. After the Regex parser there is no relatedness.
 //   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence, relatedness }]
@@ -95,7 +96,7 @@ const oneHot = (options, chosen) => makeAnswer(options, (k) => Number(chosen.inc
 function parseRegex(query) {
   const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => query.includes(w)));
   return {
-    type: { ...oneHot(TYPE_OPTIONS, types.length ? types : ['unspecified']), confidence: 1 },
+    type: oneHot(TYPE_OPTIONS, types.length ? types : ['unspecified']),
     // No negation words: unwanted keywords still read as wanted above.
     unwanted: oneHot(UNWANTED_OPTIONS, ['none']),
   };
@@ -123,12 +124,12 @@ function readMenuItems(db) {
 }
 
 function matchMenuItems(items, answers) {
-  const typeProbabilities = answers.type.probabilities;
+  const wanted = answers.type.chosen;
   return items.map((item) => {
     const { foodTypes } = item;
     const km = distanceKm(item.lat, item.lng);
     const factors = {
-      type: Math.min(1, foodTypes.reduce((sum, t) => sum + typeProbabilities[t], typeProbabilities.unspecified)),
+      type: wanted.includes('unspecified') || foodTypes.some((t) => wanted.includes(t)) ? 1 : 0,
       exclusion: foodTypes.some((t) => answers.unwanted.chosen.includes(t)) ? 0 : 1,
     };
     return {

@@ -78,22 +78,25 @@ export function makeAnswer(options, probabilityOf, chosen) {
 }
 
 function toAnswers(response) {
-  const type = response?.answers?.type;
-  if (!type?.probabilities) throw new Error(`Jev's response has no answer for "type"`);
+  return {
+    type: noulAnswer(response, 'type', TYPE_OPTIONS, 'unspecified'),
+    unwanted: noulAnswer(response, 'unwanted', UNWANTED_OPTIONS, 'none'),
+  };
+}
+
+// One question's answer from its nouls, keyed <prefix>_<food type key>. `empty` (ไม่ระบุ or ไม่มี) is not asked of Jev:
+// it is chosen, at P = 1, when no food type is.
+function noulAnswer(response, prefix, options, empty) {
   const nouls = Object.fromEntries(
     Object.keys(FOOD_TYPES).map((t) => {
-      const p = response.answers[`unwanted_${t}`]?.noul;
-      if (typeof p !== 'number') throw new Error(`Jev's response has no answer for "unwanted_${t}"`);
+      const p = response?.answers?.[`${prefix}_${t}`]?.noul;
+      if (typeof p !== 'number') throw new Error(`Jev's response has no answer for "${prefix}_${t}"`);
       return [t, p];
     }),
   );
-  const unwanted = Object.keys(FOOD_TYPES).filter((t) => nouls[t] > MIN_NOUL_PROBABILITY);
-  // ไม่มี is not asked of Jev: it is chosen, at P = 1, when no food type is.
-  const none = Number(!unwanted.length);
-  return {
-    type: { ...makeAnswer(TYPE_OPTIONS, (k) => type.probabilities[k] ?? 0, [type.choice]), confidence: type.confidence },
-    unwanted: makeAnswer(UNWANTED_OPTIONS, (k) => (k === 'none' ? none : nouls[k]), none ? ['none'] : unwanted),
-  };
+  const chosen = Object.keys(FOOD_TYPES).filter((t) => nouls[t] > MIN_NOUL_PROBABILITY);
+  const emptyP = Number(!chosen.length);
+  return makeAnswer(options, (k) => (k === empty ? emptyP : nouls[k]), emptyP ? [empty] : chosen);
 }
 
 // The TypeSafe SDK's order for finding a message in an error body; the raw body (cut to 200 chars) otherwise.

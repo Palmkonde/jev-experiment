@@ -7,7 +7,24 @@ const db = loadDb(':memory:');
 const regex = (query, filters) => search(db, query, 'regex', filters);
 const ids = (items) => items.map((m) => m.id);
 const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
-// One unwanted noul per food type, written out by hand.
+// One wanted and one unwanted noul per food type, written out by hand.
+const WANTED_KEYS = [
+  'type_fried_chicken',
+  'type_chicken_rice',
+  'type_kaphrao',
+  'type_fried_rice',
+  'type_noodles',
+  'type_som_tam',
+  'type_larb',
+  'type_pork_leg_rice',
+  'type_red_crispy_pork',
+  'type_suki_shabu',
+  'type_sushi_japanese',
+  'type_burger_pizza',
+  'type_tom_yum',
+  'type_dessert',
+  'type_drink',
+];
 const UNWANTED_KEYS = [
   'unwanted_fried_chicken',
   'unwanted_chicken_rice',
@@ -103,6 +120,12 @@ describe('Regex parser search', () => {
     expect(unwanted.chosen).toEqual(['none']);
     expect(unwanted).not.toHaveProperty('confidence');
     for (const [k, p] of Object.entries(unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
+  });
+
+  it('answers the wanted food type question with the food types found and no confidence', async () => {
+    const { type } = (await regex('ข้าวขาหมู')).answers;
+    expect(type.chosen).toEqual(['pork_leg_rice']);
+    expect(type).not.toHaveProperty('confidence');
   });
 
   it('asks no relatedness question: relatednessRaw is null and no menu item or recommended restaurant has relatedness', async () => {
@@ -237,17 +260,26 @@ describe('Jev parser search (canned responses)', () => {
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY });
 
-  // Not "ข้าวไก่ทอด": Jev splits it between ข้าวมันไก่ and ไก่ทอด (.59 / .41), the two-wanted-food-types limit.
-  // All 14 are shown only while unwanted ไก่ทอด stays at or under 0.5 (ranges in PIPELINE.md Known issues).
+  // All 14 are shown only while wanted ไก่ทอด goes over 0.5 (or no food type does) and unwanted ไก่ทอด stays at or
+  // under 0.5 (see PIPELINE.md Known issues).
   it('"ไก่ทอด" asks the two questions in one pinned-model call and shows all 14 ไก่ทอด menu items', async () => {
     const query = 'ไก่ทอด';
     const result = await jev(query);
     expect(result.raw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
     // The pinned model is still served.
     expect(result.raw.response.model).toBe('jev-1.13.0');
-    expect(Object.keys(result.raw.request.questions)).toEqual(['type', ...UNWANTED_KEYS]);
+    expect(Object.keys(result.raw.request.questions)).toEqual([...WANTED_KEYS, ...UNWANTED_KEYS]);
     expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(result.menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
+  });
+
+  it('"ข้าวไก่ทอด" wants both ข้าวมันไก่ and ไก่ทอด and shows both, ordered by relatedness', async () => {
+    const { answers, menuItems } = await jev('ข้าวไก่ทอด');
+    expect(answers.type.chosen).toEqual(expect.arrayContaining(['chicken_rice', 'fried_chicken']));
+    expect(shownTypes(menuItems)).toEqual(expect.arrayContaining(['chicken_rice', 'fried_chicken']));
+    for (const m of menuItems) expect(m.confidence).toBe(1);
+    const relatedness = menuItems.map((m) => m.relatedness);
+    expect(relatedness).toEqual([...relatedness].sort((a, b) => b - a));
   });
 
   // The unwanted nouls name ไม่รีบ and ไม่แพง: a ไม่ about speed or price is not an unwanted food type.
@@ -266,7 +298,8 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       }
     };
 
-    // All 17 drinks are shown only while unwanted เครื่องดื่ม stays at or under 0.5 (ranges in PIPELINE.md Known issues).
+    // All 17 drinks, and nothing else, are shown only while เครื่องดื่ม is the one wanted food type over 0.5 and unwanted
+    // เครื่องดื่ม stays at or under 0.5 (see PIPELINE.md Known issues).
     it.each([
       ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
       ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
@@ -287,7 +320,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(new Set(kekHuay.map((m) => m.relatedness)).size).toBe(1);
 
       for (const m of menuItems) {
-        expect(m.confidence).toBeGreaterThanOrEqual(0.8);
+        expect(m.confidence).toBe(1);
         expect(m.relatedness).toBeGreaterThanOrEqual(0);
         expect(m.relatedness).toBeLessThanOrEqual(1);
       }

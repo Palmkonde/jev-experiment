@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CATEGORIES, JEV_QUESTIONS, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
+import { CATEGORIES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
 // The two questions' card labels, in card order; the match confidence line reuses them for its factors.
 const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา' };
-// Each card's question text. The unwanted question is one noul per food type, so it has no single instructions to show.
-const CARD_TEXT = { type: JEV_QUESTIONS.type.instructions, unwanted: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' };
+// Each card's question text. Each question is one noul per food type, so there are no single instructions to show.
+const CARD_TEXT = { type: 'ผู้ค้นหาอยากกินอาหารประเภทใด?', unwanted: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' };
 // After the Jev parser, menu item and recommended restaurant cards show relatedness as its own line.
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 // The fixed filter choices the page offers; null is no filter. Picked so each splits the seed's 95 menu items usefully.
@@ -83,7 +83,7 @@ function App() {
       <div className="layout">
         <aside aria-label="คำถาม">
           <h2>คำถาม</h2>
-          {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} parser={state?.parser} result={state?.result} />)}
+          {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={state?.result} />)}
         </aside>
         <section aria-label="ผลการค้นหา">
           {!state && <p>ยังไม่ได้ค้นหา</p>}
@@ -128,9 +128,8 @@ function FilterChoices({ legend, unit, choices, value, onChange }) {
   );
 }
 
-// One question: collapsed it shows the chosen option(s) and, for Jev's type answer, the question confidence; expanded, P for
-// every option.
-function QuestionCard({ q, parser, result }) {
+// One question: collapsed it shows the chosen option(s); expanded, P for every option.
+function QuestionCard({ q, result }) {
   const options = QUESTION_OPTIONS[q];
   const answer = result?.answers[q];
   const head = (
@@ -146,7 +145,6 @@ function QuestionCard({ q, parser, result }) {
         {head}
         <span className="q-answer">
           <span>{answer.chosen.map((k) => options[k]).join(', ')}</span>
-          {parser === 'jev' && answer.confidence != null && <span>{pct(answer.confidence)}</span>}
         </span>
       </summary>
       <ul className="probs">
