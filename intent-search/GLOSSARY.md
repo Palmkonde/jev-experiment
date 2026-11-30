@@ -17,7 +17,7 @@ One thing a restaurant sells, at one price, with one or more food types. Each si
 _Avoid_: dish, food, product, listing
 
 **Food type**:
-The kind of food a menu item is, from a fixed list, such as ไก่ทอด or กะเพรา.
+The kind of food a menu item is, from a fixed list, such as ไก่ทอด or กะเพรา. Some food types hold two foods, such as เบอร์เกอร์/พิซซ่า: wanting or not wanting either food counts for the whole food type, so "ไม่ใช่พิซซ่า" also hides burgers.
 _Avoid_: dish, type, menu category
 
 **Delivery time**:
@@ -36,8 +36,12 @@ The raw text a person types into the search bar.
 _Avoid_: keyword, search term, prompt
 
 **Intent**:
-What the search understood from a query: the food type wanted and the unwanted food types.
+What the search understood from a query: the wanted food types and the unwanted food types.
 _Avoid_: filters, parsed query, slots
+
+**Wanted food type**:
+A food type the query says the person wants, such as ไก่ทอด in "อยากกินไก่ทอด". A query can want several, or none: then every food type is wanted.
+_Avoid_: target type, positive filter
 
 **Unwanted food type**:
 A food type the query says the person does not want, such as ไก่ทอด in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". A menu item with an unwanted food type is hidden, even when its other food types are wanted.
@@ -60,12 +64,8 @@ A parser that asks Jev typed questions about the query.
 _Avoid_: AI parser, model parser
 
 **Answer**:
-A parser's reply to one of the two questions about a query (food type wanted, unwanted food type): the chosen option or options, and a probability for every option.
+A parser's reply to one of the two questions about a query (wanted food types, unwanted food types): the chosen option or options, and a probability for every option. The Jev parser asks each question as one yes/no question per food type, so several food types can be chosen.
 _Avoid_: prediction, output, slot
-
-**Question confidence**:
-Jev's probability for the answer it gave to one question about a query.
-_Avoid_: parser confidence, certainty
 
 **Match confidence**:
 How sure the search is, from 0 to 1, that a menu item fits the intent. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown.
