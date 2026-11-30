@@ -26,6 +26,9 @@ async function probe(url) {
 // restarted); share ownership if that starts to happen.
 export async function startTokenizerServer(port) {
   port ||= TOKENIZER_PORT;
+  if (!/^\d+$/.test(port) || port < 1 || port > 65535) {
+    throw new Error(`TOKENIZER_PORT must be a port number from 1 to 65535, got "${port}": fix it in intent-search/.env or the environment.`);
+  }
   const url = tokenizerAddress(port);
   const found = await probe(url);
   if (found === 'ours') return { url, stop: async () => {} };
@@ -61,5 +64,7 @@ export async function startTokenizerServer(port) {
   }
   const why = ended ?? `no answer within ${START_TIMEOUT_MS / 1000} s`;
   await stop();
+  // Started together, the dev server and a test run both find the port free; the loser's child exits on "address in use".
+  if ((await probe(url)) === 'ours') return { url, stop: async () => {} };
   throw new Error(`The tokenizer server did not start on port ${port}: ${why}. ${SETUP}`);
 }
