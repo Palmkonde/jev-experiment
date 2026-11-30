@@ -47,6 +47,14 @@ _Avoid_: target type, positive filter
 A food type the query says the person does not want, such as ไก่ทอด in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". A menu item with an unwanted food type is hidden, even when its other food types are wanted.
 _Avoid_: excluded type, exception, negative filter
 
+**Negation word**:
+A word in a query, such as ไม่เอา or ไม่ใช่, that marks the foods named after it as unwanted food types. ไม่ on its own is not one: ไม่รีบ and ไม่ซ่า reject no food.
+_Avoid_: negator, cue, negative word
+
+**Negation scope**:
+The part of a query that one negation word covers. Foods named inside a negation scope are unwanted food types; foods named outside every negation scope are wanted food types.
+_Avoid_: clause, negated span, exclusion phrase
+
 **Filter**:
 A limit the person picks from fixed buttons in the page, not in the query: a highest price (ราคาไม่เกิน) or a longest delivery time (ส่งภายใน). A menu item over a filter is hidden, whatever its match confidence. The search reads no price or speed words from the query.
 _Avoid_: budget, urgency, price cap
