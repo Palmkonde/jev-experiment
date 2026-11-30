@@ -1,6 +1,6 @@
 # 02: Negation scopes, with the Regex parser
 
-Status: ready-for-agent
+Status: resolved
 
 **What to build:** "อะไรก็ได้ที่ไม่ใช่ไก่ทอด", with the Regex parser, hides every ไก่ทอด menu item, and the page shows "อะไรก็ได้ที่" as the text outside negation and "ไก่ทอด" as the text inside.
 
@@ -38,3 +38,7 @@ Spec: `docs/issues/negation-scope/spec.md`. Terms follow `intent-search/GLOSSARY
   - the prototype result that all three tokenizers gave the same split on 12 queries.
 
   Its Status line says the Jev half follows in ticket 03.
+
+## Answer
+
+Done in 98a8d3c, with review fixes in 8ab9fb9 and b6af13b. Server reuse, a held port, missing uv, the 60 s start timeout and the 10 s tokenizer timeout were checked by hand only.

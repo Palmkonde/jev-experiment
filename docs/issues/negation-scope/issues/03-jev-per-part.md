@@ -1,6 +1,6 @@
 # 03: The Jev parser asks about each part
 
-Status: ready-for-agent
+Status: resolved
 
 **What to build:** "ของหวานไม่เอาเครื่องดื่ม", with the Jev parser, shows dessert menu items and no drinks, and "ไม่เอาของหวาน" shows no dessert menu items.
 
@@ -28,3 +28,7 @@ Spec: `docs/issues/negation-scope/spec.md`. Terms follow `intent-search/GLOSSARY
   - the worked example and the Known issues give the noul probability ranges from the 5 runs;
   - the cost note gives the input tokens of a one-part and a two-part search, measured from those runs.
 - [ ] ADR 0002's Status line says both halves are built. ADR 0001's Status line says its one-request decision is replaced by ADR 0002.
+
+## Answer
+
+Done in b2969c1. The live suite passed 5 runs out of 5 (75 of 75 each). The raw panel labels were not viewed in a browser, and the edited charts were not rendered. After review: AttaCut can glue ขอ to a neighbouring word, so the negation scope does not end; recorded in PIPELINE.md Known issues.
