@@ -187,7 +187,8 @@ describe('Regex parser search', () => {
   });
 });
 
-// Canned Jev responses: the network call is stubbed, so these run without the key. They check only the 0.5 rule (A13).
+// Canned Jev responses: the network call is stubbed, so these run without the key. They check the 0.5 rule (A13) on
+// both questions, the error on a missing or non-number noul, and the request's noul keys.
 describe('Jev parser search (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -293,7 +294,7 @@ describe('Jev parser search (canned responses)', () => {
   });
 });
 
-// Live Jev API, no mocks (the canned tests above check only the 0.5 rule): each test spends credits, so they run only
+// Live Jev API, no mocks (the canned tests above stub the network): each test spends credits, so they run only
 // when TYPESAFE_API_KEY is exported.
 // Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
 // A search makes two Jev calls in a row (parser, then relatedness), each with a 10 s timeout.

@@ -12,7 +12,7 @@ The Jev parser asked each of its two questions, wanted food types and unwanted f
 
 ### 30 nouls in one request, not 2 choices
 
-Each question is one yes/no question (`noul`) per food type: 15 wanted and 15 unwanted, all in the one request the Jev parser already makes. Each food type gets its own probability, so food types do not compete for one. Jev evaluates the questions of a request independently, and one request keeps one parser call per search at about the same latency. The unwanted 15 plus the type `choice` measured 8.9k input tokens.
+Each question is one yes/no question (`noul`) per food type: 15 wanted and 15 unwanted, all in the one request the Jev parser already makes. Each food type gets its own probability, so food types do not compete for one. Jev evaluates the questions of a request independently, and one request keeps one parser call per search at about the same latency. The 8.9k input tokens measured were for 15 unwanted nouls plus the type `choice`; the shipped 30-noul request has not been measured.
 
 ### The search reads the chosen food types, not their probabilities
 
@@ -22,7 +22,7 @@ The trade-off: a probability near the cut flips a food type between chosen and n
 
 ### The cut (A13) is 0.5
 
-A food type is chosen when its noul probability is strictly greater than 0.5: Jev says yes more likely than no. One adjust point serves both questions. A stricter band, such as 0.7, would have missed unwanted ไก่ทอด (.61 to .68) in "…เครื่องดื่มไก่ทอดพิซซ่า".
+A food type is chosen when its noul probability is strictly greater than 0.5: Jev says yes more likely than no. One adjust point serves both questions. A stricter cut, such as 0.7, would have missed unwanted ไก่ทอด (.61 to .68) in "…เครื่องดื่มไก่ทอดพิซซ่า".
 
 ### The gate stays
 
@@ -31,5 +31,5 @@ Once both factors are 0 or 1, the gate (A11) hides nothing beyond the 0.5 match 
 ## Consequences
 
 - Several food types can be chosen, wanted or unwanted, and the divide-by-top workaround in the exclusion factor is gone.
-- A noul has no question confidence, so neither answer nor card shows one.
+- Jev gives no confidence for a noul, only its probability, so neither answer nor card shows a confidence.
 - Each question's wording is one template for 15 food types. A fix for one food type changes the question for all of them, so every change needs the whole live suite again.

@@ -184,7 +184,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 ## Data rules
 
-- The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub the network call and always run; they check the A13 rule on the unwanted question only.
+- The planted test cases sit in the seed data and in a Vitest file, run only by `npm test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub the network call and always run; they check the A13 rule on both questions, the error that names a missing noul or one that is not a number, and the noul keys of the request.
 - Vitest does not read `.env`, so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… npm test`.
 
 ## Known issues
@@ -194,7 +194,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 - The nouls (A2) put a little probability on food types the query does not name. Only a noul over the A13 cut (0.5) chooses a food type. The ranges below are over 5 runs of the live suite on `jev-1.13.0`, with all 30 nouls in the request.
 - Wanted nouls, chosen: ไก่ทอด .87 to .90 for "ไก่ทอด", .93 to .94 for "ไก่ทอดไม่รีบ" and .94 to .96 for "ไก่ทอดราคาไม่แพง"; ไก่ทอด .89 to .92 and ข้าวมันไก่ .64 to .72 for "ข้าวไก่ทอด"; เครื่องดื่ม .83 to .85 for "เครื่องดื่มซ่าๆ" and .69 to .75 for "เครื่องดื่มที่ไม่ซ่า"; ข้าวผัด .93 to .95 for "ไม่เอาไก่ทอด เอาข้าวผัด".
 - Wanted nouls, highest not chosen: ข้าวมันไก่ .14 to .17 for "ไก่ทอด", .26 to .31 for "ไก่ทอดไม่รีบ" and .08 to .13 for "ไม่เอาไก่ทอด เอาข้าวผัด"; ข้าวผัด .20 to .25 for "ข้าวไก่ทอด"; every food type under .10 for the other live planted queries.
-- Unwanted nouls, not chosen: ไก่ทอด .04 for "ไก่ทอด", .07 to .08 for "ไก่ทอดไม่รีบ" and .03 for "ไก่ทอดราคาไม่แพง"; every food type .05 or less for "ข้าวไก่ทอด" and .04 or less for "เครื่องดื่มซ่าๆ"; เครื่องดื่ม .13 to .15 for "เครื่องดื่มที่ไม่ซ่า"; ข้าวมันไก่ .14 to .17 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" and .33 to .38 for "ไม่เอาไก่ทอด เอาข้าวผัด"; ไก่ทอด .13 to .19 for "อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่".
+- Unwanted nouls, not chosen: ไก่ทอด .04 for "ไก่ทอด", .07 to .08 for "ไก่ทอดไม่รีบ" and .03 for "ไก่ทอดราคาไม่แพง"; every food type .05 or less for "ข้าวไก่ทอด" and .04 or less for "เครื่องดื่มซ่าๆ"; เครื่องดื่ม .13 to .15 for "เครื่องดื่มที่ไม่ซ่า"; ข้าวมันไก่ .14 to .17 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" and .33 to .38 for "ไม่เอาไก่ทอด เอาข้าวผัด"; ไก่ทอด .13 to .19 for "อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่"; highest ข้าวมันไก่ .14 to .17 for "…เครื่องดื่มไก่ทอดพิซซ่า".
 - Unwanted nouls, chosen: ไก่ทอด .95 to .96 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" and .96 for "ไม่เอาไก่ทอด เอาข้าวผัด"; ข้าวมันไก่ .91 to .93 and เบอร์เกอร์/พิซซ่า .93 to .94 for "…พิซซ่ากับข้าวมันไก่"; ไก่ทอด .61 to .68, เบอร์เกอร์/พิซซ่า .82 to .86 and เครื่องดื่ม .71 to .74 for "…เครื่องดื่มไก่ทอดพิซซ่า".
 - The closest to the cut: unwanted ไก่ทอด .61 and wanted ข้าวมันไก่ .64 on the chosen side, unwanted ข้าวมันไก่ .38 and wanted ข้าวมันไก่ .31 on the other.
 - Food types whose names share words leak into each other. Without the A2 whole-name sentence and its two ข้าวมันไก่ examples, unwanted ข้าวมันไก่ was .94 for "ไม่เอาไก่ทอด เอาข้าวผัด" and .52 for "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". Other pairs of similar names are not covered by a planted case.

@@ -5,10 +5,12 @@ import { CATEGORIES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constant
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
-// The two questions' card labels, in card order; the match confidence line reuses them for its factors.
-const QUESTIONS = { type: 'ประเภท', unwanted: 'ไม่เอา' };
-// Each card's question text. Each question is one noul per food type, so there are no single instructions to show.
-const CARD_TEXT = { type: 'ผู้ค้นหาอยากกินอาหารประเภทใด?', unwanted: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' };
+// The two question cards, in card order; the match confidence line reuses their labels for its factors.
+// Each question is one noul per food type, so there are no single instructions to show as its text.
+const QUESTIONS = {
+  type: { label: 'ประเภท', text: 'ผู้ค้นหาอยากกินอาหารประเภทใด?' },
+  unwanted: { label: 'ไม่เอา', text: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' },
+};
 // After the Jev parser, menu item and recommended restaurant cards show relatedness as its own line.
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 // The fixed filter choices the page offers; null is no filter. Picked so each splits the seed's 95 menu items usefully.
@@ -134,8 +136,8 @@ function QuestionCard({ q, result }) {
   const answer = result?.answers[q];
   const head = (
     <>
-      <span className="q-label">{QUESTIONS[q]}</span>
-      <span className="q-text">{CARD_TEXT[q]}</span>
+      <span className="q-label">{QUESTIONS[q].label}</span>
+      <span className="q-text">{QUESTIONS[q].text}</span>
     </>
   );
   if (!answer) return <div className="card">{head}<span className="q-answer">รอ…</span></div>;
@@ -170,7 +172,7 @@ function Results({ result: { menuItems, restaurants } }) {
           <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
           <p className="calc">
-            มั่นใจ {pct(m.confidence)} = {QUESTIONS.type} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted}{' '}
+            มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
             {m.factors.exclusion.toFixed(2)}
           </p>
           {relatednessLine(m.relatedness)}

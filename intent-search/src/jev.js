@@ -84,19 +84,20 @@ function toAnswers(response) {
   };
 }
 
-// One question's answer from its nouls, keyed <prefix>_<food type key>. `empty` (ไม่ระบุ or ไม่มี) is not asked of Jev:
-// it is chosen, at P = 1, when no food type is.
-function noulAnswer(response, prefix, options, empty) {
-  const nouls = Object.fromEntries(
+// One question's answer from its nouls, keyed <prefix>_<food type key>. `noFoodTypeKey` (ไม่ระบุ or ไม่มี) is not asked
+// of Jev: it is chosen, at P = 1, when no food type is.
+function noulAnswer(response, prefix, options, noFoodTypeKey) {
+  const probabilityByType = Object.fromEntries(
     Object.keys(FOOD_TYPES).map((t) => {
       const p = response?.answers?.[`${prefix}_${t}`]?.noul;
       if (typeof p !== 'number') throw new Error(`Jev's response has no answer for "${prefix}_${t}"`);
       return [t, p];
     }),
   );
-  const chosen = Object.keys(FOOD_TYPES).filter((t) => nouls[t] > MIN_NOUL_PROBABILITY);
-  const emptyP = Number(!chosen.length);
-  return makeAnswer(options, (k) => (k === empty ? emptyP : nouls[k]), emptyP ? [empty] : chosen);
+  const chosen = Object.keys(FOOD_TYPES).filter((t) => probabilityByType[t] > MIN_NOUL_PROBABILITY);
+  const noFoodTypeP = Number(!chosen.length);
+  const probabilityOf = (k) => (k === noFoodTypeKey ? noFoodTypeP : probabilityByType[k]);
+  return makeAnswer(options, probabilityOf, noFoodTypeP ? [noFoodTypeKey] : chosen);
 }
 
 // The TypeSafe SDK's order for finding a message in an error body; the raw body (cut to 200 chars) otherwise.

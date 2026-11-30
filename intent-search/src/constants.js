@@ -101,8 +101,8 @@ const wantedNoul = (label) => ({
 
 // A2: the unwanted question for one food type, named by its Thai label: question keys are not sent to the model.
 // From wording 2 of research/jev-multi-answer.md ("at least one food in the food type"), with the hints the
-// earlier unwanted choice was tuned with. Without the whole-name sentence and the two examples, unwanted ข้าวมันไก่
-// leaked from the ไก่ in "ไม่เอาไก่ทอด" (.94 on "ไม่เอาไก่ทอด เอาข้าวผัด"); with them .33 to .38.
+// earlier unwanted choice was tuned with. The whole-name sentence and the two examples stop unwanted ข้าวมันไก่
+// leaking from the ไก่ in "ไม่เอาไก่ทอด": measured numbers in PIPELINE.md Known issues.
 const unwantedNoul = (label) => ({
   type: 'noul',
   instructions: `ผู้ค้นหาบอกว่าไม่ต้องการอาหารอย่างน้อยหนึ่งอย่างในประเภท "${label}" ใช่ไหม? ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค นับเฉพาะชื่ออาหารเต็มคำ ไม่นับอาหารอื่นที่แค่มีคำบางคำเหมือนกัน`,
@@ -114,5 +114,5 @@ const unwantedNoul = (label) => ({
 
 // A2: the Jev parser's questions about state = { query }, in Thai: one wanted and one unwanted noul per food type,
 // keyed type_<food type key> and unwanted_<food type key>.
-const nouls = (prefix, noul) => Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, noul(label)]);
-export const JEV_QUESTIONS = Object.fromEntries([...nouls('type', wantedNoul), ...nouls('unwanted', unwantedNoul)]);
+const noulEntries = (prefix, noul) => Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, noul(label)]);
+export const JEV_QUESTIONS = Object.fromEntries([...noulEntries('type', wantedNoul), ...noulEntries('unwanted', unwantedNoul)]);
