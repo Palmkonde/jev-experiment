@@ -1,6 +1,6 @@
 # 13: Show the cheapest top-ups with the Regex parser
 
-Status: ready-for-agent
+Status: resolved
 
 Spec: [Restaurant page](../spec.md), sections "Requests", "Picking top-ups" and "What แนะนำ shows". Terms follow `intent-search/GLOSSARY.md`.
 
@@ -22,3 +22,7 @@ Spec: [Restaurant page](../spec.md), sections "Requests", "Picking top-ups" and 
 - [x] Planted case: ส้มตำไทย at `near-fried-chicken` with ไก่ทอด unwanted gets no top-ups.
 
 Jev top-ups come in ticket 14. Until then แนะนำ needs no content with the Jev parser.
+
+## Answer
+
+Done in d43a7e6. The page was checked in headless Chrome only. Review fixes are in 834fb71. `bun run test` with the key gave 112 passed on 0c5ba9e, in one run.

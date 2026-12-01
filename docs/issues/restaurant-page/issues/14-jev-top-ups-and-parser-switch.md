@@ -1,6 +1,6 @@
 # 14: Rank top-ups with Jev and switch parser on the restaurant page
 
-Status: ready-for-agent
+Status: resolved
 
 Spec: [Restaurant page](../spec.md), all of "Implementation Decisions" and "Testing Decisions". Terms follow `intent-search/GLOSSARY.md`.
 
@@ -40,3 +40,7 @@ Docs:
 
 - [x] `PIPELINE.md` gets chart 6, "Top-ups on the restaurant page", with its short reasons. "Where each step runs" gains the menu request and the top-up request, and it and "Data" become charts 7 and 8.
 - [x] `PIPELINE.md` gets the A17 row, the goes-with weak spots and failed wordings in Known issues, and the planted top-up cases in Data rules.
+
+## Answer
+
+Done in cf947c0 and a29577b. The page was checked in headless Chrome with Jev replies stubbed, not against real Jev. The new charts in `PIPELINE.md` were not rendered. The figures in Known issues are copied from the spec, not re-measured. Review fixes are in 834fb71. `bun run test` with the key gave 112 passed on 0c5ba9e, in one run.

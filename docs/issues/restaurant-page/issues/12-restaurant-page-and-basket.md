@@ -1,6 +1,6 @@
 # 12: Open a restaurant page and build a basket
 
-Status: ready-for-agent
+Status: resolved
 
 Spec: [Restaurant page](../spec.md), user stories 1 to 11 and 13. Terms follow `intent-search/GLOSSARY.md`.
 
@@ -22,3 +22,7 @@ Spec: [Restaurant page](../spec.md), user stories 1 to 11 and 13. Terms follow `
 - [x] The menu request has tests.
 
 The layout prototype is on the local branch `prototype/restaurant-page-look`, `?variant=A`. It is a reference for the look only: it drops the basket on every open.
+
+## Answer
+
+Done in e179b1f. The page was checked in headless Chrome only, not on a phone, Safari or Firefox. Review fixes are in 834fb71. `bun run test` with the key gave 112 passed on 0c5ba9e, in one run.
