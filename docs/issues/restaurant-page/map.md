@@ -32,6 +32,8 @@ Label: wayfinder:map
 
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
+- [How do TypeSafe's docs and cookbooks ask Jev whether items go together?](issues/01-jev-goes-with-sources.md): no pairing pattern is documented; the closest shape is one `noul` per candidate in one request, basket in an object `state`, query left out (inference). Cost and limits are no constraint.
+
 ## Not yet specified
 
 - **API contract for the restaurant page.** What the page sends (the restaurant, the basket, the query or its answers, the parser) and what it gets back. Open: does the page parse the query again, or do the search result's answers travel with it? Clears after [When does the restaurant page ask Jev?](issues/04-when-to-ask-jev.md).
