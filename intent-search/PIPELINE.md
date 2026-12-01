@@ -209,6 +209,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A14 | Negation words: each starts a negation scope | ไม่เอา, ไม่ใช่, ไม่อยากกิน, ไม่กิน, ยกเว้น; `NEGATION_WORDS` in `src/constants.js` |
 | A15 | Scope-ending words: each ends a negation scope, matched as a whole word | เอา, อยาก, ขอ, แต่; `SCOPE_ENDING_WORDS` in `src/constants.js` |
 | A16 | Minimum spend, the same for every restaurant | 80 บาท, `MIN_SPEND` in `src/constants.js` |
+| A18 | Top-ups shown on the restaurant page | 3, `MAX_TOP_UPS` in `src/constants.js` |
 
 ## Data rules
 

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CATEGORIES, MIN_SPEND, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
+import { CATEGORIES, FOOD_TYPES, MIN_SPEND, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
@@ -77,6 +77,8 @@ function App() {
     }));
   }
 
+  const addItems = (items) => setBasket((b) => ({ ...b, items: [...b.items, ...items] }));
+
   // Focusing the card that opened the page also scrolls the results back to it.
   useEffect(() => {
     if (!restaurant) opener.current?.focus();
@@ -97,7 +99,17 @@ function App() {
           </label>
         ))}
       </fieldset>
-      {restaurant && <RestaurantPage restaurant={restaurant} basket={basket.items} onToggle={toggleItem} onBack={() => setRestaurant(null)} />}
+      {restaurant && (
+        <RestaurantPage
+          restaurant={restaurant}
+          basket={basket.items}
+          parser={parser}
+          unwanted={status?.result?.answers.unwanted.chosen.filter((k) => k !== 'none')}
+          onToggle={toggleItem}
+          onAdd={addItems}
+          onBack={() => setRestaurant(null)}
+        />
+      )}
       {/* Hidden, not removed, so the back button returns to the results as they were. */}
       <div hidden={!!restaurant}>
         <form onSubmit={(e) => { e.preventDefault(); run({ q: query, ...filters }, parser); }}>
@@ -246,7 +258,26 @@ function Results({ result: { menuItems, restaurants }, onOpen }) {
   );
 }
 
-function RestaurantPage({ restaurant, basket, onToggle, onBack }) {
+// The reply to `query` only: nothing from the moment the query changes, and a late reply to an older one is dropped.
+function useTopUps(query) {
+  const [reply, setReply] = useState(null);
+  useEffect(() => {
+    setReply(null);
+    if (!query) return;
+    let current = true;
+    getJson('/api/top-ups', query).then(
+      (body) => current && setReply({ ...body, query }),
+      (err) => current && setReply({ error: err.message, query }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [query]);
+  return reply?.query === query ? reply : null;
+}
+
+// `unwanted` is undefined while there is no search result.
+function RestaurantPage({ restaurant, basket, parser, unwanted, onToggle, onAdd, onBack }) {
   const [menu, setMenu] = useState(null);
   useEffect(() => {
     let current = true;
@@ -261,6 +292,12 @@ function RestaurantPage({ restaurant, basket, onToggle, onBack }) {
 
   const inBasket = new Set(basket.map((m) => m.id));
   const total = basket.reduce((sum, m) => sum + m.price, 0);
+  // Only the Regex parser has top-ups so far.
+  const topUpQuery =
+    parser === 'regex' && unwanted
+      ? String(new URLSearchParams({ restaurant: restaurant.id, parser, basket: [...inBasket].join(), unwanted: unwanted.join() }))
+      : null;
+  const reply = useTopUps(topUpQuery);
   const toggle = (item) => {
     const label = inBasket.has(item.id) ? 'เอาออก' : 'เพิ่ม';
     return (
@@ -289,24 +326,60 @@ function RestaurantPage({ restaurant, basket, onToggle, onBack }) {
             </article>
           ))}
         </section>
-        <aside className="card side" aria-label="ตะกร้า">
-          <h2>ตะกร้า</h2>
-          <ul>
-            {basket.map((m) => (
-              <li key={m.id} className="line">
-                <span>{m.name} · {m.price} บาท</span>
-                {toggle(m)}
-              </li>
-            ))}
-          </ul>
-          <p role="status">
-            {total} / {MIN_SPEND} บาท · {total < MIN_SPEND ? `ขาดอีก ${MIN_SPEND - total} บาท` : 'ถึงยอดขั้นต่ำแล้ว'}
-          </p>
-          <progress max={MIN_SPEND} value={total} aria-label="ยอดขั้นต่ำ" />
+        <aside className="side">
+          <section className="card" aria-label="ตะกร้า">
+            <h2>ตะกร้า</h2>
+            <ul>
+              {basket.map((m) => (
+                <li key={m.id} className="line">
+                  <span>{m.name} · {m.price} บาท</span>
+                  {toggle(m)}
+                </li>
+              ))}
+            </ul>
+            <p role="status">
+              {total} / {MIN_SPEND} บาท · {total < MIN_SPEND ? `ขาดอีก ${MIN_SPEND - total} บาท` : 'ถึงยอดขั้นต่ำแล้ว'}
+            </p>
+            <progress max={MIN_SPEND} value={total} aria-label="ยอดขั้นต่ำ" />
+          </section>
+          <section aria-label="แนะนำ">
+            <h2>แนะนำ</h2>
+            {basket.length === 0 ? (
+              <p>เลือกเมนูใส่ตะกร้าก่อน</p>
+            ) : (
+              topUpQuery && <TopUps reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
+            )}
+            {unwanted?.length > 0 && <p>ไม่แนะนำ: {unwanted.map((t) => FOOD_TYPES[t]).join(', ')} (จากคำค้นหา)</p>}
+          </section>
         </aside>
       </div>
     </>
   );
+}
+
+function TopUps({ reply, total, menuItems, onAdd }) {
+  if (reply?.error) return <p className="error" role="alert">{reply.error}</p>;
+  if (total >= MIN_SPEND) return <p>ถึงยอดขั้นต่ำแล้ว</p>;
+  // The cards take names and prices from the menu request, so they wait for it too.
+  if (!reply || !menuItems) return null;
+  if (!reply.topUps.length) return <p>ไม่มีชุดเมนูที่ถึงยอดขั้นต่ำ</p>;
+  return reply.topUps.map((topUp) => {
+    const items = topUp.menuItemIds.map((id) => menuItems.find((m) => m.id === id));
+    const label = items.length === 1 ? 'เพิ่ม' : `เพิ่มทั้ง ${items.length} เมนู`;
+    return (
+      <article key={topUp.menuItemIds.join()} className="card">
+        <ul>
+          {items.map((m) => (
+            <li key={m.id}>{m.name} · {m.price} บาท</li>
+          ))}
+        </ul>
+        <p>+{topUp.total - total} บาท · รวม {topUp.total} บาท · เกิน {topUp.total - MIN_SPEND} บาท</p>
+        <button type="button" aria-label={`${label} ${items.map((m) => m.name).join(', ')}`} onClick={() => onAdd(items)}>
+          {label}
+        </button>
+      </article>
+    );
+  });
 }
 
 createRoot(document.getElementById('root')).render(<App />);

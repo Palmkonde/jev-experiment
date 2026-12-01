@@ -47,7 +47,8 @@
   .restaurant-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 800px) {
     .restaurant-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
-    .side { position: sticky; top: 8px; }
+    /* Its own scroll, or a column taller than the window shows its lower part only at the end of the page. */
+    .side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
   }
   .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .line button { flex-shrink: 0; }

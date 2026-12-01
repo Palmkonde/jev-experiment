@@ -5,11 +5,14 @@ import { rebuildDb } from './src/db.js';
 import { menu } from './src/menu.js';
 import { search } from './src/search.js';
 import { startTokenizerServer } from './src/tokenizerServer.js';
+import { topUps } from './src/topUps.js';
 
 // GET /api/search?q=<query>&parser=regex|jev[&maxPrice=N][&maxMinutes=N] -> the search result as JSON.
 // A missing or empty filter means no filter.
 // GET /api/menu?restaurant=<id> -> the restaurant's menu items as JSON.
-// Both answer 500 with { error } when they throw.
+// GET /api/top-ups?restaurant=<id>&parser=regex|jev&basket=<id,id>&unwanted=<foodType,foodType> -> the top-ups as JSON.
+// basket and unwanted may be empty.
+// All answer 500 with { error } when they throw.
 function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
   return {
     name: 'api',
@@ -38,6 +41,15 @@ function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
         });
       });
       route('/api/menu', (params) => menu(db, params.get('restaurant') ?? ''));
+      route('/api/top-ups', (params) => {
+        const list = (name) => (params.get(name) ? params.get(name).split(',') : []);
+        return topUps(db, {
+          restaurantId: params.get('restaurant') ?? '',
+          parser: params.get('parser'),
+          basket: list('basket'),
+          unwanted: list('unwanted'),
+        });
+      });
     },
   };
 }
