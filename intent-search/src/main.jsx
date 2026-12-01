@@ -1,6 +1,6 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CATEGORIES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
+import { CATEGORIES, MIN_SPEND, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
@@ -12,12 +12,23 @@ const QUESTIONS = {
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
+const categoryNames = (keys) => keys.map((c) => CATEGORIES[c]).join(', ');
+
+async function getJson(path, params) {
+  const res = await fetch(`${path}?${new URLSearchParams(params)}`);
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error);
+  return body;
+}
 
 function App() {
   const [parser, setParser] = useState('regex');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ maxPrice: null, maxMinutes: null });
   const [status, setStatus] = useState(null);
+  const [restaurant, setRestaurant] = useState(null); // the open restaurant page's header, or null on the results
+  const [basket, setBasket] = useState({ restaurantId: null, items: [] });
+  const opener = useRef(null);
   const latestRun = useRef(0);
   const lastSubmitted = useRef(null);
 
@@ -29,9 +40,7 @@ function App() {
     let next;
     try {
       const params = { q: s.q, parser: p, ...(s.maxPrice != null && { maxPrice: s.maxPrice }), ...(s.maxMinutes != null && { maxMinutes: s.maxMinutes }) };
-      const res = await fetch(`/api/search?${new URLSearchParams(params)}`);
-      const body = await res.json();
-      next = res.ok ? { parser: p, result: body } : { error: body.error };
+      next = { parser: p, result: await getJson('/api/search', params) };
     } catch (err) {
       next = { error: err.message };
     }
@@ -49,6 +58,30 @@ function App() {
     if (lastSubmitted.current) run({ ...lastSubmitted.current, ...next }, parser);
   }
 
+  // `card` is the menu item card that was opened, or the first one of a recommended restaurant.
+  function openRestaurant({ id, name, price, restaurant, distanceKm, deliveryMinutes }) {
+    opener.current = document.activeElement;
+    window.scrollTo(0, 0);
+    setRestaurant({ ...restaurant, distanceKm, deliveryMinutes });
+    const item = { id, name, price };
+    setBasket((b) => {
+      if (b.restaurantId !== restaurant.id) return { restaurantId: restaurant.id, items: [item] };
+      return b.items.some((m) => m.id === id) ? b : { ...b, items: [...b.items, item] };
+    });
+  }
+
+  function toggleItem(item) {
+    setBasket((b) => ({
+      ...b,
+      items: b.items.some((m) => m.id === item.id) ? b.items.filter((m) => m.id !== item.id) : [...b.items, item],
+    }));
+  }
+
+  // Focusing the card that opened the page also scrolls the results back to it.
+  useEffect(() => {
+    if (!restaurant) opener.current?.focus();
+  }, [restaurant]);
+
   return (
     <main>
       <header>
@@ -64,36 +97,40 @@ function App() {
           </label>
         ))}
       </fieldset>
-      <form onSubmit={(e) => { e.preventDefault(); run({ q: query, ...filters }, parser); }}>
-        <input
-          type="search"
-          aria-label="ค้นหาเมนู"
-          placeholder="เช่น อะไรก็ได้ที่ไม่ใช่ไก่ทอด แล้วกด Enter"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </form>
-      <FilterChoices legend="ราคาไม่เกิน" unit="บาท" choices={PRICE_CHOICES} value={filters.maxPrice} onChange={(v) => setFilter('maxPrice', v)} />
-      <FilterChoices legend="ส่งภายใน" unit="นาที" choices={MINUTE_CHOICES} value={filters.maxMinutes} onChange={(v) => setFilter('maxMinutes', v)} />
-      <div className="layout">
-        <aside aria-label="คำถาม">
-          {status?.result && <Split split={status.result.split} />}
-          <h2>คำถาม</h2>
-          {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={status?.result} />)}
-        </aside>
-        <section aria-label="ผลการค้นหา">
-          {!status && <p>ยังไม่ได้ค้นหา</p>}
-          {status?.loading && <p>กำลังค้นหา…</p>}
-          {status?.error && <p className="error" role="alert">{status.error}</p>}
-          {status?.result && <Results result={status.result} />}
-        </section>
+      {restaurant && <RestaurantPage restaurant={restaurant} basket={basket.items} onToggle={toggleItem} onBack={() => setRestaurant(null)} />}
+      {/* Hidden, not removed, so the back button returns to the results as they were. */}
+      <div hidden={!!restaurant}>
+        <form onSubmit={(e) => { e.preventDefault(); run({ q: query, ...filters }, parser); }}>
+          <input
+            type="search"
+            aria-label="ค้นหาเมนู"
+            placeholder="เช่น อะไรก็ได้ที่ไม่ใช่ไก่ทอด แล้วกด Enter"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </form>
+        <FilterChoices legend="ราคาไม่เกิน" unit="บาท" choices={PRICE_CHOICES} value={filters.maxPrice} onChange={(v) => setFilter('maxPrice', v)} />
+        <FilterChoices legend="ส่งภายใน" unit="นาที" choices={MINUTE_CHOICES} value={filters.maxMinutes} onChange={(v) => setFilter('maxMinutes', v)} />
+        <div className="layout">
+          <aside aria-label="คำถาม">
+            {status?.result && <Split split={status.result.split} />}
+            <h2>คำถาม</h2>
+            {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={status?.result} />)}
+          </aside>
+          <section aria-label="ผลการค้นหา">
+            {!status && <p>ยังไม่ได้ค้นหา</p>}
+            {status?.loading && <p>กำลังค้นหา…</p>}
+            {status?.error && <p className="error" role="alert">{status.error}</p>}
+            {status?.result && <Results result={status.result} onOpen={openRestaurant} />}
+          </section>
+        </div>
+        {status?.result && (
+          <details className="raw">
+            <summary>Raw request / response</summary>
+            <RawPairs parser={status.parser} result={status.result} />
+          </details>
+        )}
       </div>
-      {status?.result && (
-        <details className="raw">
-          <summary>Raw request / response</summary>
-          <RawPairs parser={status.parser} result={status.result} />
-        </details>
-      )}
     </main>
   );
 }
@@ -169,14 +206,17 @@ function QuestionCard({ q, result }) {
   );
 }
 
-function Results({ result: { menuItems, restaurants } }) {
+function Results({ result: { menuItems, restaurants }, onOpen }) {
   return (
     <>
       <h2>เมนู ({menuItems.length})</h2>
       {menuItems.length === 0 && <p>ไม่พบเมนูที่ตรง</p>}
       {menuItems.map((m) => (
         <article key={m.id} className="card">
-          <h3>{m.name} <span className="price">{m.price} บาท</span></h3>
+          <h3>
+            <button type="button" className="open" onClick={() => onOpen(m)}>{m.name}</button>
+            <span className="price">{m.price} บาท</span>
+          </h3>
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
           <p className="calc">
             มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
@@ -191,8 +231,10 @@ function Results({ result: { menuItems, restaurants } }) {
           <div className="row">
             {restaurants.map((r) => (
               <article key={r.id} className="card">
-                <h3>{r.name}</h3>
-                <p>{r.categories.map((c) => CATEGORIES[c]).join(', ')}</p>
+                <h3>
+                  <button type="button" className="open" onClick={() => onOpen(menuItems.find((m) => m.restaurant.id === r.id))}>{r.name}</button>
+                </h3>
+                <p>{categoryNames(r.categories)}</p>
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
                 {relatednessLine(r.relatedness)}
               </article>
@@ -200,6 +242,69 @@ function Results({ result: { menuItems, restaurants } }) {
           </div>
         </section>
       )}
+    </>
+  );
+}
+
+function RestaurantPage({ restaurant, basket, onToggle, onBack }) {
+  const [menu, setMenu] = useState(null);
+  useEffect(() => {
+    let current = true;
+    getJson('/api/menu', { restaurant: restaurant.id }).then(
+      (body) => current && setMenu(body),
+      (err) => current && setMenu({ error: err.message }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [restaurant.id]);
+
+  const inBasket = new Set(basket.map((m) => m.id));
+  const total = basket.reduce((sum, m) => sum + m.price, 0);
+  const toggle = (item) => {
+    const label = inBasket.has(item.id) ? 'เอาออก' : 'เพิ่ม';
+    return (
+      <button type="button" aria-label={`${label} ${item.name}`} onClick={() => onToggle(item)}>
+        {label}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      <button type="button" autoFocus onClick={onBack}>← กลับไปผลการค้นหา</button>
+      <h2 className="restaurant-name">{restaurant.name}</h2>
+      <p>
+        {categoryNames(restaurant.categories)} · {km(restaurant.distanceKm)} · {minutes(restaurant.deliveryMinutes)}
+      </p>
+      <div className="restaurant-layout">
+        <section aria-label="เมนู">
+          <h2>เมนู</h2>
+          {!menu && <p>กำลังโหลดเมนู…</p>}
+          {menu?.error && <p className="error" role="alert">{menu.error}</p>}
+          {menu?.menuItems?.map((m) => (
+            <article key={m.id} className="card line">
+              <span>{m.name} · {m.price} บาท</span>
+              {toggle(m)}
+            </article>
+          ))}
+        </section>
+        <aside className="card side" aria-label="ตะกร้า">
+          <h2>ตะกร้า</h2>
+          <ul>
+            {basket.map((m) => (
+              <li key={m.id} className="line">
+                <span>{m.name} · {m.price} บาท</span>
+                {toggle(m)}
+              </li>
+            ))}
+          </ul>
+          <p role="status">
+            {total} / {MIN_SPEND} บาท · {total < MIN_SPEND ? `ขาดอีก ${MIN_SPEND - total} บาท` : 'ถึงยอดขั้นต่ำแล้ว'}
+          </p>
+          <progress max={MIN_SPEND} value={total} aria-label="ยอดขั้นต่ำ" />
+        </aside>
+      </div>
     </>
   );
 }

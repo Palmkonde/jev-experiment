@@ -208,6 +208,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A13 | The Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
 | A14 | Negation words: each starts a negation scope | ไม่เอา, ไม่ใช่, ไม่อยากกิน, ไม่กิน, ยกเว้น; `NEGATION_WORDS` in `src/constants.js` |
 | A15 | Scope-ending words: each ends a negation scope, matched as a whole word | เอา, อยาก, ขอ, แต่; `SCOPE_ENDING_WORDS` in `src/constants.js` |
+| A16 | Minimum spend, the same for every restaurant | 80 บาท, `MIN_SPEND` in `src/constants.js` |
 
 ## Data rules
 

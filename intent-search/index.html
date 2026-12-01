@@ -39,6 +39,21 @@
   .restaurants { margin-top: 16px; }
   .restaurants .row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
   .restaurants .card { margin: 0; }
+  .card:has(.open) { position: relative; cursor: pointer; }
+  .card:has(.open):hover { border-color: #888; }
+  .open { border: 0; padding: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .open::after { content: ''; position: absolute; inset: 0; }
+  .restaurant-name { margin: 12px 0 0; }
+  .restaurant-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 800px) {
+    .restaurant-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+    .side { position: sticky; top: 8px; }
+  }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .line button { flex-shrink: 0; }
+  .side ul { list-style: none; padding: 0; margin: 0; }
+  .side li { margin-bottom: 6px; }
+  .side progress { width: 100%; }
   .error { background: #fde8e8; border: 1px solid #e6a6a6; border-radius: 8px; padding: 10px 14px; }
   .raw { margin-top: 16px; }
   pre { background: #fff; border: 1px solid #ddd; padding: 10px; overflow: auto; font-size: 0.8rem; }

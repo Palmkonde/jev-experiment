@@ -66,6 +66,8 @@ export const MIN_MATCH_CONFIDENCE = 0.5;
 
 export const MAX_RECOMMENDED_RESTAURANTS = 5;
 
+export const MIN_SPEND = 80;
+
 export const JEV_MODEL = 'jev-latest';
 
 export const RELATEDNESS_GATE = 0.8;
