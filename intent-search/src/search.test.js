@@ -1,17 +1,15 @@
 import { createServer } from 'node:http';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
-import { loadDb } from './db.js';
+import { rebuildDb } from './db.js';
 import { search } from './search.js';
 
-const db = loadDb(':memory:');
+const db = rebuildDb(':memory:');
 const realFetch = fetch;
-// The tokenizer server Vitest's global setup started or reused.
 const tokenizerUrl = inject('tokenizerUrl');
 const regex = (query, filters) => search(db, query, 'regex', { tokenizerUrl, ...filters });
 const ids = (items) => items.map((m) => m.id);
 const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
-// One wanted and one unwanted noul per food type, written out by hand.
 const WANTED_KEYS = [
   'type_fried_chicken',
   'type_chicken_rice',
@@ -151,7 +149,6 @@ describe('Regex parser search', () => {
   });
 
   it('breaks a full tie in match confidence and price by the faster delivery time', async () => {
-    // The four น้ำเก๊กฮวย are 20 บาท each; the seed lists far-fried-chicken (the slowest) first.
     const kekHuay = (await regex('เครื่องดื่ม')).menuItems.filter((m) => m.name === 'น้ำเก๊กฮวย');
     expect(kekHuay).toHaveLength(4);
     const minutes = kekHuay.map((m) => m.deliveryMinutes);
@@ -164,7 +161,6 @@ describe('Regex parser search', () => {
     expect(answers.type.chosen).toEqual(['unspecified']);
     expect(answers.unwanted.chosen).toEqual(['fried_chicken']);
     expect(answers.unwanted.probabilities).toMatchObject({ fried_chicken: 1, none: 0 });
-    // 95 seed menu items, less the 14 with ไก่ทอด.
     expect(menuItems).toHaveLength(81);
     expect(shownTypes(menuItems)).not.toContain('fried_chicken');
   });
@@ -183,7 +179,6 @@ describe('Regex parser search', () => {
     it('rank a restaurant by its best menu item, even when its others are hidden', async () => {
       const recommended = ids((await regex('ข้าวไก่ทอด', { maxMinutes: 30 })).restaurants);
       expect(recommended).toContain('near-fried-chicken');
-      // Its only ไก่ทอด is 40 min away.
       expect(recommended).not.toContain('far-fried-chicken');
     });
 
@@ -196,8 +191,6 @@ describe('Regex parser search', () => {
   });
 });
 
-// The split and the Regex parser's reading of it, through the real tokenizer server. `wanted` and `unwanted` are the two
-// answers' chosen options; `shown` and `hidden` are planted menu items.
 describe('negation scopes, with the Regex parser', () => {
   const dessert = ['bua-loy-1', 'cafe-tai-ton-mai-1'];
   const drink = ['cafe-tai-ton-mai-4', 'burger-baan-suan-5'];
@@ -231,7 +224,6 @@ describe('negation scopes, with the Regex parser', () => {
       wanted: ['unspecified'], unwanted: ['fried_chicken', 'burger_pizza'],
       shown: ['near-chicken-rice-2', ...dessert], hidden: [...friedChicken, ...pizza],
     },
-    // ของ starts with ขอ, a scope-ending word: only a whole word ends a negation scope.
     {
       query: 'ไม่เอาของหวาน', outside: '', inside: 'ของหวาน',
       wanted: ['unspecified'], unwanted: ['dessert'], shown: [...friedChicken, ...drink], hidden: dessert,
@@ -244,16 +236,13 @@ describe('negation scopes, with the Regex parser', () => {
     {
       query: 'ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า', outside: 'ข้าวอะไรก็ได้ที่', inside: 'เครื่องดื่มไก่ทอดพิซซ่า',
       wanted: ['unspecified'], unwanted: ['fried_chicken', 'burger_pizza', 'drink'],
-      // ส้มตำไทย and a ก๋วยเตี๋ยว.
       shown: ['near-fried-chicken-6', 'boat-noodle-1'], hidden: [...drink, ...friedChicken, ...pizza],
     },
-    // ยกเว้น and ไม่กิน; two negation scopes are joined with a space.
     {
       query: 'ยกเว้นพิซซ่าไม่กินส้มตำ', outside: '', inside: 'พิซซ่า ส้มตำ',
       wanted: ['unspecified'], unwanted: ['som_tam', 'burger_pizza'],
       shown: friedChicken.slice(0, 1), hidden: [...pizza, 'near-fried-chicken-6'],
     },
-    // ไม่ on its own is not a negation word.
     {
       query: 'ไก่ทอดไม่รีบ', outside: 'ไก่ทอดไม่รีบ', inside: '',
       wanted: ['fried_chicken'], unwanted: ['none'], shown: friedChicken, hidden: [...dessert, ...drink],
@@ -271,7 +260,6 @@ describe('negation scopes, with the Regex parser', () => {
     for (const id of hidden) expect(ids(menuItems)).not.toContain(id);
   });
 
-  // Food type is the finest thing the search filters on: unwanted บิงซู is unwanted ของหวาน (PIPELINE.md Known issues).
   it('"ขอของหวานแต่ไม่เอาบิงซู" wants and rejects ของหวาน, so it shows nothing', async () => {
     const { split, answers, menuItems } = await regex('ขอของหวานแต่ไม่เอาบิงซู');
     expect(split).toEqual({ outside: 'ขอของหวานแต่', inside: 'บิงซู' });
@@ -285,7 +273,6 @@ describe('a failing tokenizer server', () => {
   let server;
   afterEach(() => server?.close());
 
-  // An address on this machine that answers every request with `status` and `body`.
   const serve = async (status, body) => {
     server = createServer((req, res) => res.writeHead(status).end(body));
     await new Promise((done) => server.listen(0, '127.0.0.1', done));
@@ -310,24 +297,17 @@ describe('a failing tokenizer server', () => {
   });
 });
 
-// Canned Jev responses: the call to Jev is stubbed, so these run without the key. They check the 0.5 rule (A13) on
-// both questions, the error on a missing or non-number noul, and what each of the two parser requests holds.
 describe('Jev parser search (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // Text on both sides of a negation word, so both parser requests are sent.
   const bothParts = 'อะไรก็ได้ที่ไม่ใช่ไก่ทอด';
-  // The parser requests of the last search, as sent: every Jev call but the relatedness one, whose keys are m0, m1, …
   let sent;
-  // Answers every Jev call. `wanted` and `unwanted` are { food type: noul }, every other noul is 0.1.
-  // A noul of undefined is left out of the response. No answer goes out before `hold()` resolves.
   const jev = ({ wanted = {}, unwanted = {}, query = bothParts, hold = () => {} } = {}) => {
     sent = [];
     const given = Object.fromEntries([
       ...Object.entries(wanted).map(([t, p]) => [`type_${t}`, p]),
       ...Object.entries(unwanted).map(([t, p]) => [`unwanted_${t}`, p]),
     ]);
-    // Only Jev's URL is stubbed: the split still goes to the real tokenizer server.
     vi.stubGlobal('fetch', async (url, init) => {
       if (url !== 'https://api.typesafe.ai/v1/systemone') return realFetch(url, init);
       const request = JSON.parse(init.body);
@@ -369,7 +349,6 @@ describe('Jev parser search (canned responses)', () => {
 
   it('hides a menu item with two food types when one of them is unwanted', async () => {
     const { menuItems } = await jev({ unwanted: { chicken_rice: 0.9 } });
-    // ข้าวมันไก่ทอด is ข้าวมันไก่ and ไก่ทอด.
     expect(ids(menuItems)).not.toContain('khao-man-kai-tod-55');
     expect(ids(menuItems)).toContain('fried-chicken-65');
   });
@@ -399,7 +378,6 @@ describe('Jev parser search (canned responses)', () => {
     expect(answers.type.chosen).toEqual(['unspecified']);
     expect(Object.keys(answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(answers.type.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, unspecified: 1 });
-    // 95 seed menu items, less the 17 drinks.
     expect(menuItems).toHaveLength(78);
     expect(shownTypes(menuItems)).not.toContain('drink');
   });
@@ -428,12 +406,10 @@ describe('Jev parser search (canned responses)', () => {
     expect(Object.keys(unwanted.request.questions)).toEqual(UNWANTED_KEYS);
     for (const q of Object.values(wanted.request.questions)) expect(q.type).toBe('noul');
     expect(wanted.request.questions.type_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
-    // One wording for both: the part it is asked about is what makes a food wanted or unwanted.
     expect(Object.values(unwanted.request.questions)).toEqual(Object.values(wanted.request.questions));
     expect(wanted.response.answers.type_drink).toEqual({ noul: 0.1 });
   });
 
-  // A search that waits for one answer before sending the other request never gets past hold(), and times out.
   it('sends the two parser requests at the same time', async () => {
     let calls = 0;
     let release;
@@ -461,15 +437,9 @@ describe('Jev parser search (canned responses)', () => {
   });
 });
 
-// Live Jev API, no mocks (the canned tests above stub the network): each test spends credits, so they run only
-// when TYPESAFE_API_KEY is exported.
-// Jev's probabilities can move, so these assert loosely: which planted menu items are shown or hidden.
-// A search makes its parser calls (in parallel) and then the relatedness call, each with a 10 s timeout.
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY, tokenizerUrl });
 
-  // All 14 are shown only while wanted ไก่ทอด goes over 0.5 (or no food type does) and unwanted ไก่ทอด stays at or
-  // under 0.5 (see PIPELINE.md Known issues).
   it('"ไก่ทอด" asks only the wanted question and shows all 14 ไก่ทอด menu items', async () => {
     const result = await jev('ไก่ทอด');
     expect(result.raw.unwanted).toBeNull();
@@ -486,7 +456,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
     expect(relatedness).toEqual([...relatedness].sort((a, b) => b - a));
   });
 
-  // A ไม่ about speed or price is not a negation word: the whole query is wanted text.
   it.each(['ไก่ทอดไม่รีบ', 'ไก่ทอดราคาไม่แพง'])('"%s" still shows all 14 ไก่ทอด menu items', async (query) => {
     const { menuItems } = await jev(query);
     expect(menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
@@ -494,7 +463,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
 
   describe('relatedness', () => {
     const fizzy = ['น้ำมะนาวโซดา', 'น้ำแดงโซดา', 'โคล่า'];
-    // Each pair of neighbours is in order: the first key whose values differ is higher for the earlier one.
     const expectSortedBy = (list, ...keys) => {
       for (let i = 1; i < list.length; i++) {
         const key = keys.find((k) => k(list[i - 1]) !== k(list[i]));
@@ -502,8 +470,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       }
     };
 
-    // All 17 drinks, and nothing else, are shown only while เครื่องดื่ม is the one wanted food type over 0.5 and unwanted
-    // เครื่องดื่ม stays at or under 0.5 (see PIPELINE.md Known issues).
     it.each([
       ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
       ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
@@ -513,7 +479,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       for (const m of menuItems) expect(m.foodTypes).toContain('drink');
       expect(pick(menuItems.map((m) => m.name)).sort()).toEqual([...fizzy].sort());
 
-      // One call: state is the query, the model is pinned, one noul per unique drink name.
       expect(relatednessRaw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
       const questions = Object.values(relatednessRaw.request.questions);
       expect(questions).toHaveLength(12);
@@ -528,10 +493,8 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
         expect(m.relatedness).toBeGreaterThanOrEqual(0);
         expect(m.relatedness).toBeLessThanOrEqual(1);
       }
-      // Relatedness highest first, then match confidence highest first, then cheapest, then fastest.
       expectSortedBy(menuItems, (m) => m.relatedness, (m) => m.confidence, (m) => -m.price, (m) => -m.deliveryMinutes);
 
-      // Recommended restaurants follow the menu item order: the first one sells the first menu item, with its relatedness.
       expect(ids(restaurants)).toEqual([...new Set(menuItems.map((m) => m.restaurant.id))].slice(0, 5));
       expect(restaurants[0].relatedness).toBe(menuItems[0].relatedness);
     });
@@ -544,7 +507,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(raw.unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-1.13.0' });
       expect(Object.keys(raw.wanted.request.questions)).toEqual(WANTED_KEYS);
       expect(Object.keys(raw.unwanted.request.questions)).toEqual(UNWANTED_KEYS);
-      // The pinned model is still served.
       for (const { response } of [raw.wanted, raw.unwanted]) expect(response.model).toBe('jev-1.13.0');
       expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });

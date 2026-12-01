@@ -1,4 +1,3 @@
-// Vitest's global setup: the tokenizer server for the whole test run. Tests read its address with inject('tokenizerUrl').
 import { resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { startTokenizerServer } from './tokenizerServer.js';

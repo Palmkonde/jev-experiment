@@ -1,6 +1,3 @@
-// The Jev module: the TypeSafe system-one calls. Server only: they need the API key.
-// The Jev parser: one call per part of the split, mapped into the answers shape the Regex parser returns.
-// The relatedness call: after the Jev parser, one call with a relatedness question per menu item name.
 import {
   FOOD_TYPES,
   JEV_MODEL,
@@ -13,11 +10,8 @@ import {
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
+const relatednessKey = (i) => `m${i}`;
 
-// The wanted questions are asked about the text outside negation and the unwanted ones about the text inside, as two
-// calls in parallel; an empty part is not sent.
-// Returns { answers, raw: { wanted, unwanted } }, each { request, response } (the exact JSON sent and received) or null.
-// Throws an Error the page can show on no key, network error, timeout, a non-2xx status or a malformed answer.
 export async function parseJev({ outside, inside }, apiKey) {
   const [wanted, unwanted] = await Promise.all([
     askPart(outside, JEV_QUESTIONS.type, apiKey),
@@ -30,23 +24,19 @@ export async function parseJev({ outside, inside }, apiKey) {
   return { answers, raw: { wanted, unwanted } };
 }
 
-// { request, response } for one part, or null for an empty one (split.js trims, so spaces alone are empty).
 async function askPart(text, questions, apiKey) {
   if (!text) return null;
   const request = { state: { query: text }, model: JEV_MODEL, questions };
   return { request, response: await askJev(request, apiKey) };
 }
 
-// The relatedness call: one relatedness question per name, all in one call.
-// Returns { relatedness: { name: P(yes) }, raw: { request, response } }. Throws like parseJev, and when a name has no answer.
 export async function askRelatedness(query, names, apiKey) {
-  // Short ASCII keys, mapped back to names by position: names never go into keys.
-  const questions = Object.fromEntries(names.map((name, i) => [`m${i}`, relatednessQuestion(name)]));
+  const questions = Object.fromEntries(names.map((name, i) => [relatednessKey(i), relatednessQuestion(name)]));
   const request = { state: { query }, model: JEV_MODEL, questions };
   const response = await askJev(request, apiKey);
   const relatedness = Object.fromEntries(
     names.map((name, i) => {
-      const p = response?.answers?.[`m${i}`]?.noul;
+      const p = response?.answers?.[relatednessKey(i)]?.noul;
       if (typeof p !== 'number') throw new Error(`Jev's response has no relatedness for "${name}"`);
       return [name, p];
     }),
@@ -54,9 +44,6 @@ export async function askRelatedness(query, names, apiKey) {
   return { relatedness, raw: { request, response } };
 }
 
-// One POST to Jev with `request` as the body; returns the parsed response.
-// A 2xx body that is not JSON comes back as its raw text (null when empty): the caller then throws on the missing answer.
-// Throws an Error the page can show on no key, network error, timeout or a non-2xx status.
 async function askJev(request, apiKey) {
   const key = apiKey?.trim();
   if (!key) throw new Error('The Jev parser needs an API key: set TYPESAFE_API_KEY in intent-search/.env');
@@ -87,13 +74,10 @@ async function askJev(request, apiKey) {
   return response;
 }
 
-// One answer in the shape both parsers return (see search.js): the chosen option(s) and P for every key of `options`, in order.
 export function makeAnswer(options, probabilityOf, chosen) {
   return { chosen, probabilities: Object.fromEntries(Object.keys(options).map((k) => [k, probabilityOf(k)])) };
 }
 
-// One question's answer from its nouls, keyed <prefix>_<food type key>. `noFoodTypeKey` (ไม่ระบุ or ไม่มี) is not asked
-// of Jev: it is chosen, at P = 1, when no food type is. A part that was not sent (null) names no food: every P is 0.
 function noulAnswer(part, prefix, options, noFoodTypeKey) {
   const probabilityByType = Object.fromEntries(
     Object.keys(FOOD_TYPES).map((t) => {

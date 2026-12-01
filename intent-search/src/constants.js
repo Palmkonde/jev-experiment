@@ -1,9 +1,5 @@
-// Shared by server code and the browser, so no Node imports here.
-// Keys are English; values are the Thai labels the page shows.
-
 export const USER_LOCATION = { label: 'BTS อารีย์ (จำลอง)', lat: 13.7797, lng: 100.5447 };
 
-// The parsers: the key the search API takes (?parser=) and the label the page's toggle shows.
 export const PARSERS = { regex: 'Regex', jev: 'Jev' };
 
 export const FOOD_TYPES = {
@@ -35,13 +31,10 @@ export const CATEGORIES = {
   shabu_mookata: 'ชาบู/หมูกระทะ',
 };
 
-// Answer options for the two questions.
 export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
 export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
-// Each question's answer options, in question order.
 export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS };
 
-// A1: Regex parser keywords per food type. Every food type whose keyword is in the query counts.
 export const FOOD_TYPE_KEYWORDS = {
   fried_chicken: ['ไก่ทอด', 'ไก่ป๊อป'],
   chicken_rice: ['ข้าวมันไก่'],
@@ -57,50 +50,34 @@ export const FOOD_TYPE_KEYWORDS = {
   burger_pizza: ['เบอร์เกอร์', 'พิซซ่า'],
   tom_yum: ['ต้มยำ', 'ต้มแซ่บ'],
   dessert: ['ของหวาน', 'ขนม', 'บิงซู', 'ไอศกรีม', 'บัวลอย'],
-  // No bare 'ชา': it is inside 'ชาบู'.
   drink: ['เครื่องดื่ม', 'กาแฟ', 'ชานม', 'ชาเย็น', 'ชาไทย', 'น้ำปั่น'],
 };
 
-// A14: a negation word starts a negation scope.
 export const NEGATION_WORDS = ['ไม่เอา', 'ไม่ใช่', 'ไม่อยากกิน', 'ไม่กิน', 'ยกเว้น'];
 
-// A15: a scope-ending word ends a negation scope. Matched as a whole word only: ของ starts with ขอ.
 export const SCOPE_ENDING_WORDS = ['เอา', 'อยาก', 'ขอ', 'แต่'];
 
-// The tokenizer server: its default port (TOKENIZER_PORT overrides it) and its address on this machine.
 export const TOKENIZER_PORT = 8765;
 export const tokenizerAddress = (port) => `http://127.0.0.1:${port}`;
 
-// A5: delivery time = prep minutes + this many minutes per km of straight-line distance to the user location.
 export const MINUTES_PER_KM = 3;
 
-// A6: lowest match confidence that is shown.
 export const MIN_MATCH_CONFIDENCE = 0.5;
 
-// A7: most recommended restaurants shown.
 export const MAX_RECOMMENDED_RESTAURANTS = 5;
 
-// A8: Jev model version, pinned so results don't change when TypeSafe releases a new model.
 export const JEV_MODEL = 'jev-1.13.0';
 
-// A11: the gate. After the Jev parser, the lowest match confidence a menu item needs before the relatedness question
-// is asked about it; below it the menu item is hidden.
 export const RELATEDNESS_GATE = 0.8;
 
-// A12: the relatedness question about state = { query }, one per unique menu item name. The name only: no food types,
-// restaurant, price or delivery time. The wording measured during design.
 export const relatednessQuestion = (name) => ({
   type: 'noul',
   instructions: `เมนู "${name}" กับคำค้นหาเกี่ยวข้องกันไหม`,
   criteria: { true: 'เกี่ยวข้องกันมากที่สุด', false: 'ไม่เกี่ยวข้องกันเลย' },
 });
 
-// A13: the Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this.
 export const MIN_NOUL_PROBABILITY = 0.5;
 
-// A2: the one question per food type, named by its Thai label (question keys are not sent to the model). Both parser
-// requests share the wording: the part of the query it is asked about makes the food wanted or unwanted, so it says
-// nothing about negation.
 const foodNoul = (label) => ({
   type: 'noul',
   instructions: `ข้อความค้นหาบอกชื่ออาหารที่จัดอยู่ในประเภท "${label}" ใช่ไหม? จะเอ่ยชื่อประเภทเอง หรือชื่ออาหารอย่างใดอย่างหนึ่งในประเภทนี้ก็นับ ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
@@ -110,7 +87,5 @@ const foodNoul = (label) => ({
   },
 });
 
-// The Jev parser's questions for each answer, one noul per food type: type_<food type key> is asked about the text
-// outside negation, unwanted_<food type key> about the text inside.
 const nouls = (prefix) => Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, foodNoul(label)]));
 export const JEV_QUESTIONS = { type: nouls('type'), unwanted: nouls('unwanted') };

@@ -5,15 +5,11 @@ import { CATEGORIES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constant
 const pct = (x) => `${Math.round(x * 100)}%`;
 const km = (x) => `${x.toFixed(1)} กม.`;
 const minutes = (x) => `${Math.round(x)} นาที`;
-// The two question cards, in card order; the match confidence line reuses their labels for its factors.
-// Each question is one noul per food type, so there are no single instructions to show as its text.
 const QUESTIONS = {
   type: { label: 'ประเภท', text: 'ผู้ค้นหาอยากกินอาหารประเภทใด?' },
   unwanted: { label: 'ไม่เอา', text: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' },
 };
-// After the Jev parser, menu item and recommended restaurant cards show relatedness as its own line.
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
-// The fixed filter choices the page offers; null is no filter. Picked so each splits the seed's 95 menu items usefully.
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
 
@@ -21,17 +17,15 @@ function App() {
   const [parser, setParser] = useState('regex');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ maxPrice: null, maxMinutes: null });
-  const [state, setState] = useState(null); // { loading } | { error } | { parser, result }
-  const latest = useRef(0);
-  // The last search submitted: query and filters. A parser switch or a filter click re-runs only this,
-  // never unsubmitted text (a Jev call costs).
-  const submitted = useRef(null);
+  const [status, setStatus] = useState(null);
+  const latestRun = useRef(0);
+  const lastSubmitted = useRef(null);
 
   async function run(s, p) {
     if (!s?.q.trim()) return;
-    submitted.current = s;
-    const n = ++latest.current;
-    setState({ loading: true });
+    lastSubmitted.current = s;
+    const n = ++latestRun.current;
+    setStatus({ loading: true });
     let next;
     try {
       const params = { q: s.q, parser: p, ...(s.maxPrice != null && { maxPrice: s.maxPrice }), ...(s.maxMinutes != null && { maxMinutes: s.maxMinutes }) };
@@ -41,19 +35,18 @@ function App() {
     } catch (err) {
       next = { error: err.message };
     }
-    // A slow Jev answer must not overwrite a newer search.
-    if (n === latest.current) setState(next);
+    if (n === latestRun.current) setStatus(next);
   }
 
   function switchParser(p) {
     setParser(p);
-    run(submitted.current, p);
+    run(lastSubmitted.current, p);
   }
 
   function setFilter(name, value) {
     const next = { ...filters, [name]: value };
     setFilters(next);
-    if (submitted.current) run({ ...submitted.current, ...next }, parser);
+    if (lastSubmitted.current) run({ ...lastSubmitted.current, ...next }, parser);
   }
 
   return (
@@ -84,28 +77,27 @@ function App() {
       <FilterChoices legend="ส่งภายใน" unit="นาที" choices={MINUTE_CHOICES} value={filters.maxMinutes} onChange={(v) => setFilter('maxMinutes', v)} />
       <div className="layout">
         <aside aria-label="คำถาม">
-          {state?.result && <Split split={state.result.split} />}
+          {status?.result && <Split split={status.result.split} />}
           <h2>คำถาม</h2>
-          {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={state?.result} />)}
+          {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={status?.result} />)}
         </aside>
         <section aria-label="ผลการค้นหา">
-          {!state && <p>ยังไม่ได้ค้นหา</p>}
-          {state?.loading && <p>กำลังค้นหา…</p>}
-          {state?.error && <p className="error" role="alert">{state.error}</p>}
-          {state?.result && <Results result={state.result} />}
+          {!status && <p>ยังไม่ได้ค้นหา</p>}
+          {status?.loading && <p>กำลังค้นหา…</p>}
+          {status?.error && <p className="error" role="alert">{status.error}</p>}
+          {status?.result && <Results result={status.result} />}
         </section>
       </div>
-      {state?.result && (
+      {status?.result && (
         <details className="raw">
           <summary>Raw request / response</summary>
-          <RawPairs parser={state.parser} result={state.result} />
+          <RawPairs parser={status.parser} result={status.result} />
         </details>
       )}
     </main>
   );
 }
 
-// Every call of a search as sent and received; a call that was not made is left out.
 function RawPairs({ parser, result: { raw, relatednessRaw } }) {
   const parserPairs = parser === 'jev' ? [['Wanted', raw.wanted], ['Unwanted', raw.unwanted]] : [['Parser', raw]];
   return [...parserPairs, ['Relatedness', relatednessRaw]].map(
@@ -121,7 +113,6 @@ function RawPairs({ parser, result: { raw, relatednessRaw } }) {
   );
 }
 
-// One filter as a row of buttons, one pick at a time; radios underneath, like the parser toggle.
 function FilterChoices({ legend, unit, choices, value, onChange }) {
   return (
     <fieldset className="toggle chips">
@@ -136,7 +127,6 @@ function FilterChoices({ legend, unit, choices, value, onChange }) {
   );
 }
 
-// Where the search thinks the negation scopes start and end.
 function Split({ split: { outside, inside } }) {
   return (
     <dl className="card split">
@@ -148,7 +138,6 @@ function Split({ split: { outside, inside } }) {
   );
 }
 
-// One question: collapsed it shows the chosen option(s); expanded, P for every option.
 function QuestionCard({ q, result }) {
   const options = QUESTION_OPTIONS[q];
   const answer = result?.answers[q];

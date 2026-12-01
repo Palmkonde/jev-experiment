@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadDb } from './db.js';
+import { rebuildDb } from './db.js';
 import { CATEGORIES, FOOD_TYPES } from './constants.js';
 
-const db = loadDb(':memory:');
+const db = rebuildDb(':memory:');
 const all = (sql) => db.prepare(sql).all();
 
 describe('seed data loaded from restaurants.jsonl', () => {
@@ -50,7 +50,6 @@ describe('seed data loaded from restaurants.jsonl', () => {
 
   it('contains the planted menu items from the spec', () => {
     const planted = {
-      // "ข้าวไก่ทอด" with the filters
       'fried-chicken-65': ['near-fried-chicken', 65, ['fried_chicken']],
       'fried-chicken-95': ['near-fried-chicken', 95, ['fried_chicken']],
       'fried-chicken-139': ['near-fried-chicken', 139, ['fried_chicken']],
@@ -58,10 +57,8 @@ describe('seed data loaded from restaurants.jsonl', () => {
       'fried-chicken-with-rice-60': ['near-fried-chicken', 60, ['fried_chicken']],
       'khao-man-kai-tod-55': ['near-chicken-rice', 55, ['chicken_rice', 'fried_chicken']],
       'fried-chicken-far-85': ['far-fried-chicken', 85, ['fried_chicken']],
-      // the price filter
       'shabu-199': ['shabu-ari', 199, ['suki_shabu']],
       'shabu-599': ['shabu-ari', 599, ['suki_shabu']],
-      // recommended restaurant tie
       'kha-moo-fast-60': ['kha-moo-fast', 60, ['pork_leg_rice']],
       'kha-moo-slow-60': ['kha-moo-slow', 60, ['pork_leg_rice']],
     };

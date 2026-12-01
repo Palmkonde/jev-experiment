@@ -12,5 +12,4 @@ dependencies = [
 ]
 
 [tool.uv]
-# Never build numpy from source.
 no-build-package = ["numpy"]

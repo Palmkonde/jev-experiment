@@ -3,7 +3,7 @@
 GET /health   -> 200 {"tokenizer": "attacut"}, once the model has loaded.
 POST /tokenize {"text": str} -> 200 {"words": [str]}
 
-The port is TOKENIZER_PORT, default 8765. src/tokenizerServer.js starts it.
+The port is TOKENIZER_PORT, default 8765.
 """
 import json
 import os
@@ -11,8 +11,7 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# Largest request body read, in bytes: a query is one line of text.
-MAX_BODY = 100_000
+MAX_BODY_BYTES = 100_000
 
 
 def exit_when_stdin_closes():
@@ -21,8 +20,6 @@ def exit_when_stdin_closes():
     os._exit(0)
 
 
-# The starter holds the other end of stdin, so this server goes when the starter does, however it ends.
-# Started before the model loads, so a stop during the load works too.
 if "--exit-on-stdin-close" in sys.argv:
     threading.Thread(target=exit_when_stdin_closes, daemon=True).start()
 
@@ -52,7 +49,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         try:
             length = int(self.headers["Content-Length"])
-            if not 0 <= length <= MAX_BODY:
+            if not 0 <= length <= MAX_BODY_BYTES:
                 raise ValueError
             text = json.loads(self.rfile.read(length))["text"]
             if not isinstance(text, str):

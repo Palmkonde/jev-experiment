@@ -1,14 +1,8 @@
-// Writes seed/restaurants.jsonl. Run by hand (`bun run generate`), then commit the JSONL.
-// Planted restaurants have hand-set km, bearing and prep minutes so the spec's planted
-// outcomes hold (delivery time = prep + 3 min per km). The rest get random positions within
-// 10 km and random prep minutes from a fixed seed, so a rerun gives the same file.
 import { writeFileSync } from 'node:fs';
 import { USER_LOCATION } from '../src/constants.js';
 
 const FRIED_CHICKEN = ['fried_chicken'];
-// Menu items are [name, price, food types, id?]. Without an id, the id is `<restaurant id>-<n>`.
 const RESTAURANTS = [
-  // Planted: "ข้าวไก่ทอด" with the filters ราคาไม่เกิน 90 บาท and ส่งภายใน 30 นาที. 2 km + 8 prep = 14 min.
   { id: 'near-fried-chicken', name: 'ไก่ทอดหาดใหญ่ป้าแดง', categories: ['chicken_rice_fried_chicken'], km: 2, bearing: 30, prep: 8, menu: [
     ['ไก่ทอดหาดใหญ่ (เล็ก)', 65, FRIED_CHICKEN, 'fried-chicken-65'],
     ['ไก่ทอดหาดใหญ่ (ใหญ่)', 95, FRIED_CHICKEN, 'fried-chicken-95'],
@@ -17,22 +11,18 @@ const RESTAURANTS = [
     ['ไก่ทอดกับข้าวสวย', 60, FRIED_CHICKEN, 'fried-chicken-with-rice-60'],
     ['ส้มตำไทย', 45, ['som_tam']],
   ] },
-  // Planted: a menu item with two food types. 3 km + 7 prep = 16 min.
   { id: 'near-chicken-rice', name: 'ข้าวมันไก่เฮียตี๋', categories: ['chicken_rice_fried_chicken'], km: 3, bearing: 120, prep: 7, menu: [
     ['ข้าวมันไก่ทอด', 55, ['chicken_rice', 'fried_chicken'], 'khao-man-kai-tod-55'],
     ['ข้าวมันไก่ต้ม', 50, ['chicken_rice']],
     ['ข้าวมันไก่ (พิเศษ)', 70, ['chicken_rice']],
     ['น้ำกระเจี๊ยบ', 20, ['drink']],
   ] },
-  // Planted: hidden by a ส่งภายใน 30 นาที filter, shown for "ไก่ทอดไม่รีบ". 9 km + 13 prep = 40 min.
   { id: 'far-fried-chicken', name: 'ไก่ทอดเจ๊หมวย', categories: ['chicken_rice_fried_chicken'], km: 9, bearing: 250, prep: 13, menu: [
     ['ไก่ทอดน้ำปลา', 85, FRIED_CHICKEN, 'fried-chicken-far-85'],
     ['ข้าวมันไก่ต้ม', 45, ['chicken_rice']],
     ['ข้าวมันไก่ (พิเศษ)', 60, ['chicken_rice']],
     ['น้ำเก๊กฮวย', 20, ['drink']],
   ] },
-  // Planted recommended restaurant tie: the only ข้าวขาหมู sellers, same menu and prices,
-  // 13 vs 18 min (both ≤ 20, so a ส่งภายใน filter of 20 min or more keeps both). The faster ranks first.
   { id: 'kha-moo-fast', name: 'ข้าวขาหมูเจ้าเก่าอารีย์', categories: ['made_to_order'], km: 1, bearing: 300, prep: 10, menu: [
     ['ข้าวขาหมู', 60, ['pork_leg_rice'], 'kha-moo-fast-60'],
     ['ข้าวขาหมู (พิเศษ)', 80, ['pork_leg_rice'], 'kha-moo-fast-80'],
@@ -45,7 +35,6 @@ const RESTAURANTS = [
     ['น้ำเก๊กฮวย', 20, ['drink']],
     ['ชาเย็น', 30, ['drink']],
   ] },
-  // Planted: two สุกี้/ชาบู prices far apart, for the price filter. 1.5 km + 10 prep = 14.5 min.
   { id: 'shabu-ari', name: 'ชาบูซอยอารีย์', categories: ['shabu_mookata', 'japanese'], km: 1.5, bearing: 80, prep: 10, menu: [
     ['สุกี้ชุดเล็ก', 159, ['suki_shabu']],
     ['ชาบูชุดหมู', 199, ['suki_shabu'], 'shabu-199'],
@@ -54,7 +43,6 @@ const RESTAURANTS = [
     ['ไอศกรีมกะทิ', 39, ['dessert']],
     ['ชาเขียวเย็น', 45, ['drink']],
   ] },
-  // Random positions and prep minutes from here on.
   { id: 'isan-nua', name: 'ส้มตำนัวอารีย์', categories: ['isan'], menu: [
     ['ส้มตำไทย', 50, ['som_tam']],
     ['ส้มตำปูปลาร้า', 55, ['som_tam']],
@@ -152,18 +140,16 @@ const RESTAURANTS = [
   ] },
 ];
 
-// mulberry32: a tiny seeded PRNG, so the random part is the same on every run.
 let s = 20261126;
-const rand = () => {
+const mulberry32 = () => {
   s = (s + 0x6d2b79f5) | 0;
   let t = Math.imul(s ^ (s >>> 15), 1 | s);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// Equirectangular offset; within 0.01 km of the haversine distance at this range.
 const KM_PER_DEGREE = 111.195;
-const place = (km, bearing) => {
+const equirectangularOffset = (km, bearing) => {
   const b = (bearing * Math.PI) / 180;
   const cosLat = Math.cos((USER_LOCATION.lat * Math.PI) / 180);
   return {
@@ -174,13 +160,13 @@ const place = (km, bearing) => {
 
 const lines = RESTAURANTS.map(({ id, name, categories, km, bearing, prep, menu }) => {
   const random = km === undefined;
-  const { lat, lng } = random ? place(0.5 + rand() * 9.5, rand() * 360) : place(km, bearing);
+  const { lat, lng } = random ? equirectangularOffset(0.5 + mulberry32() * 9.5, mulberry32() * 360) : equirectangularOffset(km, bearing);
   return JSON.stringify({
     id,
     name,
     lat,
     lng,
-    prep_minutes: random ? 5 + Math.floor(rand() * 11) : prep,
+    prep_minutes: random ? 5 + Math.floor(mulberry32() * 11) : prep,
     categories,
     menu_items: menu.map(([itemName, price, foodTypes, itemId], i) => ({
       id: itemId ?? `${id}-${i + 1}`,

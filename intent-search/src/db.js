@@ -32,11 +32,8 @@ CREATE TABLE menu_item_food_type (
   PRIMARY KEY (menu_item_id, food_type_id)
 );`;
 
-// Rebuilds the schema at `path` (a file or ':memory:') from the seed file and returns the open handle.
-// Foreign keys are on, so an unknown category or food type key in the seed fails the load.
-// One transaction, so a failed load leaves an existing file as it was.
-export function loadDb(path) {
-  const db = new DatabaseSync(path);
+export function rebuildDb(path) {
+  const db = new DatabaseSync(path, { enableForeignKeyConstraints: true });
   db.exec('BEGIN');
   try {
     db.exec(SCHEMA);
