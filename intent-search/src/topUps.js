@@ -41,8 +41,12 @@ export function pickTopUps({ menuItems, basket, unwanted, probabilities }) {
   };
   const basketTotal = menuItems.reduce((sum, m) => (basket.includes(m.id) ? sum + m.price : sum), 0);
   if (basket.length && basketTotal < MIN_SPEND) extend([], basketTotal, 0);
-  const score = ({ menuItemIds, total }) =>
-    probabilities ? ((menuItemIds.reduce((sum, id) => sum + probabilities[id], 0) / menuItemIds.length) * MIN_SPEND) / total : 0;
+  // Rounded, so that floating point noise does not break a tie.
+  const score = ({ menuItemIds, total }) => {
+    if (!probabilities) return 0;
+    const mean = menuItemIds.reduce((sum, id) => sum + probabilities[id], 0) / menuItemIds.length;
+    return Number(((mean * MIN_SPEND) / total).toFixed(12));
+  };
   // Sets are found in menu order and the sort is stable, so menu order breaks the last tie.
   return found
     .sort((a, b) => score(b) - score(a) || a.total - b.total || a.menuItemIds.length - b.menuItemIds.length)

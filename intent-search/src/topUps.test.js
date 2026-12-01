@@ -70,6 +70,13 @@ describe('top-up picker', () => {
     ]);
   });
 
+  it('treats scores that differ only by rounding as a tie', () => {
+    // The mean of .1 and .2 is 0.15000000000000002 in floating point.
+    const menuItems = [item('in', 40), item('b', 20), item('c', 20), item('y', 40)];
+    const probabilities = { b: 0.1, c: 0.2, y: 0.15 };
+    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities }).map((t) => t.menuItemIds)).toEqual([['y'], ['b', 'c']]);
+  });
+
   it('applies no probability cut: a top-up at probability 0 is still given', () => {
     const menuItems = [item('in', 40), item('a', 40)];
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities: { a: 0 } })).toEqual([{ menuItemIds: ['a'], total: 80 }]);
