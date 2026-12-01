@@ -42,7 +42,7 @@ import { askRelatedness, makeAnswer, parseJev } from './jev.js';
 import { splitQuery } from './split.js';
 
 export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, tokenizerUrl = tokenizerAddress(TOKENIZER_PORT) } = {}) {
-  if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
+  checkParser(parser);
   checkFilter('maxPrice', maxPrice);
   checkFilter('maxMinutes', maxMinutes);
   const split = await splitQuery(query, tokenizerUrl);
@@ -71,6 +71,10 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
 }
 
 const rank = (x) => x.relatedness ?? x.confidence;
+
+export function checkParser(parser) {
+  if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
+}
 
 function checkFilter(name, value) {
   if (value != null && !(Number.isFinite(value) && value >= 0)) throw new Error(`${name} must be a number ≥ 0, got ${value}`);
@@ -111,7 +115,8 @@ function distanceKm(lat, lng) {
   return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
-function readMenuItems(db) {
+// Every restaurant's menu items with their food types, ordered by id, which is not seed order.
+export function readMenuItems(db) {
   return db
     .prepare(
       `SELECT m.id, m.name, m.price, r.id AS restaurant_id, r.name AS restaurant_name, r.lat, r.lng, r.prep_minutes,

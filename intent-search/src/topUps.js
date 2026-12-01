@@ -1,16 +1,17 @@
-import { FOOD_TYPES, MAX_TOP_UPS, MIN_SPEND, PARSERS } from './constants.js';
+import { FOOD_TYPES, MAX_TOP_UPS, MIN_SPEND } from './constants.js';
 import { askGoesWith } from './jev.js';
 import { menu } from './menu.js';
+import { checkParser, readMenuItems } from './search.js';
 
 // topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], apiKey }) -> Promise<{ probabilities, topUps, raw }>.
 // probabilities ({ menu item id: goes-with probability } of every menu item not in the basket) and raw ({ request, response }
 // of the goes-with call) are null when Jev is not called. Rejects on a bad argument or a failed Jev call.
 export async function topUps(db, { restaurantId, parser, basket, unwanted, apiKey }) {
-  if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
+  checkParser(parser);
   const badType = unwanted.find((t) => !Object.hasOwn(FOOD_TYPES, t));
   if (badType !== undefined) throw new Error(`Unknown food type "${badType}"`);
-  const foodTypes = db.prepare('SELECT food_type_id AS id FROM menu_item_food_type WHERE menu_item_id = ?');
-  const menuItems = menu(db, restaurantId).menuItems.map((m) => ({ ...m, foodTypes: foodTypes.all(m.id).map((t) => t.id) }));
+  const foodTypes = new Map(readMenuItems(db).map((m) => [m.id, m.foodTypes]));
+  const menuItems = menu(db, restaurantId).menuItems.map((m) => ({ ...m, foodTypes: foodTypes.get(m.id) }));
   basket.forEach((id, i) => {
     if (basket.indexOf(id) !== i) throw new Error(`Repeated basket id "${id}"`);
     if (!menuItems.some((m) => m.id === id)) throw new Error(`Basket id "${id}" is not on this restaurant's menu`);

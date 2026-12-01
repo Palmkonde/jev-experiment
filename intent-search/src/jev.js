@@ -32,31 +32,28 @@ async function askPart(text, questions, apiKey) {
 }
 
 export async function askRelatedness(query, names, apiKey) {
-  const questions = Object.fromEntries(names.map((name, i) => [relatednessKey(i), relatednessQuestion(name)]));
-  const request = { state: { query }, model: JEV_MODEL, questions };
-  const response = await askJev(request, apiKey);
-  const relatedness = Object.fromEntries(
-    names.map((name, i) => {
-      const p = response?.answers?.[relatednessKey(i)]?.noul;
-      if (typeof p !== 'number') throw new Error(`Jev's response has no relatedness for "${name}"`);
-      return [name, p];
-    }),
-  );
-  return { relatedness, raw: { request, response } };
+  const asked = names.map((name, i) => [relatednessKey(i), name]);
+  const { nouls, raw } = await askNouls({ state: { query }, model: JEV_MODEL }, asked, relatednessQuestion, 'relatedness', apiKey);
+  return { relatedness: Object.fromEntries(names.map((name, i) => [name, nouls[i]])), raw };
 }
 
 export async function askGoesWith(basketNames, candidates, apiKey) {
-  const questions = Object.fromEntries(candidates.map((m) => [m.id, goesWithQuestion(m.name)]));
-  const request = { model: JEV_MODEL, state: { basket: basketNames }, questions };
+  const request = { model: JEV_MODEL, state: { basket: basketNames } };
+  const asked = candidates.map((m) => [m.id, m.name]);
+  const { nouls, raw } = await askNouls(request, asked, goesWithQuestion, 'goes-with probability', apiKey);
+  return { probabilities: Object.fromEntries(candidates.map((m, i) => [m.id, nouls[i]])), raw };
+}
+
+async function askNouls(requestWithoutQuestions, asked, question, what, apiKey) {
+  const questions = Object.fromEntries(asked.map(([key, name]) => [key, question(name)]));
+  const request = { ...requestWithoutQuestions, questions };
   const response = await askJev(request, apiKey);
-  const probabilities = Object.fromEntries(
-    candidates.map(({ id, name }) => {
-      const p = response?.answers?.[id]?.noul;
-      if (typeof p !== 'number') throw new Error(`Jev's response has no goes-with probability for "${name}"`);
-      return [id, p];
-    }),
-  );
-  return { probabilities, raw: { request, response } };
+  const nouls = asked.map(([key, name]) => {
+    const p = response?.answers?.[key]?.noul;
+    if (typeof p !== 'number') throw new Error(`Jev's response has no ${what} for "${name}"`);
+    return p;
+  });
+  return { nouls, raw: { request, response } };
 }
 
 async function askJev(request, apiKey) {
