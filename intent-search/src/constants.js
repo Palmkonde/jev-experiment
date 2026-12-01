@@ -80,6 +80,15 @@ export const relatednessQuestion = (name) => ({
   criteria: { true: 'เกี่ยวข้องกันมากที่สุด', false: 'ไม่เกี่ยวข้องกันเลย' },
 });
 
+export const goesWithQuestion = (name) => ({
+  type: 'noul',
+  instructions: { candidate: name, question: 'คนที่สั่งอาหารใน `basket` แล้ว น่าจะสั่ง `candidate` เพิ่มเพื่อกินด้วยกันไหม' },
+  criteria: {
+    true: 'น่าสั่งเพิ่ม เพราะเป็นของคนละอย่างที่ช่วยเสริมมื้อ เช่น กับข้าว ของกินเล่น เครื่องดื่ม หรือของหวาน',
+    false: 'ไม่น่าสั่งเพิ่ม เพราะเป็นอาหารอย่างเดียวกับที่มีใน `basket` แล้ว แม้ต่างขนาดหรือเสิร์ฟพร้อมข้าว หรือกินด้วยกันไม่เข้า',
+  },
+});
+
 export const MIN_NOUL_PROBABILITY = 0.5;
 
 const foodNoul = (label) => ({

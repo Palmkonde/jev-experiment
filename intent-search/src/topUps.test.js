@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rebuildDb } from './db.js';
+import { menu } from './menu.js';
 import { pickTopUps, topUps } from './topUps.js';
 
 const db = rebuildDb(':memory:');
@@ -38,6 +39,42 @@ describe('top-up picker', () => {
     ].slice(0, 3));
   });
 
+  it('with probabilities, orders by mean goes-with probability × 80 ÷ the basket total after the top-up', () => {
+    // 40 short. Scores: c .48, a .47, d+e .42 (mean of .8 and .1), b .35. By probability alone b would be first.
+    const menuItems = [item('in', 40), item('a', 45), item('b', 120), item('c', 60), item('d', 20), item('e', 25)];
+    const probabilities = { a: 0.5, b: 0.7, c: 0.6, d: 0.8, e: 0.1 };
+    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities })).toEqual([
+      { menuItemIds: ['c'], total: 100 },
+      { menuItemIds: ['a'], total: 85 },
+      { menuItemIds: ['d', 'e'], total: 85 },
+    ]);
+  });
+
+  it('breaks a score tie by lower total', () => {
+    // Both score .5: x is 1 × 80 ÷ 160, y is .5 × 80 ÷ 80. x comes first in menu order.
+    const menuItems = [item('in', 40), item('x', 120), item('y', 40)];
+    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities: { x: 1, y: 0.5 } }).map((t) => t.menuItemIds)).toEqual([
+      ['y'],
+      ['x'],
+    ]);
+  });
+
+  it('breaks a tie in score and total by fewer menu items, then menu order', () => {
+    // b+c comes before y and z in menu order, and all three reach 80 with a mean of .5.
+    const menuItems = [item('in', 40), item('b', 20), item('c', 20), item('y', 40), item('z', 40)];
+    const probabilities = { b: 0.5, c: 0.5, y: 0.5, z: 0.5 };
+    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities }).map((t) => t.menuItemIds)).toEqual([
+      ['y'],
+      ['z'],
+      ['b', 'c'],
+    ]);
+  });
+
+  it('applies no probability cut: a top-up at probability 0 is still given', () => {
+    const menuItems = [item('in', 40), item('a', 40)];
+    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities: { a: 0 } })).toEqual([{ menuItemIds: ['a'], total: 80 }]);
+  });
+
   it('gives at most 3', () => {
     const menuItems = [item('in', 40), item('a', 44), item('b', 43), item('c', 42), item('d', 41), item('e', 40)];
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] }).map((t) => t.total)).toEqual([80, 81, 82]);
@@ -63,8 +100,8 @@ describe('top-up request', () => {
   const ask = (params) =>
     topUps(db, { restaurantId: 'near-fried-chicken', parser: 'regex', basket: ['near-fried-chicken-6'], unwanted: [], ...params });
 
-  it('gives the Regex parser the cheapest top-ups, with no probabilities and no raw call', () => {
-    expect(ask()).toEqual({
+  it('gives the Regex parser the cheapest top-ups, with no probabilities and no raw call', async () => {
+    expect(await ask()).toEqual({
       probabilities: null,
       topUps: [
         { menuItemIds: ['fried-chicken-with-rice-60'], total: 105 },
@@ -75,15 +112,15 @@ describe('top-up request', () => {
     });
   });
 
-  it('planted case: ส้มตำไทย with ไก่ทอด unwanted gets no top-ups', () => {
-    expect(ask({ unwanted: ['fried_chicken'] }).topUps).toEqual([]);
+  it('planted case: ส้มตำไทย with ไก่ทอด unwanted gets no top-ups', async () => {
+    expect((await ask({ unwanted: ['fried_chicken'] })).topUps).toEqual([]);
   });
 
   it.each([
     ['an empty basket', []],
     ['a basket at or above the minimum spend', ['fried-chicken-95']],
-  ])('gives %s no top-ups', (_, basket) => {
-    expect(ask({ basket }).topUps).toEqual([]);
+  ])('gives %s no top-ups', async (_, basket) => {
+    expect((await ask({ basket })).topUps).toEqual([]);
   });
 
   it.each([
@@ -93,7 +130,128 @@ describe('top-up request', () => {
     [{ unwanted: ['none'] }, 'Unknown food type "none"'],
     [{ basket: ['near-fried-chicken-6', 'near-fried-chicken-6'] }, 'Repeated basket id "near-fried-chicken-6"'],
     [{ basket: ['shabu-ari-5'] }, 'Basket id "shabu-ari-5" is not on this restaurant\'s menu'],
-  ])('rejects %j', (params, message) => {
-    expect(() => ask(params)).toThrow(message);
+  ])('rejects %j', async (params, message) => {
+    await expect(ask(params)).rejects.toThrow(message);
+  });
+});
+
+describe('top-up request with the Jev parser (canned responses)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  let sent;
+  const ask = (params, { nouls = {}, status = 200, body } = {}) => {
+    sent = [];
+    vi.stubGlobal('fetch', async (url, init) => {
+      const request = JSON.parse(init.body);
+      sent.push({ url, request });
+      const answers = Object.fromEntries(Object.keys(request.questions).map((id) => [id, { noul: id in nouls ? nouls[id] : 0.1 }]));
+      return new Response(JSON.stringify(body ?? { answers }), { status });
+    });
+    return topUps(db, {
+      restaurantId: 'near-fried-chicken',
+      parser: 'jev',
+      basket: ['near-fried-chicken-6'],
+      unwanted: [],
+      apiKey: 'dummy',
+      ...params,
+    });
+  };
+
+  const goesWith = (candidate) => ({
+    type: 'noul',
+    instructions: { candidate, question: 'คนที่สั่งอาหารใน `basket` แล้ว น่าจะสั่ง `candidate` เพิ่มเพื่อกินด้วยกันไหม' },
+    criteria: {
+      true: 'น่าสั่งเพิ่ม เพราะเป็นของคนละอย่างที่ช่วยเสริมมื้อ เช่น กับข้าว ของกินเล่น เครื่องดื่ม หรือของหวาน',
+      false: 'ไม่น่าสั่งเพิ่ม เพราะเป็นอาหารอย่างเดียวกับที่มีใน `basket` แล้ว แม้ต่างขนาดหรือเสิร์ฟพร้อมข้าว หรือกินด้วยกันไม่เข้า',
+    },
+  });
+
+  it('sends one request with a noul per menu item not in the basket, unwanted ones too, and basket names only', async () => {
+    const { raw } = await ask({ unwanted: ['fried_chicken'] });
+    const request = {
+      model: 'jev-latest',
+      state: { basket: ['ส้มตำไทย'] },
+      questions: {
+        'fried-chicken-65': goesWith('ไก่ทอดหาดใหญ่ (เล็ก)'),
+        'fried-chicken-95': goesWith('ไก่ทอดหาดใหญ่ (ใหญ่)'),
+        'fried-chicken-139': goesWith('ไก่ทอดหาดใหญ่ (ครอบครัว)'),
+        'garlic-fried-chicken-rice-70': goesWith('ข้าวไก่ทอดกระเทียม'),
+        'fried-chicken-with-rice-60': goesWith('ไก่ทอดกับข้าวสวย'),
+      },
+    };
+    expect(sent).toEqual([{ url: 'https://api.typesafe.ai/v1/systemone', request }]);
+    expect(raw.request).toEqual(request);
+  });
+
+  const nouls = {
+    'fried-chicken-65': 0.2,
+    'fried-chicken-95': 0.8,
+    'fried-chicken-139': 0.9,
+    'garlic-fried-chicken-rice-70': 0.1,
+    'fried-chicken-with-rice-60': 0.1,
+  };
+
+  it('gives the probabilities by menu item id, the top-ups ranked from them, and the raw call', async () => {
+    const reply = await ask({}, { nouls });
+    expect(reply.probabilities).toEqual(nouls);
+    expect(reply.topUps).toEqual([
+      { menuItemIds: ['fried-chicken-95'], total: 140 },
+      { menuItemIds: ['fried-chicken-139'], total: 184 },
+      { menuItemIds: ['fried-chicken-65'], total: 110 },
+    ]);
+    expect(reply.raw.response.answers['fried-chicken-95']).toEqual({ noul: 0.8 });
+  });
+
+  it('still calls Jev for a basket at or above the minimum spend, with no top-ups', async () => {
+    const { probabilities, topUps: found } = await ask({ basket: ['fried-chicken-95'] });
+    expect(sent).toHaveLength(1);
+    expect(Object.keys(probabilities)).toHaveLength(5);
+    expect(found).toEqual([]);
+  });
+
+  it.each([
+    ['the Regex parser', { parser: 'regex' }],
+    ['an empty basket', { basket: [] }],
+    [
+      'a basket with every menu item',
+      {
+        basket: [
+          'fried-chicken-65',
+          'fried-chicken-95',
+          'fried-chicken-139',
+          'garlic-fried-chicken-rice-70',
+          'fried-chicken-with-rice-60',
+          'near-fried-chicken-6',
+        ],
+      },
+    ],
+  ])('does not call Jev with %s', async (_, params) => {
+    const reply = await ask(params);
+    expect(sent).toEqual([]);
+    expect(reply).toMatchObject({ probabilities: null, raw: null });
+  });
+
+  it.each([undefined, '0.9'])('throws an error naming the menu item when its noul is %s', async (bad) => {
+    await expect(ask({}, { nouls: { 'fried-chicken-139': bad } })).rejects.toThrow('"ไก่ทอดหาดใหญ่ (ครอบครัว)"');
+  });
+
+  it('throws Jev\'s error', async () => {
+    await expect(ask({}, { status: 529, body: { error: 'overloaded' } })).rejects.toThrow('Jev error 529: overloaded');
+  });
+});
+
+describe.skipIf(!process.env.TYPESAFE_API_KEY)('planted top-up cases (live API)', { timeout: 30_000 }, () => {
+  it.each([
+    ['ไก่ทอดหาดใหญ่ (เล็ก)', 'near-fried-chicken', 'fried-chicken-65', [['near-fried-chicken-6']]],
+    ['ไอศกรีมกะทิ', 'shabu-ari', 'shabu-ari-5', [['shabu-ari-6']]],
+    ['บัวลอยไข่หวาน', 'bua-loy', 'bua-loy-1', [['bua-loy-4'], ['bua-loy-2', 'bua-loy-3']]],
+  ])('%s at %s gets the planted top-ups first', async (name, restaurantId, id, first) => {
+    const apiKey = process.env.TYPESAFE_API_KEY;
+    const reply = await topUps(db, { restaurantId, parser: 'jev', basket: [id], unwanted: [], apiKey });
+    expect(reply.topUps.slice(0, first.length).map((t) => t.menuItemIds)).toEqual(first);
+    const { request } = reply.raw;
+    expect(request).toMatchObject({ model: 'jev-latest', state: { basket: [name] } });
+    expect(Object.keys(request.questions)).toEqual(menu(db, restaurantId).menuItems.map((m) => m.id).filter((m) => m !== id));
+    for (const q of Object.values(request.questions)) expect(q.type).toBe('noul');
   });
 });

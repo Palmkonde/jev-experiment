@@ -1,5 +1,6 @@
 import {
   FOOD_TYPES,
+  goesWithQuestion,
   JEV_MODEL,
   JEV_QUESTIONS,
   MIN_NOUL_PROBABILITY,
@@ -42,6 +43,20 @@ export async function askRelatedness(query, names, apiKey) {
     }),
   );
   return { relatedness, raw: { request, response } };
+}
+
+export async function askGoesWith(basketNames, candidates, apiKey) {
+  const questions = Object.fromEntries(candidates.map((m) => [m.id, goesWithQuestion(m.name)]));
+  const request = { model: JEV_MODEL, state: { basket: basketNames }, questions };
+  const response = await askJev(request, apiKey);
+  const probabilities = Object.fromEntries(
+    candidates.map(({ id, name }) => {
+      const p = response?.answers?.[id]?.noul;
+      if (typeof p !== 'number') throw new Error(`Jev's response has no goes-with probability for "${name}"`);
+      return [id, p];
+    }),
+  );
+  return { probabilities, raw: { request, response } };
 }
 
 async function askJev(request, apiKey) {

@@ -1,9 +1,11 @@
 import { FOOD_TYPES, MAX_TOP_UPS, MIN_SPEND, PARSERS } from './constants.js';
+import { askGoesWith } from './jev.js';
 import { menu } from './menu.js';
 
-// topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type] }) -> { probabilities, topUps, raw }.
-// probabilities and raw are null when Jev is not called. The Jev parser gets no top-ups yet. Throws on a bad argument.
-export function topUps(db, { restaurantId, parser, basket, unwanted }) {
+// topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], apiKey }) -> Promise<{ probabilities, topUps, raw }>.
+// probabilities ({ menu item id: goes-with probability } of every menu item not in the basket) and raw ({ request, response }
+// of the goes-with call) are null when Jev is not called. Rejects on a bad argument or a failed Jev call.
+export async function topUps(db, { restaurantId, parser, basket, unwanted, apiKey }) {
   if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
   const badType = unwanted.find((t) => !Object.hasOwn(FOOD_TYPES, t));
   if (badType !== undefined) throw new Error(`Unknown food type "${badType}"`);
@@ -13,12 +15,20 @@ export function topUps(db, { restaurantId, parser, basket, unwanted }) {
     if (basket.indexOf(id) !== i) throw new Error(`Repeated basket id "${id}"`);
     if (!menuItems.some((m) => m.id === id)) throw new Error(`Basket id "${id}" is not on this restaurant's menu`);
   });
-  return { probabilities: null, topUps: parser === 'regex' ? pickTopUps({ menuItems, basket, unwanted }) : [], raw: null };
+  let probabilities = null;
+  let raw = null;
+  const candidates = menuItems.filter((m) => !basket.includes(m.id));
+  if (parser === 'jev' && basket.length && candidates.length) {
+    const basketNames = basket.map((id) => menuItems.find((m) => m.id === id).name);
+    ({ probabilities, raw } = await askGoesWith(basketNames, candidates, apiKey));
+  }
+  return { probabilities, topUps: pickTopUps({ menuItems, basket, unwanted, probabilities }), raw };
 }
 
-// pickTopUps({ menuItems: [{ id, price, foodTypes }] in menu order, basket: [id], unwanted: [food type] })
-// -> the Regex parser's [{ menuItemIds, total }], total being the basket total after the top-up.
-export function pickTopUps({ menuItems, basket, unwanted }) {
+// pickTopUps({ menuItems: [{ id, price, foodTypes }] in menu order, basket: [id], unwanted: [food type],
+//   probabilities: { menu item id: goes-with probability } for the Jev order, null or absent for the Regex order })
+// -> [{ menuItemIds, total }] best first, total being the basket total after the top-up.
+export function pickTopUps({ menuItems, basket, unwanted, probabilities }) {
   const candidates = menuItems.filter((m) => !basket.includes(m.id) && !m.foodTypes.some((t) => unwanted.includes(t)));
   const found = [];
   // A set that already reaches the minimum spend is never extended; it is minimal when no one item can be dropped.
@@ -31,6 +41,10 @@ export function pickTopUps({ menuItems, basket, unwanted }) {
   };
   const basketTotal = menuItems.reduce((sum, m) => (basket.includes(m.id) ? sum + m.price : sum), 0);
   if (basket.length && basketTotal < MIN_SPEND) extend([], basketTotal, 0);
+  const score = ({ menuItemIds, total }) =>
+    probabilities ? ((menuItemIds.reduce((sum, id) => sum + probabilities[id], 0) / menuItemIds.length) * MIN_SPEND) / total : 0;
   // Sets are found in menu order and the sort is stable, so menu order breaks the last tie.
-  return found.sort((a, b) => a.total - b.total || a.menuItemIds.length - b.menuItemIds.length).slice(0, MAX_TOP_UPS);
+  return found
+    .sort((a, b) => score(b) - score(a) || a.total - b.total || a.menuItemIds.length - b.menuItemIds.length)
+    .slice(0, MAX_TOP_UPS);
 }

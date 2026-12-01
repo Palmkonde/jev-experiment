@@ -104,7 +104,7 @@ function App() {
           restaurant={restaurant}
           basket={basket.items}
           parser={parser}
-          unwanted={status?.result?.answers.unwanted.chosen.filter((k) => k !== 'none')}
+          search={status}
           onToggle={toggleItem}
           onAdd={addItems}
           onBack={() => setRestaurant(null)}
@@ -136,29 +136,34 @@ function App() {
             {status?.result && <Results result={status.result} onOpen={openRestaurant} />}
           </section>
         </div>
-        {status?.result && (
-          <details className="raw">
-            <summary>Raw request / response</summary>
-            <RawPairs parser={status.parser} result={status.result} />
-          </details>
-        )}
+        {status?.result && <RawPanel pairs={searchCalls(status.parser, status.result)} />}
       </div>
     </main>
   );
 }
 
-function RawPairs({ parser, result: { raw, relatednessRaw } }) {
-  const parserPairs = parser === 'jev' ? [['Wanted', raw.wanted], ['Unwanted', raw.unwanted]] : [['Parser', raw]];
-  return [...parserPairs, ['Relatedness', relatednessRaw]].map(
-    ([label, pair]) =>
-      pair && (
-        <Fragment key={label}>
-          <h4>{label} request</h4>
-          <pre>{JSON.stringify(pair.request, null, 2)}</pre>
-          <h4>{label} response</h4>
-          <pre>{JSON.stringify(pair.response, null, 2)}</pre>
-        </Fragment>
-      ),
+function searchCalls(parser, { raw, relatednessRaw }) {
+  const parserCalls = parser === 'jev' ? [['Wanted', raw.wanted], ['Unwanted', raw.unwanted]] : [['Parser', raw]];
+  return [...parserCalls, ['Relatedness', relatednessRaw]];
+}
+
+// `pairs` is [[label, { request, response } or null for a call that was not made]].
+function RawPanel({ pairs }) {
+  return (
+    <details className="raw">
+      <summary>Raw request / response</summary>
+      {pairs.map(
+        ([label, pair]) =>
+          pair && (
+            <Fragment key={label}>
+              <h4>{label} request</h4>
+              <pre>{JSON.stringify(pair.request, null, 2)}</pre>
+              <h4>{label} response</h4>
+              <pre>{JSON.stringify(pair.response, null, 2)}</pre>
+            </Fragment>
+          ),
+      )}
+    </details>
   );
 }
 
@@ -276,8 +281,8 @@ function useTopUps(query) {
   return reply?.query === query ? reply : null;
 }
 
-// `unwanted` is undefined while there is no search result.
-function RestaurantPage({ restaurant, basket, parser, unwanted, onToggle, onAdd, onBack }) {
+// `search` is the last search's status: loading, error or result.
+function RestaurantPage({ restaurant, basket, parser, search, onToggle, onAdd, onBack }) {
   const [menu, setMenu] = useState(null);
   useEffect(() => {
     let current = true;
@@ -292,11 +297,11 @@ function RestaurantPage({ restaurant, basket, parser, unwanted, onToggle, onAdd,
 
   const inBasket = new Set(basket.map((m) => m.id));
   const total = basket.reduce((sum, m) => sum + m.price, 0);
-  // Only the Regex parser has top-ups so far.
-  const topUpQuery =
-    parser === 'regex' && unwanted
-      ? String(new URLSearchParams({ restaurant: restaurant.id, parser, basket: [...inBasket].join(), unwanted: unwanted.join() }))
-      : null;
+  // Undefined while there is no search result, and then no top-up request is sent.
+  const unwanted = search.result?.answers.unwanted.chosen.filter((k) => k !== 'none');
+  const topUpQuery = unwanted
+    ? String(new URLSearchParams({ restaurant: restaurant.id, parser, basket: [...inBasket].join(), unwanted: unwanted.join() }))
+    : null;
   const reply = useTopUps(topUpQuery);
   const toggle = (item) => {
     const label = inBasket.has(item.id) ? 'เอาออก' : 'เพิ่ม';
@@ -319,12 +324,22 @@ function RestaurantPage({ restaurant, basket, parser, unwanted, onToggle, onAdd,
           <h2>เมนู</h2>
           {!menu && <p>กำลังโหลดเมนู…</p>}
           {menu?.error && <p className="error" role="alert">{menu.error}</p>}
-          {menu?.menuItems?.map((m) => (
-            <article key={m.id} className="card line">
-              <span>{m.name} · {m.price} บาท</span>
-              {toggle(m)}
-            </article>
-          ))}
+          {menu?.menuItems?.map((m) => {
+            const goesWith = reply?.probabilities?.[m.id];
+            return (
+              <article key={m.id} className="card line">
+                <div>
+                  <span>{m.name} · {m.price} บาท</span>
+                  {goesWith != null && (
+                    <p className="calc">
+                      <meter min="0" max="1" value={goesWith} aria-label={`เข้ากัน ${m.name}`} /> เข้ากัน {pct(goesWith)}
+                    </p>
+                  )}
+                </div>
+                {toggle(m)}
+              </article>
+            );
+          })}
         </section>
         <aside className="side">
           <section className="card" aria-label="ตะกร้า">
@@ -347,17 +362,22 @@ function RestaurantPage({ restaurant, basket, parser, unwanted, onToggle, onAdd,
             {basket.length === 0 ? (
               <p>เลือกเมนูใส่ตะกร้าก่อน</p>
             ) : (
-              topUpQuery && <TopUps reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
+              <TopUps search={search} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
             )}
             {unwanted?.length > 0 && <p>ไม่แนะนำ: {unwanted.map((t) => FOOD_TYPES[t]).join(', ')} (จากคำค้นหา)</p>}
           </section>
         </aside>
       </div>
+      {reply?.raw && <RawPanel pairs={[['Goes-with', reply.raw]]} />}
     </>
   );
 }
 
-function TopUps({ reply, total, menuItems, onAdd }) {
+// The first line that applies wins, so the order of these returns matters.
+function TopUps({ search, parser, reply, total, menuItems, onAdd }) {
+  if (search.loading) return <p>กำลังค้นหา…</p>;
+  if (search.error) return <p className="error" role="alert">{search.error}</p>;
+  if (parser === 'jev' && !reply) return <p>กำลังถาม Jev…</p>;
   if (reply?.error) return <p className="error" role="alert">{reply.error}</p>;
   if (total >= MIN_SPEND) return <p>ถึงยอดขั้นต่ำแล้ว</p>;
   // The cards take names and prices from the menu request, so they wait for it too.

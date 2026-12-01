@@ -48,6 +48,7 @@ function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
           parser: params.get('parser'),
           basket: list('basket'),
           unwanted: list('unwanted'),
+          apiKey,
         });
       });
     },
