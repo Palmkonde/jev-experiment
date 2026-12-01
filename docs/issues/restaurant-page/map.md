@@ -33,6 +33,7 @@ Label: wayfinder:map
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
 - [How do TypeSafe's docs and cookbooks ask Jev whether items go together?](issues/01-jev-goes-with-sources.md): no pairing pattern is documented; the closest shape is one `noul` per candidate in one request, basket in an object `state`, query left out (inference). Cost and limits are no constraint.
+- [What does Jev ask to judge whether a menu item goes with the basket?](issues/02-goes-with-question.md): one `noul` per menu item not in the basket, one request, `state` holds basket names only, keys are menu item ids. Every Jev call in the app moves to `jev-latest`. Probabilities rank; no 0.5 cut separates good from bad.
 
 ## Not yet specified
 
