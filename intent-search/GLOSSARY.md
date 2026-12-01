@@ -111,6 +111,24 @@ _Avoid_: P(match), similarity, relevance, score
 One of up to five restaurants with the highest match confidence for a query, shown beside the menu items. After the Jev parser, they follow the order of their best menu items instead, so they are ranked by relatedness first and the first one sells the first menu item.
 _Avoid_: top restaurant, suggested shop
 
+## Restaurant page
+
+**Restaurant page**:
+The view of one restaurant's menu items and the basket. It opens from a menu item card, or from a recommended restaurant card with that restaurant's best menu item.
+_Avoid_: shop page, store page, restaurant detail
+
+**Basket**:
+The menu items a person has picked from one restaurant, each at most once. It starts with the menu item that opened the restaurant page. Opening another restaurant drops it and starts a new one.
+_Avoid_: cart, order
+
+**Minimum spend**:
+The least basket total a restaurant accepts.
+_Avoid_: budget, minimum order, min order
+
+**Top-up**:
+A set of menu items, none already in the basket and none of an unwanted food type of the query, whose prices bring the basket total to at least the minimum spend. The page labels top-ups แนะนำ, but they are not recommended restaurants.
+_Avoid_: recommendation, recommended menu item, suggestion, add-on
+
 ## Tuning
 
 **Adjust point**:
