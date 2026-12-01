@@ -72,7 +72,7 @@ A limit the person picks from fixed buttons in the page, not in the query: a hig
 _Avoid_: budget, urgency, price cap
 
 **Parser**:
-The method that turns a query into an intent. There are two, and the person picks one in the page.
+The method that turns a query into an intent. There are two, and the person picks one in the page. On the restaurant page, the parser also decides how top-ups are ordered.
 _Avoid_: extractor, NLU
 
 **Regex parser**:
@@ -118,23 +118,31 @@ The view of one restaurant's menu items and the basket. It opens from a menu ite
 _Avoid_: shop page, store page, restaurant detail
 
 **Basket**:
-The menu items a person has picked from one restaurant, each at most once. It starts with the menu item that opened the restaurant page. Opening another restaurant drops it and starts a new one.
+The menu items a person has picked from one restaurant, each at most once. It starts with the menu item that opened the restaurant page. Opening another restaurant drops it and starts a new one. Opening the same restaurant again keeps it and adds the menu item that opened it, if it is not there.
 _Avoid_: cart, order
 
 **Minimum spend**:
 The least basket total a restaurant accepts.
 _Avoid_: budget, minimum order, min order
 
+**Goes-with question**:
+A Jev yes/no question asking whether a person who ordered the basket's menu items would likely add one more menu item to eat with them.
+_Avoid_: pairing question, relatedness question, similarity question
+
+**Goes-with probability**:
+Jev's probability, from 0 to 1, from the goes-with question, that a menu item goes with the basket.
+_Avoid_: relatedness, pairing score, score
+
 **Top-up**:
-A set of menu items, none already in the basket and none of an unwanted food type of the query, whose prices bring the basket total to at least the minimum spend. The page labels top-ups แนะนำ, but they are not recommended restaurants.
+A set of menu items, none already in the basket and none of an unwanted food type of the query, whose prices bring the basket total to at least the minimum spend. The set is minimal: removing any one of them leaves the total below it. The page labels top-ups แนะนำ, but they are not recommended restaurants.
 _Avoid_: recommendation, recommended menu item, suggestion, add-on
 
 ## Tuning
 
 **Adjust point**:
-A value that changes how the search behaves without changing its design, numbered from A1. A removed adjust point's number is not reused.
+A value that changes how the search or the restaurant page behaves without changing its design, numbered from A1. A removed adjust point's number is not reused.
 _Avoid_: knob, parameter, setting
 
 **Planted case**:
-A restaurant or menu item placed by hand in the seed data, with a known expected outcome for a given query.
+A restaurant or menu item placed by hand in the seed data, with a known expected outcome for a given query or basket.
 _Avoid_: fixture, test row
