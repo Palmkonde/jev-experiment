@@ -43,8 +43,8 @@ The first Jev calls of a search; chart 5 is the last one. Questions and criteria
 flowchart LR
     O["Text outside negation"] --> E1{"Empty?"}
     I["Text inside negation"] --> E4{"Empty?"}
-    E1 -->|no| REQ1["A8 Wanted request<br/>model jev-1.13.0<br/>state = { query: outside }"]
-    E4 -->|no| REQ4["A8 Unwanted request<br/>model jev-1.13.0<br/>state = { query: inside }"]
+    E1 -->|no| REQ1["A8 Wanted request<br/>model jev-latest<br/>state = { query: outside }"]
+    E4 -->|no| REQ4["A8 Unwanted request<br/>model jev-latest<br/>state = { query: inside }"]
     E1 -->|"yes: not sent"| O1
     E4 -->|"yes: not sent"| O4
     REQ1 --> T1["A1 A2 wanted · 15 nouls<br/>one per food type"]
@@ -60,7 +60,7 @@ flowchart LR
 
 A part that was not sent answers ไม่ระบุ or ไม่มี at P 1, with every food type at P 0.
 
-Cost, from the response's `usage` over the 5 live runs: one parser request of 15 nouls used 5,368 to 5,385 input tokens, so a search with one part (no negation word, or nothing but a negation scope) uses about 5.4k. A search with both parts used 10,740 to 10,763 input tokens over its two requests (30 searches of 5 queries in those runs). The relatedness call (chart 5) comes on top.
+Cost, from the response's `usage` over the 5 live runs on `jev-1.13.0`: one parser request of 15 nouls used 5,368 to 5,385 input tokens, so a search with one part (no negation word, or nothing but a negation scope) uses about 5.4k. A search with both parts used 10,740 to 10,763 input tokens over its two requests (30 searches of 5 queries in those runs). The relatedness call (chart 5) comes on top.
 
 ## 3. Regex parser
 
@@ -94,7 +94,7 @@ flowchart TD
     class D adjust
 ```
 
-Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า". The split gives "ข้าวอะไรก็ได้ที่" outside and "เครื่องดื่มไก่ทอดพิซซ่า" inside. The noul probabilities are ranges over 5 runs. Unwanted: ไก่ทอด .92 to .93, เบอร์เกอร์/พิซซ่า .87 to .89, เครื่องดื่ม .89 to .92, so all three are chosen; no other is over .04. No wanted noul is over .07, so ไม่ระบุ is chosen and every type factor is 1:
+Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า". The split gives "ข้าวอะไรก็ได้ที่" outside and "เครื่องดื่มไก่ทอดพิซซ่า" inside. The noul probabilities are ranges over 5 runs on `jev-1.13.0`. Unwanted: ไก่ทอด .92 to .93, เบอร์เกอร์/พิซซ่า .87 to .89, เครื่องดื่ม .89 to .92, so all three are chosen; no other is over .04. No wanted noul is over .07, so ไม่ระบุ is chosen and every type factor is 1:
 
 | Menu item | Unwanted noul of its food types | Type | Exclusion | Match confidence | Shown |
 |---|---|---|---|---|---|
@@ -110,7 +110,7 @@ The last Jev call. It asks only about the menu items that pass the filters and t
 ```mermaid
 flowchart TD
     K["Menu items that pass the filters and the A11 gate"] --> N["Unique names<br/>keys m0, m1, … mapped back to names"]
-    N --> REQ["A8 One Jev request<br/>model jev-1.13.0<br/>state = { query }"]
+    N --> REQ["A8 One Jev request<br/>model jev-latest<br/>state = { query }"]
     REQ --> QS["A12 One noul per name<br/>เมนู #quot;name#quot; กับคำค้นหาเกี่ยวข้องกันไหม<br/>yes = เกี่ยวข้องกันมากที่สุด · no = ไม่เกี่ยวข้องกันเลย"]
     QS --> R["Relatedness = P(yes) of its name<br/>a missing answer makes the search throw"]
     R --> SORT["Sort: relatedness highest first<br/>then match confidence highest first<br/>then cheapest, then fastest"]
@@ -119,7 +119,7 @@ flowchart TD
     class REQ,QS adjust
 ```
 
-For "เครื่องดื่มซ่าๆ" one call gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same match confidence.
+For "เครื่องดื่มซ่าๆ" one call on `jev-1.13.0` gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same match confidence.
 
 ## 6. Where each step runs
 
@@ -202,7 +202,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A5 | Delivery time formula | prep minutes + 3 min per km |
 | A6 | Lowest match confidence that is shown | 0.5 |
 | A7 | Recommended restaurants shown | 5 |
-| A8 | Jev model version, for every Jev call | `jev-1.13.0` |
+| A8 | Jev model, for every Jev call. `jev-latest` is an alias that moves on its own, so only the live tests catch a regression | `jev-latest`, `JEV_MODEL` in `src/constants.js` |
 | A11 | The gate: after the Jev parser, the lowest match confidence a menu item needs before its relatedness question is asked; below it the menu item is hidden. While match confidence is 0 or 1 it hides nothing beyond A6 | 0.8, `RELATEDNESS_GATE` in `src/constants.js` |
 | A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/constants.js` |
 | A13 | The Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
@@ -217,15 +217,26 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 ## Known issues
 
-- Known miss: in "ไม่เอาไก่ทอดข้าวผัดก็ได้" the split reads ข้าวผัด as inside the negation scope, since no scope-ending word comes before it, so both parsers reject ข้าวผัด too (Jev parser: unwanted ข้าวผัด .97 in one call). No test asserts it.
+- Known miss: in "ไม่เอาไก่ทอดข้าวผัดก็ได้" the split reads ข้าวผัด as inside the negation scope, since no scope-ending word comes before it, so both parsers reject ข้าวผัด too (Jev parser: unwanted ข้าวผัด .97 in one call on `jev-1.13.0`). On `jev-latest`, unwanted ข้าวมันไก่ for the same query ranged .35 to .52 over 30 runs and was over the A13 cut once. No test asserts either.
 - The tokenizer can join a scope-ending word to its neighbour, and then the negation scope never ends: the food asked for after it is rejected too. AttaCut cuts "ไม่เอาไก่ทอดขอพิซซ่า" into ไม่ · เอา · ไก่ · ทอดขอ · พิซซ่า, so ไก่ทอด and เบอร์เกอร์/พิซซ่า are both read as inside the negation scope, and "ไม่เอาบิงซูขอกาแฟ" into ไม่ · เอา · บิงซู · ขอกาแฟ, so ของหวาน and เครื่องดื่ม are. Checked against the tokenizer server; the Jev parser was not measured on these. With a space before ขอ, both split right. No test asserts it.
-- Food type is the finest thing the search filters on: "ขอของหวานแต่ไม่เอาบิงซู" wants ของหวาน and, since บิงซู is a ของหวาน, rejects it too, so every dessert is hidden and nothing is shown, with either parser (Jev parser, one call: wanted ของหวาน .92, unwanted ของหวาน .95).
+- Food type is the finest thing the search filters on: "ขอของหวานแต่ไม่เอาบิงซู" wants ของหวาน and, since บิงซู is a ของหวาน, rejects it too, so every dessert is hidden and nothing is shown, with either parser (Jev parser, one call on `jev-1.13.0`: wanted ของหวาน .92, unwanted ของหวาน .95).
 - With the Regex parser, food type is still the finest thing the search understands; after the Jev parser, relatedness breaks the tie (chart 5). In "เครื่องดื่มซ่าๆ" the Regex parser's type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
-- One relatedness question used about 130 input tokens (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.
+- One relatedness question used about 130 input tokens on `jev-1.13.0` (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.
 - The nouls (A2) put a little probability on food types the text does not name. Only a noul over the A13 cut (0.5) chooses a food type. The ranges below are over 5 runs of the live suite on `jev-1.13.0`, each noul asked about its own part of the split (the quoted text), 15 nouls per request.
-- Wanted nouls, chosen: ไก่ทอด .98 to .99 for "ไก่ทอด", .97 to .98 for "ไก่ทอดไม่รีบ" and .98 to .99 for "ไก่ทอดราคาไม่แพง"; ไก่ทอด .97 to .98 and ข้าวมันไก่ .55 to .59 for "ข้าวไก่ทอด"; เครื่องดื่ม .96 to .97 for "เครื่องดื่มซ่าๆ" and .95 to .96 for "เครื่องดื่มที่ไม่ซ่า"; ข้าวผัด .98 for "เอาข้าวผัด"; ของหวาน .97 for "ของหวาน".
-- Wanted nouls, highest not chosen: ข้าวมันไก่ .18 to .21 for "ไก่ทอด", .16 to .22 for "ไก่ทอดไม่รีบ" and .08 to .13 for "ไก่ทอดราคาไม่แพง"; ข้าวขาหมู .10 to .15 for "ข้าวไก่ทอด"; every food type .07 or less for "อะไรก็ได้ที่" and "ข้าวอะไรก็ได้ที่"; .05 or less for the other wanted parts.
-- Unwanted nouls, chosen: ไก่ทอด .98 to .99 for "ไก่ทอด"; ข้าวมันไก่ .97 and เบอร์เกอร์/พิซซ่า .93 for "พิซซ่ากับข้าวมันไก่"; ไก่ทอด .92 to .93, เบอร์เกอร์/พิซซ่า .87 to .89 and เครื่องดื่ม .89 to .92 for "เครื่องดื่มไก่ทอดพิซซ่า"; เครื่องดื่ม .97 for "เครื่องดื่ม"; ของหวาน .97 for "ของหวาน".
-- Unwanted nouls, highest not chosen: ไก่ทอด .27 to .39 for "พิซซ่ากับข้าวมันไก่"; ข้าวมันไก่ .17 to .24 for "ไก่ทอด"; every food type .04 or less for the other unwanted parts.
-- The closest to the cut: ข้าวมันไก่ .55 on the chosen side ("ข้าวไก่ทอด") and ไก่ทอด .39 on the other ("พิซซ่ากับข้าวมันไก่"). Food types whose names share words still lean on each other; other pairs of similar names are not covered by a planted case.
-- Wordings that failed the live cases, measured while tuning A2 (single calls unless said): asking whether the text names a food "in the food type" left a part that is only the type's own name unchosen (ของหวาน .11, เครื่องดื่ม .12); asking whether it mentions a food in the type, or the type, left ข้าวมันไก่ at .50 to .56 over six calls for "ข้าวไก่ทอด", and the cut is strictly over .5.
+- Wanted nouls, chosen (`jev-1.13.0`): ไก่ทอด .98 to .99 for "ไก่ทอด", .97 to .98 for "ไก่ทอดไม่รีบ" and .98 to .99 for "ไก่ทอดราคาไม่แพง"; ไก่ทอด .97 to .98 and ข้าวมันไก่ .55 to .59 for "ข้าวไก่ทอด"; เครื่องดื่ม .96 to .97 for "เครื่องดื่มซ่าๆ" and .95 to .96 for "เครื่องดื่มที่ไม่ซ่า"; ข้าวผัด .98 for "เอาข้าวผัด"; ของหวาน .97 for "ของหวาน".
+- Wanted nouls, highest not chosen (`jev-1.13.0`): ข้าวมันไก่ .18 to .21 for "ไก่ทอด", .16 to .22 for "ไก่ทอดไม่รีบ" and .08 to .13 for "ไก่ทอดราคาไม่แพง"; ข้าวขาหมู .10 to .15 for "ข้าวไก่ทอด"; every food type .07 or less for "อะไรก็ได้ที่" and "ข้าวอะไรก็ได้ที่"; .05 or less for the other wanted parts.
+- Unwanted nouls, chosen (`jev-1.13.0`): ไก่ทอด .98 to .99 for "ไก่ทอด"; ข้าวมันไก่ .97 and เบอร์เกอร์/พิซซ่า .93 for "พิซซ่ากับข้าวมันไก่"; ไก่ทอด .92 to .93, เบอร์เกอร์/พิซซ่า .87 to .89 and เครื่องดื่ม .89 to .92 for "เครื่องดื่มไก่ทอดพิซซ่า"; เครื่องดื่ม .97 for "เครื่องดื่ม"; ของหวาน .97 for "ของหวาน".
+- Unwanted nouls, highest not chosen (`jev-1.13.0`): ไก่ทอด .27 to .39 for "พิซซ่ากับข้าวมันไก่"; ข้าวมันไก่ .17 to .24 for "ไก่ทอด"; every food type .04 or less for the other unwanted parts.
+- The closest to the cut on `jev-1.13.0`: ข้าวมันไก่ .55 on the chosen side ("ข้าวไก่ทอด") and ไก่ทอด .39 on the other ("พิซซ่ากับข้าวมันไก่"). Food types whose names share words still lean on each other; other pairs of similar names are not covered by a planted case.
+- Wordings that failed the live cases, measured while tuning A2 (single calls on `jev-1.13.0` unless said): asking whether the text names a food "in the food type" left a part that is only the type's own name unchosen (ของหวาน .11, เครื่องดื่ม .12); asking whether it mentions a food in the type, or the type, left ข้าวมันไก่ at .50 to .56 over six calls for "ข้าวไก่ทอด", and the cut is strictly over .5.
+- Ranges on `jev-latest`, over 5 runs on 2026-12-01, when it answered as `jev-1.14.0`. This table, the relatedness bullet below it and the ข้าวมันไก่ range in the first known miss are the only figures re-measured, all on that date and version; every `jev-1.13.0` figure in this file is from before the model moved.
+
+| Noul | `jev-latest` |
+|---|---|
+| Lowest chosen on a planted case: ข้าวมันไก่ for "ข้าวไก่ทอด" | .60 to .64 |
+| Highest not chosen, unwanted: ไก่ทอด for "พิซซ่ากับข้าวมันไก่" | .23 to .30 |
+| Highest not chosen, wanted: ข้าวขาหมู for "ข้าวไก่ทอด" | .19 to .25 |
+| Unwanted ไก่ทอด, เบอร์เกอร์/พิซซ่า, เครื่องดื่ม for "เครื่องดื่มไก่ทอดพิซซ่า" | .92 to .98 |
+| Every food type for "อะไรก็ได้ที่" and "ข้าวอะไรก็ได้ที่" | .10 or less |
+
+- Relatedness on `jev-latest`, over 12 drink names and 5 runs: "เครื่องดื่มซ่าๆ" gives the 3 fizzy drinks .86 to .93 and the other 9 .09 to .22; "เครื่องดื่มที่ไม่ซ่า" gives the other 9 .78 to .90 and the fizzy 3 .17 to .30.

@@ -400,8 +400,8 @@ describe('Jev parser search (canned responses)', () => {
     const { raw } = await jev();
     const { wanted, unwanted } = raw;
     expect(sent).toEqual([wanted.request, unwanted.request]);
-    expect(wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-1.13.0' });
-    expect(unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-1.13.0' });
+    expect(wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-latest' });
+    expect(unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-latest' });
     expect(Object.keys(wanted.request.questions)).toEqual(WANTED_KEYS);
     expect(Object.keys(unwanted.request.questions)).toEqual(UNWANTED_KEYS);
     for (const q of Object.values(wanted.request.questions)) expect(q.type).toBe('noul');
@@ -479,7 +479,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       for (const m of menuItems) expect(m.foodTypes).toContain('drink');
       expect(pick(menuItems.map((m) => m.name)).sort()).toEqual([...fizzy].sort());
 
-      expect(relatednessRaw.request).toMatchObject({ state: { query }, model: 'jev-1.13.0' });
+      expect(relatednessRaw.request).toMatchObject({ state: { query }, model: 'jev-latest' });
       const questions = Object.values(relatednessRaw.request.questions);
       expect(questions).toHaveLength(12);
       for (const q of questions) expect(q.type).toBe('noul');
@@ -501,13 +501,12 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
   });
 
   describe('unwanted food types', () => {
-    it('asks the two questions in two pinned-model calls, one per part, with P for every food type plus ไม่มี', async () => {
+    it('asks the two questions in two calls, one per part, with P for every food type plus ไม่มี', async () => {
       const { raw, answers } = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
-      expect(raw.wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-1.13.0' });
-      expect(raw.unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-1.13.0' });
+      expect(raw.wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-latest' });
+      expect(raw.unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-latest' });
       expect(Object.keys(raw.wanted.request.questions)).toEqual(WANTED_KEYS);
       expect(Object.keys(raw.unwanted.request.questions)).toEqual(UNWANTED_KEYS);
-      for (const { response } of [raw.wanted, raw.unwanted]) expect(response.model).toBe('jev-1.13.0');
       expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
     });
 
