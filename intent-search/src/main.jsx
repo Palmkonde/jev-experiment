@@ -1,10 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CATEGORIES, FOOD_TYPES, MIN_SPEND, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
+import { PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
+import { RestaurantPage } from './restaurantPage.jsx';
+import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
 
-const pct = (x) => `${Math.round(x * 100)}%`;
-const km = (x) => `${x.toFixed(1)} กม.`;
-const minutes = (x) => `${Math.round(x)} นาที`;
 const QUESTIONS = {
   type: { label: 'ประเภท', text: 'ผู้ค้นหาอยากกินอาหารประเภทใด?' },
   unwanted: { label: 'ไม่เอา', text: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' },
@@ -12,21 +11,13 @@ const QUESTIONS = {
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
-const categoryNames = (keys) => keys.map((c) => CATEGORIES[c]).join(', ');
-
-async function getJson(path, params) {
-  const res = await fetch(`${path}?${new URLSearchParams(params)}`);
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.error);
-  return body;
-}
 
 function App() {
   const [parser, setParser] = useState('regex');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ maxPrice: null, maxMinutes: null });
   const [status, setStatus] = useState(null);
-  const [restaurant, setRestaurant] = useState(null); // the open restaurant page's header, or null on the results
+  const [restaurant, setRestaurant] = useState(null);
   const [basket, setBasket] = useState({ restaurantId: null, items: [] });
   const opener = useRef(null);
   const latestRun = useRef(0);
@@ -58,9 +49,8 @@ function App() {
     if (lastSubmitted.current) run({ ...lastSubmitted.current, ...next }, parser);
   }
 
-  // `card` is the menu item card that was opened, or the first one of a recommended restaurant.
-  function openRestaurant({ id, name, price, restaurant, distanceKm, deliveryMinutes }) {
-    opener.current = document.activeElement;
+  function openRestaurant({ id, name, price, restaurant, distanceKm, deliveryMinutes }, button) {
+    opener.current = { button, scrollY: window.scrollY };
     window.scrollTo(0, 0);
     setRestaurant({ ...restaurant, distanceKm, deliveryMinutes });
     const item = { id, name, price };
@@ -79,9 +69,13 @@ function App() {
 
   const addItems = (items) => setBasket((b) => ({ ...b, items: [...b.items, ...items] }));
 
-  // Focusing the card that opened the page also scrolls the results back to it.
   useEffect(() => {
-    if (!restaurant) opener.current?.focus();
+    if (restaurant || !opener.current) return;
+    const { button, scrollY } = opener.current;
+    const resultsReplaced = !button.isConnected;
+    if (resultsReplaced) return;
+    window.scrollTo(0, scrollY);
+    button.focus({ preventScroll: true });
   }, [restaurant]);
 
   return (
@@ -102,15 +96,14 @@ function App() {
       {restaurant && (
         <RestaurantPage
           restaurant={restaurant}
-          basket={basket.items}
+          basket={basket}
           parser={parser}
-          search={status}
+          status={status}
           onToggle={toggleItem}
           onAdd={addItems}
           onBack={() => setRestaurant(null)}
         />
       )}
-      {/* Hidden, not removed, so the back button returns to the results as they were. */}
       <div hidden={!!restaurant}>
         <form onSubmit={(e) => { e.preventDefault(); run({ q: query, ...filters }, parser); }}>
           <input
@@ -145,26 +138,6 @@ function App() {
 function searchCalls(parser, { raw, relatednessRaw }) {
   const parserCalls = parser === 'jev' ? [['Wanted', raw.wanted], ['Unwanted', raw.unwanted]] : [['Parser', raw]];
   return [...parserCalls, ['Relatedness', relatednessRaw]];
-}
-
-// `pairs` is [[label, { request, response } or null for a call that was not made]].
-function RawPanel({ pairs }) {
-  return (
-    <details className="raw">
-      <summary>Raw request / response</summary>
-      {pairs.map(
-        ([label, pair]) =>
-          pair && (
-            <Fragment key={label}>
-              <h4>{label} request</h4>
-              <pre>{JSON.stringify(pair.request, null, 2)}</pre>
-              <h4>{label} response</h4>
-              <pre>{JSON.stringify(pair.response, null, 2)}</pre>
-            </Fragment>
-          ),
-      )}
-    </details>
-  );
 }
 
 function FilterChoices({ legend, unit, choices, value, onChange }) {
@@ -231,7 +204,7 @@ function Results({ result: { menuItems, restaurants }, onOpen }) {
       {menuItems.map((m) => (
         <article key={m.id} className="card">
           <h3>
-            <button type="button" className="open" onClick={() => onOpen(m)}>{m.name}</button>
+            <button type="button" className="open" onClick={(e) => onOpen(m, e.currentTarget)}>{m.name}</button>
             <span className="price">{m.price} บาท</span>
           </h3>
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
@@ -249,7 +222,7 @@ function Results({ result: { menuItems, restaurants }, onOpen }) {
             {restaurants.map((r) => (
               <article key={r.id} className="card">
                 <h3>
-                  <button type="button" className="open" onClick={() => onOpen(menuItems.find((m) => m.restaurant.id === r.id))}>{r.name}</button>
+                  <button type="button" className="open" onClick={(e) => onOpen(menuItems.find((m) => m.restaurant.id === r.id), e.currentTarget)}>{r.name}</button>
                 </h3>
                 <p>{categoryNames(r.categories)}</p>
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
@@ -261,145 +234,6 @@ function Results({ result: { menuItems, restaurants }, onOpen }) {
       )}
     </>
   );
-}
-
-// The reply to `query` only: nothing from the moment the query changes, and a late reply to an older one is dropped.
-function useTopUps(query) {
-  const [reply, setReply] = useState(null);
-  useEffect(() => {
-    setReply(null);
-    if (!query) return;
-    let current = true;
-    getJson('/api/top-ups', query).then(
-      (body) => current && setReply({ ...body, query }),
-      (err) => current && setReply({ error: err.message, query }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [query]);
-  return reply?.query === query ? reply : null;
-}
-
-// `search` is the last search's status: loading, error or result.
-function RestaurantPage({ restaurant, basket, parser, search, onToggle, onAdd, onBack }) {
-  const [menu, setMenu] = useState(null);
-  useEffect(() => {
-    let current = true;
-    getJson('/api/menu', { restaurant: restaurant.id }).then(
-      (body) => current && setMenu(body),
-      (err) => current && setMenu({ error: err.message }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [restaurant.id]);
-
-  const inBasket = new Set(basket.map((m) => m.id));
-  const total = basket.reduce((sum, m) => sum + m.price, 0);
-  // Undefined while there is no search result, and then no top-up request is sent.
-  const unwanted = search.result?.answers.unwanted.chosen.filter((k) => k !== 'none');
-  const topUpQuery = unwanted
-    ? String(new URLSearchParams({ restaurant: restaurant.id, parser, basket: [...inBasket].join(), unwanted: unwanted.join() }))
-    : null;
-  const reply = useTopUps(topUpQuery);
-  const toggle = (item) => {
-    const label = inBasket.has(item.id) ? 'เอาออก' : 'เพิ่ม';
-    return (
-      <button type="button" aria-label={`${label} ${item.name}`} onClick={() => onToggle(item)}>
-        {label}
-      </button>
-    );
-  };
-
-  return (
-    <>
-      <button type="button" autoFocus onClick={onBack}>← กลับไปผลการค้นหา</button>
-      <h2 className="restaurant-name">{restaurant.name}</h2>
-      <p>
-        {categoryNames(restaurant.categories)} · {km(restaurant.distanceKm)} · {minutes(restaurant.deliveryMinutes)}
-      </p>
-      <div className="restaurant-layout">
-        <section aria-label="เมนู">
-          <h2>เมนู</h2>
-          {!menu && <p>กำลังโหลดเมนู…</p>}
-          {menu?.error && <p className="error" role="alert">{menu.error}</p>}
-          {menu?.menuItems?.map((m) => {
-            const goesWith = reply?.probabilities?.[m.id];
-            return (
-              <article key={m.id} className="card line">
-                <div>
-                  <span>{m.name} · {m.price} บาท</span>
-                  {goesWith != null && (
-                    <p className="calc">
-                      <meter min="0" max="1" value={goesWith} aria-label={`เข้ากัน ${m.name}`} /> เข้ากัน {pct(goesWith)}
-                    </p>
-                  )}
-                </div>
-                {toggle(m)}
-              </article>
-            );
-          })}
-        </section>
-        <aside className="side">
-          <section className="card" aria-label="ตะกร้า">
-            <h2>ตะกร้า</h2>
-            <ul>
-              {basket.map((m) => (
-                <li key={m.id} className="line">
-                  <span>{m.name} · {m.price} บาท</span>
-                  {toggle(m)}
-                </li>
-              ))}
-            </ul>
-            <p role="status">
-              {total} / {MIN_SPEND} บาท · {total < MIN_SPEND ? `ขาดอีก ${MIN_SPEND - total} บาท` : 'ถึงยอดขั้นต่ำแล้ว'}
-            </p>
-            <progress max={MIN_SPEND} value={total} aria-label="ยอดขั้นต่ำ" />
-          </section>
-          <section aria-label="แนะนำ">
-            <h2>แนะนำ</h2>
-            {basket.length === 0 ? (
-              <p>เลือกเมนูใส่ตะกร้าก่อน</p>
-            ) : (
-              <TopUps search={search} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
-            )}
-            {unwanted?.length > 0 && <p>ไม่แนะนำ: {unwanted.map((t) => FOOD_TYPES[t]).join(', ')} (จากคำค้นหา)</p>}
-          </section>
-        </aside>
-      </div>
-      {reply?.raw && <RawPanel pairs={[['Goes-with', reply.raw]]} />}
-    </>
-  );
-}
-
-// The first line that applies wins, so the order of these returns matters.
-function TopUps({ search, parser, reply, total, menuItems, onAdd }) {
-  if (search.loading) return <p>กำลังค้นหา…</p>;
-  if (search.error) return <p className="error" role="alert">{search.error}</p>;
-  if (parser === 'jev' && !reply) return <p>กำลังถาม Jev…</p>;
-  if (reply?.error) return <p className="error" role="alert">{reply.error}</p>;
-  if (total >= MIN_SPEND) return <p>ถึงยอดขั้นต่ำแล้ว</p>;
-  // The cards take names and prices from the menu request, so they wait for it too.
-  if (!reply || !menuItems) return null;
-  if (!reply.topUps.length) return <p>ไม่มีชุดเมนูที่ถึงยอดขั้นต่ำ</p>;
-  return reply.topUps.map((topUp) => {
-    const items = topUp.menuItemIds.map((id) => menuItems.find((m) => m.id === id));
-    const label = items.length === 1 ? 'เพิ่ม' : `เพิ่มทั้ง ${items.length} เมนู`;
-    return (
-      <article key={topUp.menuItemIds.join()} className="card">
-        <ul>
-          {items.map((m) => (
-            <li key={m.id}>{m.name} · {m.price} บาท</li>
-          ))}
-        </ul>
-        <p>+{topUp.total - total} บาท · รวม {topUp.total} บาท · เกิน {topUp.total - MIN_SPEND} บาท</p>
-        <button type="button" aria-label={`${label} ${items.map((m) => m.name).join(', ')}`} onClick={() => onAdd(items)}>
-          {label}
-        </button>
-      </article>
-    );
-  });
 }
 
 createRoot(document.getElementById('root')).render(<App />);

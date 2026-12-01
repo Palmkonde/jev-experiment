@@ -9,7 +9,6 @@ const item = (id, price, foodTypes = []) => ({ id, price, foodTypes });
 
 describe('top-up picker', () => {
   it('returns only minimal sets that bring the basket total to the minimum spend', () => {
-    // 40 short: a is enough alone, so no set may add to it.
     const menuItems = [item('in', 40), item('a', 50), item('b', 25), item('c', 20)];
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([
       { menuItemIds: ['b', 'c'], total: 85 },
@@ -29,7 +28,6 @@ describe('top-up picker', () => {
   });
 
   it('orders by lower total, then fewer menu items, then menu order', () => {
-    // 50 short. In menu order the two-item set b+c comes before d, which has the same total.
     const menuItems = [item('in', 30), item('a', 70), item('b', 20), item('c', 40), item('d', 60), item('e', 60)];
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([
       { menuItemIds: ['d'], total: 90 },
@@ -40,7 +38,6 @@ describe('top-up picker', () => {
   });
 
   it('with probabilities, orders by mean goes-with probability × 80 ÷ the basket total after the top-up', () => {
-    // 40 short. Scores: c .48, a .47, d+e .42 (mean of .8 and .1), b .35. By probability alone b would be first.
     const menuItems = [item('in', 40), item('a', 45), item('b', 120), item('c', 60), item('d', 20), item('e', 25)];
     const probabilities = { a: 0.5, b: 0.7, c: 0.6, d: 0.8, e: 0.1 };
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities })).toEqual([
@@ -51,7 +48,6 @@ describe('top-up picker', () => {
   });
 
   it('breaks a score tie by lower total', () => {
-    // Both score .5: x is 1 × 80 ÷ 160, y is .5 × 80 ÷ 80. x comes first in menu order.
     const menuItems = [item('in', 40), item('x', 120), item('y', 40)];
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities: { x: 1, y: 0.5 } }).map((t) => t.menuItemIds)).toEqual([
       ['y'],
@@ -60,7 +56,6 @@ describe('top-up picker', () => {
   });
 
   it('breaks a tie in score and total by fewer menu items, then menu order', () => {
-    // b+c comes before y and z in menu order, and all three reach 80 with a mean of .5.
     const menuItems = [item('in', 40), item('b', 20), item('c', 20), item('y', 40), item('z', 40)];
     const probabilities = { b: 0.5, c: 0.5, y: 0.5, z: 0.5 };
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities }).map((t) => t.menuItemIds)).toEqual([
@@ -71,7 +66,6 @@ describe('top-up picker', () => {
   });
 
   it('treats scores that differ only by rounding as a tie', () => {
-    // The mean of .1 and .2 is 0.15000000000000002 in floating point.
     const menuItems = [item('in', 40), item('b', 20), item('c', 20), item('y', 40)];
     const probabilities = { b: 0.1, c: 0.2, y: 0.15 };
     expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities }).map((t) => t.menuItemIds)).toEqual([['y'], ['b', 'c']]);
