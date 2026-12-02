@@ -33,7 +33,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, onToggle, o
           parser,
           basket: [...inBasket].join(),
           unwanted: (result.answers.unwanted?.chosen.filter((k) => k !== 'none') ?? []).join(),
-          inside: result.split.insideWords,
+          inside: result.split.inside,
         }),
       )
     : null;

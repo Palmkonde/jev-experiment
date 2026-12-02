@@ -5,7 +5,7 @@ import { checkParser, readMenuItems } from './search.js';
 
 // topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], inside, apiKey })
 //   -> Promise<{ probabilities, unwantedProbabilities, topUps, raw }>.
-// unwanted: the Regex parser's unwanted food types. inside: the text inside negation as spaced words (split.insideWords),
+// unwanted: the Regex parser's unwanted food types. inside: the search's text inside negation (split.inside),
 // which the Jev goes-with call asks the unwanted question about when it is not empty.
 // probabilities ({ menu item id: goes-with probability } of every menu item not in the basket) and raw ({ request, response }
 // of the goes-with call) are null when Jev is not called; unwantedProbabilities ({ menu item id: unwanted probability }, the

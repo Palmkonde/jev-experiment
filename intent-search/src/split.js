@@ -43,7 +43,6 @@ function negationWordAt(words, i) {
 
 function splitWords(words) {
   const stretches = { outside: [''], inside: [''] };
-  const insideWords = [];
   let side = 'outside';
   for (let i = 0; i < words.length; ) {
     const n = negationWordAt(words, i);
@@ -58,11 +57,8 @@ function splitWords(words) {
       stretches.outside.push('');
     }
     stretches[side][stretches[side].length - 1] += words[i];
-    if (side === 'inside' && words[i].trim()) insideWords.push(words[i].trim());
     i++;
   }
   const join = (list) => list.map((s) => s.trim()).filter(Boolean).join(' ');
-  // insideWords: the text inside negation as the tokenizer's words joined by spaces, for Jev, which misreads
-  // several foods written without spaces ("เครื่องดื่มไก่ทอดพิซซ่า").
-  return { outside: join(stretches.outside), inside: join(stretches.inside), insideWords: insideWords.join(' ') };
+  return { outside: join(stretches.outside), inside: join(stretches.inside) };
 }

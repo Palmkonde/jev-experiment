@@ -19,4 +19,4 @@ Spec: [Unwanted per menu item](../spec.md), "Top-ups after the Jev parser" and "
 
 ## Comments
 
-Done. The restaurant page sends `inside` (the search's `split.insideWords`, the tokenizer's words inside negation joined by spaces) beside `unwanted`; `topUps` returns `unwantedProbabilities` ({ menu item id: P }, or null when not asked) and leaves a candidate over A19 out before picking. The unwanted noul keys in the goes-with request are `unwanted-<menu item id>`. The live case runs at `bua-loy` with บัวลอยไข่หวาน in the basket, where น้ำมะพร้าวปั่น is otherwise the first top-up. The dropped-candidate list is ticket 03.
+Done. The restaurant page sends `inside` (the search's `split.inside`, as typed since ticket 01's `insideWords` was undone) beside `unwanted`; `topUps` returns `unwantedProbabilities` ({ menu item id: P }, or null when not asked) and leaves a candidate over A19 out before picking. The unwanted noul keys in the goes-with request are `unwanted-<menu item id>`. The live case runs at `bua-loy` with บัวลอยไข่หวาน in the basket, where น้ำมะพร้าวปั่น is otherwise the first top-up. The dropped-candidate list is ticket 03.

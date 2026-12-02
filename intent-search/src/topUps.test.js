@@ -317,9 +317,9 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('planted top-up cases (live API)'
   it('after a Jev search for "ของหวานไม่เอาเครื่องดื่ม", บัวลอยไข่หวาน at bua-loy gets no top-up with the drink', async () => {
     const apiKey = process.env.TYPESAFE_API_KEY;
     const { split } = await search(db, 'ของหวานไม่เอาเครื่องดื่ม', 'jev', { apiKey, tokenizerUrl: inject('tokenizerUrl') });
-    const inside = split.insideWords;
+    const inside = split.inside;
     const reply = await topUps(db, { restaurantId: 'bua-loy', parser: 'jev', basket: ['bua-loy-1'], unwanted: [], inside, apiKey });
-    expect(reply.raw.request.state.unwanted).toBe(split.insideWords);
+    expect(reply.raw.request.state.unwanted).toBe(split.inside);
     expect(reply.unwantedProbabilities['bua-loy-4']).toBeGreaterThan(0.5);
     expect(reply.topUps.length).toBeGreaterThan(0);
     for (const t of reply.topUps) expect(t.menuItemIds).not.toContain('bua-loy-4');
