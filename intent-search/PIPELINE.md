@@ -191,7 +191,7 @@ sequenceDiagram
     S->>J: POST /v1/systemone, one relatedness noul per unique name, and one unwanted noul per name when the inside text is not empty (skipped when no menu item is left)
     J-->>S: P(yes) per name and question
     S->>S: hide unwanted probability over 0.5, sort by relatedness, then price, then delivery time
-    S-->>B: split, answers, menu items, recommended restaurants, raw and relatednessRaw request and response
+    S-->>B: split, answers, menu items, recommended restaurants, raw and relatednessAndUnwantedRaw request and response
     Note over B,J: Opening the restaurant page
     B->>S: GET /api/menu?restaurant=...
     S->>D: load the restaurant's menu items in seed order

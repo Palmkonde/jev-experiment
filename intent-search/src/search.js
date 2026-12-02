@@ -11,7 +11,7 @@
 //     asked: each is chosen, with P = 1, when no food type is, and has P = 0 otherwise.
 //   raw: Jev: { wanted }, the parser call about split.outside, { request, response } (the exact JSON sent and received)
 //     or null when split.outside is empty. Regex: { request, response }: { query } and the answers.
-//   relatednessRaw: { request, response } of the relatedness call after the Jev parser, which also carries the unwanted
+//   relatednessAndUnwantedRaw: { request, response } of the relatedness call after the Jev parser, which also carries the unwanted
 //     question when split.inside is not empty; null after the Regex parser, or when no menu item is left to ask about.
 //   menuItems: [{ id, name, price, foodTypes: [key], restaurant: { id, name, categories: [key] }, distanceKm, deliveryMinutes, ... }]
 //     After the Regex parser, also factors: { type, exclusion } and confidence:
@@ -42,7 +42,7 @@ import {
   UNWANTED_OPTIONS,
   USER_LOCATION,
 } from './constants.js';
-import { askRelatedness, makeAnswer, parseJev } from './jev.js';
+import { askRelatednessAndUnwanted, makeAnswer, parseJev } from './jev.js';
 import { splitQuery } from './split.js';
 
 export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, tokenizerUrl = tokenizerAddress(TOKENIZER_PORT) } = {}) {
@@ -61,13 +61,13 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
   const passesFilters = (m) => within(m.price, maxPrice) && within(m.deliveryMinutes, maxMinutes);
   let all;
   let shown;
-  let relatednessRaw = null;
+  let relatednessAndUnwantedRaw = null;
   if (parser === 'jev') {
     all = readMenuItems(db).map(toMenuItem);
     shown = all.filter((m) => hasWantedFoodType(m, answers) && passesFilters(m));
     if (shown.length) {
-      const call = await askRelatedness(query, split.inside, [...new Set(shown.map((m) => m.name))], apiKey);
-      relatednessRaw = call.raw;
+      const call = await askRelatednessAndUnwanted(query, split.inside, [...new Set(shown.map((m) => m.name))], apiKey);
+      relatednessAndUnwantedRaw = call.raw;
       for (const m of shown) {
         m.relatedness = call.relatedness[m.name];
         if (call.unwanted) m.unwantedProbability = call.unwanted[m.name];
@@ -81,7 +81,7 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
   const byRank = (a, b) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes;
   const menuItems = shown.sort(byRank);
   const hiddenMenuItems = all.filter((m) => !shown.includes(m)).sort(byRank);
-  return { split, answers, raw, relatednessRaw, menuItems, hiddenMenuItems, restaurants: recommend(menuItems, parser) };
+  return { split, answers, raw, relatednessAndUnwantedRaw, menuItems, hiddenMenuItems, restaurants: recommend(menuItems, parser) };
 }
 
 // A Jev menu item hidden before the relatedness call has no relatedness; it ranks last.

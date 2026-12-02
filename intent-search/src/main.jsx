@@ -144,8 +144,8 @@ function App() {
   );
 }
 
-function searchCalls(parser, { raw, relatednessRaw }) {
-  return parser === 'jev' ? [['Wanted', raw.wanted], ['Relatedness and unwanted', relatednessRaw]] : [['Parser', raw]];
+function searchCalls(parser, { raw, relatednessAndUnwantedRaw }) {
+  return parser === 'jev' ? [['Wanted', raw.wanted], ['Relatedness and unwanted', relatednessAndUnwantedRaw]] : [['Parser', raw]];
 }
 
 function FilterChoices({ legend, unit, choices, value, onChange }) {

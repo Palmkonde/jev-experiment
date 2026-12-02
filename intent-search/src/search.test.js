@@ -113,9 +113,9 @@ describe('Regex parser search', () => {
     expect(type).not.toHaveProperty('confidence');
   });
 
-  it('asks no relatedness question: relatednessRaw is null and no menu item or recommended restaurant has relatedness', async () => {
+  it('asks no relatedness question: relatednessAndUnwantedRaw is null and no menu item or recommended restaurant has relatedness', async () => {
     const result = await regex('เครื่องดื่ม');
-    expect(result.relatednessRaw).toBeNull();
+    expect(result.relatednessAndUnwantedRaw).toBeNull();
     expect(result.menuItems).toHaveLength(17);
     for (const m of result.menuItems) expect(m).not.toHaveProperty('relatedness');
     expect(result.restaurants).toHaveLength(5);
@@ -351,12 +351,12 @@ describe('Jev parser search (canned responses)', () => {
   });
 
   it('chooses ไม่ระบุ with P 1 when no food type is wanted, and asks about all 85 menu item names', async () => {
-    const { answers, menuItems, relatednessRaw } = await jev({ query: 'อะไรก็ได้', wanted: { fried_chicken: 0.49 } });
+    const { answers, menuItems, relatednessAndUnwantedRaw } = await jev({ query: 'อะไรก็ได้', wanted: { fried_chicken: 0.49 } });
     expect(answers.type.chosen).toEqual(['unspecified']);
     expect(Object.keys(answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(answers.type.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, unspecified: 1 });
     expect(menuItems).toHaveLength(95);
-    expect(askedNames(relatednessRaw.request, 'm')).toHaveLength(85);
+    expect(askedNames(relatednessAndUnwantedRaw.request, 'm')).toHaveLength(85);
   });
 
   it.each([undefined, '0.9'])('throws an error naming type_tom_yum when its noul is %s', async (bad) => {
@@ -364,20 +364,20 @@ describe('Jev parser search (canned responses)', () => {
   });
 
   it('sends no wanted request for a query that is only a negation scope, answers ไม่ระบุ with P 1, and asks about every name', async () => {
-    const { answers, raw, relatednessRaw } = await jev({ query: 'ไม่เอาบิงซู', wanted: { drink: 0.9 } });
+    const { answers, raw, relatednessAndUnwantedRaw } = await jev({ query: 'ไม่เอาบิงซู', wanted: { drink: 0.9 } });
     expect(raw.wanted).toBeNull();
-    expect(sent).toEqual([relatednessRaw.request]);
+    expect(sent).toEqual([relatednessAndUnwantedRaw.request]);
     expect(answers.type.chosen).toEqual(['unspecified']);
     for (const [k, p] of Object.entries(answers.type.probabilities)) expect(p).toBe(k === 'unspecified' ? 1 : 0);
-    expect(relatednessRaw.request.state).toEqual({ query: 'ไม่เอาบิงซู', unwanted: 'บิงซู' });
-    expect(askedNames(relatednessRaw.request, 'm')).toHaveLength(85);
-    expect(askedNames(relatednessRaw.request, 'u')).toHaveLength(85);
+    expect(relatednessAndUnwantedRaw.request.state).toEqual({ query: 'ไม่เอาบิงซู', unwanted: 'บิงซู' });
+    expect(askedNames(relatednessAndUnwantedRaw.request, 'm')).toHaveLength(85);
+    expect(askedNames(relatednessAndUnwantedRaw.request, 'u')).toHaveLength(85);
   });
 
   describe('the unwanted question', () => {
     it('is asked once per unique name, in the relatedness request, with the text inside negation in its state', async () => {
-      const { relatednessRaw } = await jev();
-      const { request } = relatednessRaw;
+      const { relatednessAndUnwantedRaw } = await jev();
+      const { request } = relatednessAndUnwantedRaw;
       expect(sent[1]).toEqual(request);
       expect(request).toMatchObject({ state: { query: 'ของหวานไม่เอาบิงซู', unwanted: 'บิงซู' }, model: 'jev-latest' });
       expect(askedNames(request, 'm').sort()).toEqual([...DESSERT_NAMES].sort());
@@ -396,11 +396,11 @@ describe('Jev parser search (canned responses)', () => {
     });
 
     it('is not asked, and unwanted is left out of the state, when there is no text inside negation', async () => {
-      const { relatednessRaw, menuItems } = await jev({ query: 'ของหวาน' });
+      const { relatednessAndUnwantedRaw, menuItems } = await jev({ query: 'ของหวาน' });
       expect(sent).toHaveLength(2);
-      expect(relatednessRaw.request.state).toEqual({ query: 'ของหวาน' });
-      expect(askedNames(relatednessRaw.request, 'm')).toHaveLength(9);
-      expect(Object.keys(relatednessRaw.request.questions)).toHaveLength(9);
+      expect(relatednessAndUnwantedRaw.request.state).toEqual({ query: 'ของหวาน' });
+      expect(askedNames(relatednessAndUnwantedRaw.request, 'm')).toHaveLength(9);
+      expect(Object.keys(relatednessAndUnwantedRaw.request.questions)).toHaveLength(9);
       expect(menuItems).toHaveLength(9);
       for (const m of menuItems) expect(m).not.toHaveProperty('unwantedProbability');
     });
@@ -441,16 +441,16 @@ describe('Jev parser search (canned responses)', () => {
   });
 
   it('asks only about menu items with a wanted food type within the filters', async () => {
-    const { relatednessRaw, menuItems } = await jev({ maxPrice: 50 });
+    const { relatednessAndUnwantedRaw, menuItems } = await jev({ maxPrice: 50 });
     const cheap = ['บัวลอยไข่หวาน', 'ทับทิมกรอบ', 'ลอดช่องสิงคโปร์', 'ไอศกรีมกะทิ', 'ไอศกรีมวานิลลา', 'โมจิ'];
-    expect(askedNames(relatednessRaw.request, 'u').sort()).toEqual(cheap.sort());
+    expect(askedNames(relatednessAndUnwantedRaw.request, 'u').sort()).toEqual(cheap.sort());
     expect(menuItems.map((m) => m.name).sort()).toEqual(cheap.sort());
   });
 
   it('makes no relatedness call and shows nothing when no menu item is left after the filters', async () => {
-    const { relatednessRaw, menuItems, restaurants } = await jev({ maxMinutes: 0 });
+    const { relatednessAndUnwantedRaw, menuItems, restaurants } = await jev({ maxMinutes: 0 });
     expect(sent).toHaveLength(1);
-    expect(relatednessRaw).toBeNull();
+    expect(relatednessAndUnwantedRaw).toBeNull();
     expect(menuItems).toEqual([]);
     expect(restaurants).toEqual([]);
   });
@@ -482,7 +482,7 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
 
   it('"ไก่ทอด" asks no unwanted question and shows all 14 ไก่ทอด menu items', async () => {
     const result = await jev('ไก่ทอด');
-    expect(result.relatednessRaw.request.state).toEqual({ query: 'ไก่ทอด' });
+    expect(result.relatednessAndUnwantedRaw.request.state).toEqual({ query: 'ไก่ทอด' });
     expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(result.menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
   });
@@ -513,13 +513,13 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       ['เครื่องดื่มซ่าๆ', 'first', (names) => names.slice(0, 3)],
       ['เครื่องดื่มที่ไม่ซ่า', 'last', (names) => names.slice(-3)],
     ])('"%s" shows all 17 drink menu items, the 3 fizzy drinks %s', async (query, _, pick) => {
-      const { menuItems, relatednessRaw, restaurants } = await jev(query);
+      const { menuItems, relatednessAndUnwantedRaw, restaurants } = await jev(query);
       expect(menuItems).toHaveLength(17);
       for (const m of menuItems) expect(m.foodTypes).toContain('drink');
       expect(pick(menuItems.map((m) => m.name)).sort()).toEqual([...fizzy].sort());
 
-      expect(relatednessRaw.request).toMatchObject({ state: { query }, model: 'jev-latest' });
-      const questions = Object.values(relatednessRaw.request.questions);
+      expect(relatednessAndUnwantedRaw.request).toMatchObject({ state: { query }, model: 'jev-latest' });
+      const questions = Object.values(relatednessAndUnwantedRaw.request.questions);
       expect(questions).toHaveLength(12);
       for (const q of questions) expect(q.type).toBe('noul');
 
@@ -540,9 +540,9 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
 
   describe('negation', () => {
     it('"ของหวานไม่เอาบิงซู" hides บิงซูมะม่วง as unwanted and shows every other dessert', async () => {
-      const { raw, relatednessRaw, menuItems, hiddenMenuItems } = await jev('ของหวานไม่เอาบิงซู');
+      const { raw, relatednessAndUnwantedRaw, menuItems, hiddenMenuItems } = await jev('ของหวานไม่เอาบิงซู');
       expect(raw.wanted.request).toMatchObject({ state: { query: 'ของหวาน' }, model: 'jev-latest' });
-      expect(relatednessRaw.request.state).toEqual({ query: 'ของหวานไม่เอาบิงซู', unwanted: 'บิงซู' });
+      expect(relatednessAndUnwantedRaw.request.state).toEqual({ query: 'ของหวานไม่เอาบิงซู', unwanted: 'บิงซู' });
       expect(ids(menuItems).sort()).toEqual(
         ['bua-loy-1', 'bua-loy-2', 'bua-loy-3', 'cafe-tai-ton-mai-2', 'cafe-tai-ton-mai-3', 'shabu-ari-5', 'shabu-mor-diew-4', 'sushi-oto-6'].sort(),
       );
