@@ -22,7 +22,7 @@ On the restaurant page, after the Jev parser, the goes-with call also asks the u
 
 The Regex parser does not change: it still reads unwanted food types and keeps match confidence and both factors. It stays the baseline the parser toggle compares against.
 
-A "แสดงที่ซ่อน" switch, off by default, shows every hidden menu item in the search results and every dropped top-up candidate on the restaurant page, each with the reason it is hidden.
+A "แสดงที่ซ่อน" switch, off by default, shows every hidden menu item in the search results and every dropped top-up candidate on the restaurant page, each with the same values a shown card has, such as its unwanted probability: no reason label, the values say why.
 
 ## User Stories
 
@@ -41,15 +41,15 @@ A "แสดงที่ซ่อน" switch, off by default, shows every hidden
 13. As a person looking at recommended restaurants after the Jev parser, I want them to follow the order of their best menu items, so that the first one still sells the first menu item.
 14. As a person on the restaurant page after a Jev search for "ของหวานไม่เอาเครื่องดื่ม", I want no drink in any top-up, so that the restaurant page respects what I rejected in the search.
 15. As a person on the restaurant page after a Jev search for "ของหวานไม่เอาบิงซู", I want top-ups that can still include other desserts, so that rejecting บิงซู does not empty the top-ups.
-16. As a person on the restaurant page after a Jev search, I want the line that says what is not recommended to show the text inside negation, so that I see what the page is avoiding in my own words.
+16. As a person on the restaurant page, I want no ไม่แนะนำ line, so that the page does not repeat a list of food types the Jev parser no longer gives.
 17. As a person on the restaurant page after a Regex search, I want top-ups to keep dropping unwanted food types as today, so that the baseline is unchanged.
 18. As a person on the restaurant page after a search with no negation word, I want top-ups exactly as today, so that the extra questions are only asked when there is something to reject.
 19. As the person running the proof of concept, I want a "แสดงที่ซ่อน" switch next to the parser switch, so that I can turn debugging on without changing the normal view.
 20. As the person running the proof of concept, I want the switch off by default, so that the page looks as it does now until I ask for more.
 21. As the person running the proof of concept, I want hidden menu items listed below the shown ones and greyed out, so that I can tell them apart at a glance.
-22. As the person running the proof of concept, I want each hidden menu item to name its reason (not a wanted food type, over the price filter, over the delivery time filter, or ไม่เอา with its unwanted probability), so that I know which step hid it.
+22. As the person running the proof of concept, I want each hidden menu item to show the same values as a shown card (price, delivery time, food types, and Jev's relatedness and unwanted probability when they were asked; match confidence and factors after the Regex parser), so that I can read why it was hidden from Jev's own output.
 23. As the person running the proof of concept, I want the switch to work with both parsers, so that I can compare why each parser hides what it hides.
-24. As the person running the proof of concept, I want the same switch to list dropped top-up candidates on the restaurant page with their reason (already in the basket, ไม่เอา with its unwanted probability after the Jev parser, or an unwanted food type after the Regex parser), so that I can see why a menu item never appears in a top-up.
+24. As the person running the proof of concept, I want the same switch to list the menu items that could not be in any top-up, with their goes-with probability and unwanted probability after the Jev parser and their food types after the Regex parser, so that I can see why a menu item never appears in a top-up.
 25. As the person running the proof of concept, I want one switch shared by both pages, so that I do not have to turn it on twice.
 26. As the person running the proof of concept, I want the raw request and response panel to show the one relatedness-and-unwanted request, so that I can read exactly what Jev was asked.
 27. As the person running the proof of concept, I want the raw panel after the Jev parser to show one parser request (wanted) instead of two, so that the panel matches what was sent.
@@ -80,10 +80,10 @@ A "แสดงที่ซ่อน" switch, off by default, shows every hidden
 - **Shown or hidden after the Jev parser.** A menu item is shown when it has a wanted food type (or ไม่ระบุ is chosen), passes both filters, and its unwanted probability is not over A19 (strictly greater than hides). The comparison follows A13's: strictly greater than the cut.
 - **No match confidence after the Jev parser.** Menu items after the Jev parser carry no match confidence and no factors; the gate (A11, `RELATEDNESS_GATE`) is removed. Each carries its relatedness and, when asked, its unwanted probability. Sort: relatedness highest first, then cheapest, then fastest. Recommended restaurants after the Jev parser keep following the order of their best menu items. After the Regex parser, match confidence, both factors, A6 and the existing sort stay as they are.
 - **New adjust points.** A19: the unwanted cut, starting at 0.5, its own constant beside `MIN_NOUL_PROBABILITY`. A20: the Thai wording of the unwanted question and its criteria, with the menu item's name only. A11 is retired, and its number not reused. A2's description changes, since it now serves only the wanted request after the Jev parser and the regex keywords serve unwanted.
-- **Hidden menu items in the search result.** The search result gains a list of hidden menu items, each with the same fields as a shown menu item plus a reason: not a wanted food type, over the price filter, over the delivery time filter, or unwanted (with its unwanted probability). After the Regex parser the reasons are the same, with "unwanted" meaning an unwanted food type (exclusion factor 0). A menu item hidden for several reasons reports the first in this order: wanted food type, price, delivery time, unwanted. The UI only renders this list.
+- **Hidden menu items in the search result.** The search result gains a list of hidden menu items, each with the same fields as a shown menu item: after the Jev parser its relatedness and unwanted probability when they were asked (a menu item hidden before the call has neither), after the Regex parser its match confidence and factors. No reason field and no precedence between reasons: the values show why. The UI renders this list as cards like the shown ones.
 - **Top-ups after the Jev parser.** The top-up request carries the text inside negation alongside the basket, and the goes-with call's state becomes `{ basket, unwanted: <text inside negation> }` with one unwanted noul per candidate next to its goes-with noul, in the same request. A candidate whose unwanted probability is over A19 cannot be in a top-up. With no text inside negation, no unwanted nouls are sent. After the Regex parser, top-ups keep taking unwanted food types and dropping by them, as now. The top-up HTTP endpoint takes the text inside negation as a new query parameter for the Jev parser; the existing `unwanted` food type parameter stays for the Regex parser.
-- **Dropped top-up candidates.** The top-up result gains a list of dropped candidates, each with a reason: already in the basket, unwanted with its unwanted probability (Jev parser), or an unwanted food type (Regex parser). The restaurant page renders it under the switch.
-- **Restaurant page's not-recommended line.** After the Jev parser it shows the text inside negation; after the Regex parser it keeps listing unwanted food types.
+- **Dropped top-up candidates.** The top-up result gains a list of the menu items not in the basket that could not be in any top-up. After the Jev parser the result already carries every candidate's goes-with probability, and gains its unwanted probability when asked; after the Regex parser the restaurant page shows the menu item's food types. No reason field. The restaurant page renders the list under the switch.
+- **ไม่แนะนำ line.** Removed from the restaurant page, after both parsers.
 - **The "แสดงที่ซ่อน" switch.** One switch next to the parser switch, off by default, shared by the search results and the restaurant page. It changes only what is rendered, never what is asked of Jev.
 - **Raw panel.** After the Jev parser it shows two calls: the wanted parser request, and the relatedness-and-unwanted request.
 - **Docs.** ADR 0003 records the decision and marks ADR 0002's "Two parser requests" section as replaced. PIPELINE.md charts 1, 2, 4 and 5, the restaurant page chart, the cost paragraph and the adjust point table are updated. Known issues gets the name-only limitation and the idea of tags on menu items (such as ทอด or เผ็ด) as a way past it. GLOSSARY.md is already updated.
@@ -96,15 +96,15 @@ A "แสดงที่ซ่อน" switch, off by default, shows every hidden
 - **Canned responses** (prior art: the "Jev parser search (canned responses)" suite in the search tests and "top-up request with the Jev parser (canned responses)" in the top-up tests, both stubbing `fetch`):
   - The Jev parser sends one parser request, about the text outside negation only.
   - The relatedness request carries `unwanted` in its state and one `u` noul per unique name when there is text inside negation, and neither when there is none.
-  - A menu item whose unwanted probability is over A19 is hidden with reason unwanted and its probability; one at exactly A19 is shown.
+  - A menu item whose unwanted probability is over A19 is in the hidden list with that probability; one at exactly A19 is shown.
   - Menu items after the Jev parser carry no match confidence or factors, and are sorted by relatedness, then cheapest, then fastest.
-  - Hidden menu items carry the right reason for each step, including the order when several apply, after both parsers.
+  - Every menu item is in exactly one of the shown and hidden lists, after both parsers; a menu item hidden before the call carries no relatedness or unwanted probability.
   - A missing unwanted answer makes the search throw.
-  - The goes-with request carries `unwanted` and one unwanted noul per candidate when there is text inside negation; a candidate over A19 is never in a top-up and is listed as dropped with its probability.
+  - The goes-with request carries `unwanted` and one unwanted noul per candidate when there is text inside negation; a candidate over A19 is never in a top-up and is in the dropped list with its unwanted probability.
   - After the Regex parser, search and top-ups behave as today (the existing Regex suites keep passing).
 - **Live API** (prior art: "Jev parser search (live API)" and "planted top-up cases (live API)", skipped without `TYPESAFE_API_KEY`):
   - "ของหวานไม่เอาบิงซู": บิงซูมะม่วง hidden as unwanted, every other dessert shown.
-  - "ของหวานไม่เอาเครื่องดื่ม" on a restaurant page whose basket starts with a dessert: no drink in any top-up.
+  - "ของหวานไม่เอาเครื่องดื่ม" on a restaurant page whose basket starts with a dessert: no drink in any top-up, and the drinks are in the dropped list.
   - The existing negation planted cases keep passing with the new flow.
 
 ## Out of Scope
