@@ -36,7 +36,7 @@ The raw text a person types into the search bar.
 _Avoid_: keyword, search term, prompt
 
 **Intent**:
-What the search understood from a query: the wanted food types and the unwanted food types.
+What the search understood from a query: the wanted food types, and what the person does not want. The Regex parser reads that as unwanted food types; the Jev parser keeps it as the text inside negation and asks an unwanted question about each menu item.
 _Avoid_: filters, parsed query, slots
 
 **Wanted food type**:
@@ -44,8 +44,16 @@ A food type the query says the person wants, such as ไก่ทอด in "อ�
 _Avoid_: target type, positive filter
 
 **Unwanted food type**:
-A food type the query says the person does not want, such as ไก่ทอด in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". A menu item with an unwanted food type is hidden, even when its other food types are wanted.
+A food type the query says the person does not want, such as ไก่ทอด in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". A menu item with an unwanted food type is hidden, even when its other food types are wanted. Only the Regex parser reads unwanted food types, so it cannot reject part of a food type: "ของหวานไม่เอาบิงซู" both wants and rejects ของหวาน.
 _Avoid_: excluded type, exception, negative filter
+
+**Unwanted question**:
+A Jev yes/no question asking whether a menu item, given by its name only, is a food that the text inside negation names, such as บิงซูมะม่วง for "ของหวานไม่เอาบิงซู". Asked only after the Jev parser, and only when the query has text inside negation. Menu items with the same name share one unwanted question.
+_Avoid_: exclusion question, negative question
+
+**Unwanted probability**:
+Jev's probability, from 0 to 1, from the unwanted question, that a menu item is a food the person does not want. Over the cut, the menu item is hidden.
+_Avoid_: exclusion score, P(unwanted)
 
 **Negation word**:
 A word in a query, such as ไม่เอา or ไม่ใช่, that marks the foods named after it as unwanted food types. ไม่ on its own is not one: ไม่รีบ and ไม่ซ่า reject no food.
@@ -84,27 +92,23 @@ A parser that asks Jev typed questions about the query.
 _Avoid_: AI parser, model parser
 
 **Answer**:
-A parser's reply to one of the two questions about a query (wanted food types, unwanted food types): the chosen option or options, and a probability for every option. The Jev parser asks each question as one yes/no question per food type, so several food types can be chosen.
+A parser's reply to a question about a query: the chosen option or options, and a probability for every option. Both parsers answer which food types are wanted; only the Regex parser also answers which are unwanted. The Jev parser asks its question as one yes/no question per food type, so several food types can be chosen.
 _Avoid_: prediction, output, slot
 
 **Match confidence**:
-Whether a menu item fits the intent: 1 when it does, 0 when it does not. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown.
+After the Regex parser, whether a menu item fits the intent: 1 when it does, 0 when it does not. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown. The Jev parser has none: a menu item is shown when it has a wanted food type and its unwanted probability is not over the cut.
 _Avoid_: score, relevance, probability
 
 **Factor**:
-One of the two parts of a menu item's match confidence, 0 or 1: the type factor and the exclusion factor. Match confidence is their product.
+One of the two parts of a menu item's match confidence after the Regex parser, 0 or 1: the type factor and the exclusion factor. Match confidence is their product.
 _Avoid_: weight, sub-score
-
-**Gate**:
-After the Jev parser, the lowest match confidence a menu item needs before the search asks a relatedness question about it. A menu item below the gate is hidden, and no relatedness question is asked about it.
-_Avoid_: threshold, pre-filter, candidate cut
 
 **Relatedness question**:
 A Jev yes/no question asking whether a menu item, given by its name only, is related to the query. Menu items with the same name share one relatedness question.
 _Avoid_: similarity question, match question
 
 **Relatedness**:
-Jev's probability, from 0 to 1, from the relatedness question, that a menu item is related to the query. After the Jev parser, menu items are sorted by it first. It is shown beside match confidence and does not change it.
+Jev's probability, from 0 to 1, from the relatedness question, that a menu item is related to the query. After the Jev parser, menu items are sorted by it first. It hides nothing.
 _Avoid_: P(match), similarity, relevance, score
 
 **Recommended restaurant**:
@@ -134,7 +138,7 @@ Jev's probability, from 0 to 1, from the goes-with question, that a menu item go
 _Avoid_: relatedness, pairing score, score
 
 **Top-up**:
-A set of menu items, none already in the basket and none of an unwanted food type of the query, whose prices bring the basket total to at least the minimum spend. The set is minimal: removing any one of them leaves the total below it. The page labels top-ups แนะนำ, but they are not recommended restaurants.
+A set of menu items, none already in the basket and none the query rejects (an unwanted food type after the Regex parser, an unwanted probability over the cut after the Jev parser), whose prices bring the basket total to at least the minimum spend. The set is minimal: removing any one of them leaves the total below it. The page labels top-ups แนะนำ, but they are not recommended restaurants.
 _Avoid_: recommendation, recommended menu item, suggestion, add-on
 
 ## Tuning
