@@ -149,6 +149,13 @@ describe('top-up request', () => {
   });
 
   it.each([
+    ['an empty basket', []],
+    ['a basket at or above the minimum spend', ['near-fried-chicken-6', 'fried-chicken-65']],
+  ])('lists no dropped menu item for %s, where no top-up is sought', async (_, basket) => {
+    expect((await ask({ basket, unwanted: ['fried_chicken'] })).dropped).toEqual([]);
+  });
+
+  it.each([
     [{ parser: 'gpt' }, 'Unknown parser "gpt"'],
     [{ parser: null }, 'Unknown parser "null"'],
     [{ restaurantId: 'no-such-restaurant' }, 'Unknown restaurant "no-such-restaurant"'],
@@ -264,6 +271,13 @@ describe('top-up request with the Jev parser (canned responses)', () => {
           unwantedProbability: 0.51,
         },
       ]);
+    });
+
+    it('lists no dropped menu item for a basket at or above the minimum spend, where no top-up is sought', async () => {
+      const nouls = { 'unwanted-fried-chicken-with-rice-60': 0.9 };
+      const reply = await ask({ basket: ['near-fried-chicken-6', 'fried-chicken-65'], inside: 'ไก่ ทอด' }, { nouls });
+      expect(reply.unwantedProbabilities['fried-chicken-with-rice-60']).toBe(0.9);
+      expect(reply.dropped).toEqual([]);
     });
 
     it.each([undefined, '0.9'])('makes the request fail, naming the menu item, when its unwanted answer is %s', async (bad) => {

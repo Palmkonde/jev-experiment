@@ -159,7 +159,7 @@ flowchart TD
     class C,B,L,M,T adjust
 ```
 
-Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups. With "แสดงที่ซ่อน" on, the menu items not in the basket that can be in no top-up (an unwanted food type, or an unwanted probability over A19) are listed under the top-ups with their food types, and their goes-with and unwanted probabilities when asked (`dropped`); no request is sent for it.
+Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups. With "แสดงที่ซ่อน" on, the menu items not in the basket that can be in no top-up (an unwanted food type, or an unwanted probability over A19) are listed under the top-ups with their food types, and their goes-with and unwanted probabilities when asked (`dropped`); no request is sent for it. The list is empty when no top-up is sought: an empty basket, or one already at the minimum spend.
 
 Why the score and no cut:
 
