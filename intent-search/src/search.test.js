@@ -576,6 +576,12 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(ids(menuItems)).toContain('near-chicken-rice-2');
     });
 
+    it('"อะไรก็ได้ที่ไม่ใช่ของทอด" hides ไก่ป๊อป as unwanted, though its name does not say ทอด', async () => {
+      const { menuItems, hiddenMenuItems } = await jev('อะไรก็ได้ที่ไม่ใช่ของทอด');
+      expect(ids(menuItems)).not.toContain('burger-baan-suan-3');
+      expect(hiddenMenuItems.find((m) => m.id === 'burger-baan-suan-3').unwantedProbability).toBeGreaterThan(0.5);
+    });
+
     it('"อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่" hides พิซซ่า and ข้าวมันไก่, and still shows ไก่ทอด and, rejecting by name, burgers', async () => {
       const { menuItems } = await jev('อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่');
       const names = menuItems.map((m) => m.name);
