@@ -6,23 +6,15 @@ import {
   MIN_NOUL_PROBABILITY,
   relatednessQuestion,
   TYPE_OPTIONS,
-  UNWANTED_OPTIONS,
+  unwantedQuestion,
 } from './constants.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
-const relatednessKey = (i) => `m${i}`;
 
-export async function parseJev({ outside, inside }, apiKey) {
-  const [wanted, unwanted] = await Promise.all([
-    askPart(outside, JEV_QUESTIONS.type, apiKey),
-    askPart(inside, JEV_QUESTIONS.unwanted, apiKey),
-  ]);
-  const answers = {
-    type: noulAnswer(wanted, 'type', TYPE_OPTIONS, 'unspecified'),
-    unwanted: noulAnswer(unwanted, 'unwanted', UNWANTED_OPTIONS, 'none'),
-  };
-  return { answers, raw: { wanted, unwanted } };
+export async function parseJev({ outside }, apiKey) {
+  const wanted = await askPart(outside, JEV_QUESTIONS.type, apiKey);
+  return { answers: { type: noulAnswer(wanted, 'type', TYPE_OPTIONS, 'unspecified') }, raw: { wanted } };
 }
 
 async function askPart(text, questions, apiKey) {
@@ -31,28 +23,36 @@ async function askPart(text, questions, apiKey) {
   return { request, response: await askJev(request, apiKey) };
 }
 
-export async function askRelatedness(query, names, apiKey) {
-  const asked = names.map((name, i) => [relatednessKey(i), name]);
-  const { nouls, raw } = await askNouls({ state: { query }, model: JEV_MODEL }, asked, relatednessQuestion, 'relatedness', apiKey);
-  return { relatedness: Object.fromEntries(names.map((name, i) => [name, nouls[i]])), raw };
+// Asks relatedness, and the unwanted question when the text inside negation is not empty, in one request.
+export async function askRelatedness(query, inside, names, apiKey) {
+  const kinds = [{ key: (i) => `m${i}`, question: relatednessQuestion, what: 'relatedness' }];
+  if (inside) kinds.push({ key: (i) => `u${i}`, question: unwantedQuestion, what: 'unwanted probability' });
+  const state = { query, ...(inside && { unwanted: inside }) };
+  const { nouls, raw } = await askNouls({ state, model: JEV_MODEL }, names, kinds, apiKey);
+  const byName = (list) => list && Object.fromEntries(names.map((name, i) => [name, list[i]]));
+  return { relatedness: byName(nouls[0]), unwanted: byName(nouls[1]), raw };
 }
 
 export async function askGoesWith(basketNames, candidates, apiKey) {
   const request = { model: JEV_MODEL, state: { basket: basketNames } };
-  const asked = candidates.map((m) => [m.id, m.name]);
-  const { nouls, raw } = await askNouls(request, asked, goesWithQuestion, 'goes-with probability', apiKey);
-  return { probabilities: Object.fromEntries(candidates.map((m, i) => [m.id, nouls[i]])), raw };
+  const kinds = [{ key: (i) => candidates[i].id, question: goesWithQuestion, what: 'goes-with probability' }];
+  const { nouls, raw } = await askNouls(request, candidates.map((m) => m.name), kinds, apiKey);
+  return { probabilities: Object.fromEntries(candidates.map((m, i) => [m.id, nouls[0][i]])), raw };
 }
 
-async function askNouls(requestWithoutQuestions, asked, question, what, apiKey) {
-  const questions = Object.fromEntries(asked.map(([key, name]) => [key, question(name)]));
+// One request with a noul per name for each kind ({ key: (i) => question key, question: (name) => noul, what }),
+// a name's nouls side by side. Returns one list of probabilities per kind, in names' order.
+async function askNouls(requestWithoutQuestions, names, kinds, apiKey) {
+  const questions = Object.fromEntries(names.flatMap((name, i) => kinds.map(({ key, question }) => [key(i), question(name)])));
   const request = { ...requestWithoutQuestions, questions };
   const response = await askJev(request, apiKey);
-  const nouls = asked.map(([key, name]) => {
-    const p = response?.answers?.[key]?.noul;
-    if (typeof p !== 'number') throw new Error(`Jev's response has no ${what} for "${name}"`);
-    return p;
-  });
+  const nouls = kinds.map(({ key, what }) =>
+    names.map((name, i) => {
+      const p = response?.answers?.[key(i)]?.noul;
+      if (typeof p !== 'number') throw new Error(`Jev's response has no ${what} for "${name}"`);
+      return p;
+    }),
+  );
   return { nouls, raw: { request, response } };
 }
 

@@ -9,6 +9,7 @@ const QUESTIONS = {
   unwanted: { label: 'ไม่เอา', text: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' },
 };
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
+const unwantedLine = (x) => x != null && <p className="calc">ไม่เอา {pct(x)}</p>;
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
 
@@ -120,7 +121,9 @@ function App() {
           <aside aria-label="คำถาม">
             {status?.result && <Split split={status.result.split} />}
             <h2>คำถาม</h2>
-            {Object.keys(QUESTIONS).map((q) => <QuestionCard key={q} q={q} result={status?.result} />)}
+            {Object.keys(QUESTIONS)
+              .filter((q) => !status?.result || status.result.answers[q])
+              .map((q) => <QuestionCard key={q} q={q} result={status?.result} />)}
           </aside>
           <section aria-label="ผลการค้นหา">
             {!status && <p>ยังไม่ได้ค้นหา</p>}
@@ -136,8 +139,7 @@ function App() {
 }
 
 function searchCalls(parser, { raw, relatednessRaw }) {
-  const parserCalls = parser === 'jev' ? [['Wanted', raw.wanted], ['Unwanted', raw.unwanted]] : [['Parser', raw]];
-  return [...parserCalls, ['Relatedness', relatednessRaw]];
+  return parser === 'jev' ? [['Wanted', raw.wanted], ['Relatedness and unwanted', relatednessRaw]] : [['Parser', raw]];
 }
 
 function FilterChoices({ legend, unit, choices, value, onChange }) {
@@ -208,11 +210,14 @@ function Results({ result: { menuItems, restaurants }, onOpen }) {
             <span className="price">{m.price} บาท</span>
           </h3>
           <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
-          <p className="calc">
-            มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
-            {m.factors.exclusion.toFixed(2)}
-          </p>
+          {m.factors && (
+            <p className="calc">
+              มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
+              {m.factors.exclusion.toFixed(2)}
+            </p>
+          )}
           {relatednessLine(m.relatedness)}
+          {unwantedLine(m.unwantedProbability)}
         </article>
       ))}
       {restaurants.length > 0 && (
@@ -225,7 +230,7 @@ function Results({ result: { menuItems, restaurants }, onOpen }) {
                   <button type="button" className="open" onClick={(e) => onOpen(menuItems.find((m) => m.restaurant.id === r.id), e.currentTarget)}>{r.name}</button>
                 </h3>
                 <p>{categoryNames(r.categories)}</p>
-                <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)} · มั่นใจ {pct(r.confidence)}</p>
+                <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)}{r.confidence != null && ` · มั่นใจ ${pct(r.confidence)}`}</p>
                 {relatednessLine(r.relatedness)}
               </article>
             ))}

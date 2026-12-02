@@ -27,23 +27,6 @@ const WANTED_KEYS = [
   'type_dessert',
   'type_drink',
 ];
-const UNWANTED_KEYS = [
-  'unwanted_fried_chicken',
-  'unwanted_chicken_rice',
-  'unwanted_kaphrao',
-  'unwanted_fried_rice',
-  'unwanted_noodles',
-  'unwanted_som_tam',
-  'unwanted_larb',
-  'unwanted_pork_leg_rice',
-  'unwanted_red_crispy_pork',
-  'unwanted_suki_shabu',
-  'unwanted_sushi_japanese',
-  'unwanted_burger_pizza',
-  'unwanted_tom_yum',
-  'unwanted_dessert',
-  'unwanted_drink',
-];
 
 describe('Regex parser search', () => {
   it('"ไก่ทอด" with no filters shows all 14 ไก่ทอด menu items, even the priciest and the 40 min one', async () => {
@@ -300,149 +283,173 @@ describe('a failing tokenizer server', () => {
 describe('Jev parser search (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const bothParts = 'อะไรก็ได้ที่ไม่ใช่ไก่ทอด';
+  const DESSERT_NAMES = ['บัวลอยไข่หวาน', 'ทับทิมกรอบ', 'ลอดช่องสิงคโปร์', 'บิงซูมะม่วง', 'โทสต์เนยน้ำตาล', 'ครัวซองต์', 'ไอศกรีมกะทิ', 'ไอศกรีมวานิลลา', 'โมจิ'];
+  const given = (values, key) => (Object.hasOwn(values, key) ? values[key] : 0.1);
   let sent;
-  const jev = ({ wanted = {}, unwanted = {}, query = bothParts, hold = () => {} } = {}) => {
+  // wanted: { food type: P }, related and unwanted: { menu item name: P }; anything not given answers 0.1.
+  const jev = ({ query = 'ของหวานไม่เอาบิงซู', wanted = { dessert: 0.9 }, related = {}, unwanted = {}, ...filters } = {}) => {
     sent = [];
-    const given = Object.fromEntries([
-      ...Object.entries(wanted).map(([t, p]) => [`type_${t}`, p]),
-      ...Object.entries(unwanted).map(([t, p]) => [`unwanted_${t}`, p]),
-    ]);
     vi.stubGlobal('fetch', async (url, init) => {
       if (url !== 'https://api.typesafe.ai/v1/systemone') return realFetch(url, init);
       const request = JSON.parse(init.body);
-      if (!('m0' in request.questions)) sent.push(request);
-      await hold();
+      sent.push(request);
       const answers = Object.fromEntries(
-        Object.keys(request.questions).map((key) => [key, { noul: key in given ? given[key] : 0.1 }]),
+        Object.entries(request.questions).map(([key, q]) => {
+          if (key.startsWith('type_')) return [key, { noul: given(wanted, key.slice('type_'.length)) }];
+          if (key.startsWith('u')) return [key, { noul: given(unwanted, q.instructions.candidate) }];
+          return [key, { noul: given(related, q.instructions.match(/"(.+)"/)[1]) }];
+        }),
       );
       return new Response(JSON.stringify({ answers }));
     });
-    return search(db, query, 'jev', { apiKey: 'dummy', tokenizerUrl });
+    return search(db, query, 'jev', { apiKey: 'dummy', tokenizerUrl, ...filters });
   };
+  const askedNames = (request, prefix) =>
+    Object.entries(request.questions)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([, q]) => q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]);
 
-  it('does not choose an unwanted food type at exactly 0.5, and does at 0.51', async () => {
-    const { answers, menuItems } = await jev({ unwanted: { fried_chicken: 0.5, drink: 0.51 } });
-    expect(answers.unwanted.chosen).toEqual(['drink']);
-    expect(shownTypes(menuItems)).toContain('fried_chicken');
-    expect(shownTypes(menuItems)).not.toContain('drink');
-    expect(answers.unwanted).not.toHaveProperty('confidence');
-  });
-
-  it('chooses every unwanted food type over 0.5 and hides all their menu items', async () => {
-    const { answers, menuItems } = await jev({ unwanted: { burger_pizza: 0.9, chicken_rice: 0.78 } });
-    expect(answers.unwanted.chosen).toEqual(['chicken_rice', 'burger_pizza']);
-    expect(answers.unwanted.probabilities).toMatchObject({ burger_pizza: 0.9, chicken_rice: 0.78, none: 0 });
-    expect(shownTypes(menuItems)).not.toContain('chicken_rice');
-    expect(shownTypes(menuItems)).not.toContain('burger_pizza');
-    expect(shownTypes(menuItems)).toContain('fried_chicken');
-    for (const m of menuItems) expect(m.factors.exclusion).toBe(1);
-  });
-
-  it('chooses ไม่มี with P 1 when no food type is over 0.5, and a leak below 0.5 hides nothing', async () => {
-    const { answers, menuItems } = await jev({ unwanted: { fried_chicken: 0.49 } });
-    expect(answers.unwanted.chosen).toEqual(['none']);
-    expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
-    expect(answers.unwanted.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, none: 1 });
-    expect(menuItems).toHaveLength(95);
-  });
-
-  it('hides a menu item with two food types when one of them is unwanted', async () => {
-    const { menuItems } = await jev({ unwanted: { chicken_rice: 0.9 } });
-    expect(ids(menuItems)).not.toContain('khao-man-kai-tod-55');
-    expect(ids(menuItems)).toContain('fried-chicken-65');
+  it('sends one parser request, the 15 wanted nouls about the text outside negation, and gives no unwanted answer', async () => {
+    const { answers, raw } = await jev();
+    expect(sent[0]).toEqual(raw.wanted.request);
+    expect(raw.wanted.request).toMatchObject({ state: { query: 'ของหวาน' }, model: 'jev-latest' });
+    expect(Object.keys(raw.wanted.request.questions)).toEqual(WANTED_KEYS);
+    for (const q of Object.values(raw.wanted.request.questions)) expect(q.type).toBe('noul');
+    expect(raw.wanted.request.questions.type_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
+    expect(raw.wanted.response.answers.type_drink).toEqual({ noul: 0.1 });
+    expect(raw).not.toHaveProperty('unwanted');
+    expect(answers).not.toHaveProperty('unwanted');
+    expect(answers.type.chosen).toEqual(['dessert']);
+    expect(sent).toHaveLength(2);
   });
 
   it('does not choose a wanted food type at exactly 0.5, and does at 0.51', async () => {
-    const { answers, menuItems } = await jev({ wanted: { fried_chicken: 0.5, drink: 0.51 } });
+    const { answers, menuItems } = await jev({ query: 'อะไรก็ได้', wanted: { fried_chicken: 0.5, drink: 0.51 } });
     expect(answers.type.chosen).toEqual(['drink']);
     expect(menuItems).toHaveLength(17);
     for (const m of menuItems) expect(m.foodTypes).toContain('drink');
     expect(answers.type).not.toHaveProperty('confidence');
   });
 
-  it('chooses every wanted food type over 0.5 and shows all their menu items with match confidence 1', async () => {
-    const { answers, menuItems } = await jev({ wanted: { fried_chicken: 0.59, chicken_rice: 0.9 } });
+  it('chooses every wanted food type over 0.5 and shows all their menu items', async () => {
+    const { answers, menuItems } = await jev({ query: 'อะไรก็ได้', wanted: { fried_chicken: 0.59, chicken_rice: 0.9 } });
     expect(answers.type.chosen).toEqual(['fried_chicken', 'chicken_rice']);
     expect(answers.type.probabilities).toMatchObject({ fried_chicken: 0.59, chicken_rice: 0.9, unspecified: 0 });
     expect(shownTypes(menuItems)).toEqual(expect.arrayContaining(['fried_chicken', 'chicken_rice']));
-    for (const m of menuItems) {
-      expect(m.foodTypes.some((t) => ['fried_chicken', 'chicken_rice'].includes(t))).toBe(true);
-      expect(m.factors).toEqual({ type: 1, exclusion: 1 });
-      expect(m.confidence).toBe(1);
-    }
+    for (const m of menuItems) expect(m.foodTypes.some((t) => ['fried_chicken', 'chicken_rice'].includes(t))).toBe(true);
   });
 
-  it('chooses ไม่ระบุ with P 1 when no food type is wanted, and shows everything that is not unwanted', async () => {
-    const { answers, menuItems } = await jev({ wanted: { fried_chicken: 0.49 }, unwanted: { drink: 0.9 } });
+  it('chooses ไม่ระบุ with P 1 when no food type is wanted, and asks about all 85 menu item names', async () => {
+    const { answers, menuItems, relatednessRaw } = await jev({ query: 'อะไรก็ได้', wanted: { fried_chicken: 0.49 } });
     expect(answers.type.chosen).toEqual(['unspecified']);
     expect(Object.keys(answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(answers.type.probabilities).toMatchObject({ fried_chicken: 0.49, drink: 0.1, unspecified: 1 });
-    expect(menuItems).toHaveLength(78);
-    expect(shownTypes(menuItems)).not.toContain('drink');
+    expect(menuItems).toHaveLength(95);
+    expect(askedNames(relatednessRaw.request, 'm')).toHaveLength(85);
   });
 
-  it('hides a food type that is both wanted and unwanted', async () => {
-    const { menuItems } = await jev({ wanted: { fried_chicken: 0.9 }, unwanted: { fried_chicken: 0.9 } });
-    expect(menuItems).toEqual([]);
+  it.each([undefined, '0.9'])('throws an error naming type_tom_yum when its noul is %s', async (bad) => {
+    await expect(jev({ wanted: { tom_yum: bad } })).rejects.toThrow('"type_tom_yum"');
   });
 
-  it.each([
-    ['type_tom_yum', 'wanted', undefined],
-    ['type_tom_yum', 'wanted', '0.9'],
-    ['unwanted_tom_yum', 'unwanted', undefined],
-    ['unwanted_tom_yum', 'unwanted', '0.9'],
-  ])('throws an error naming %s when the %s noul is %s', async (key, side, bad) => {
-    await expect(jev({ [side]: { tom_yum: bad } })).rejects.toThrow(`"${key}"`);
-  });
-
-  it('asks the 15 wanted nouls about the text outside negation and the 15 unwanted ones about the text inside', async () => {
-    const { raw } = await jev();
-    const { wanted, unwanted } = raw;
-    expect(sent).toEqual([wanted.request, unwanted.request]);
-    expect(wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-latest' });
-    expect(unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-latest' });
-    expect(Object.keys(wanted.request.questions)).toEqual(WANTED_KEYS);
-    expect(Object.keys(unwanted.request.questions)).toEqual(UNWANTED_KEYS);
-    for (const q of Object.values(wanted.request.questions)) expect(q.type).toBe('noul');
-    expect(wanted.request.questions.type_burger_pizza.instructions).toContain('เบอร์เกอร์/พิซซ่า');
-    expect(Object.values(unwanted.request.questions)).toEqual(Object.values(wanted.request.questions));
-    expect(wanted.response.answers.type_drink).toEqual({ noul: 0.1 });
-  });
-
-  it('sends the two parser requests at the same time', async () => {
-    let calls = 0;
-    let release;
-    const bothSent = new Promise((done) => (release = done));
-    const { raw } = await jev({ hold: () => (++calls === 2 && release(), bothSent) });
-    expect(raw.unwanted.request.state).toEqual({ query: 'ไก่ทอด' });
-  });
-
-  it('sends one parser request for a query with no negation word, and answers ไม่มี with P 1', async () => {
-    const { answers, raw } = await jev({ query: 'อะไรก็ได้', unwanted: { drink: 0.9 } });
-    expect(sent).toEqual([raw.wanted.request]);
-    expect(raw.unwanted).toBeNull();
-    expect(answers.unwanted.chosen).toEqual(['none']);
-    expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
-    for (const [k, p] of Object.entries(answers.unwanted.probabilities)) expect(p).toBe(k === 'none' ? 1 : 0);
-  });
-
-  it('sends no wanted request for a query that is only a negation scope, and answers ไม่ระบุ with P 1', async () => {
-    const { answers, raw } = await jev({ query: 'ไม่เอาไก่ทอด', wanted: { drink: 0.9 } });
-    expect(sent).toEqual([raw.unwanted.request]);
+  it('sends no wanted request for a query that is only a negation scope, answers ไม่ระบุ with P 1, and asks about every name', async () => {
+    const { answers, raw, relatednessRaw } = await jev({ query: 'ไม่เอาบิงซู', wanted: { drink: 0.9 } });
     expect(raw.wanted).toBeNull();
+    expect(sent).toEqual([relatednessRaw.request]);
     expect(answers.type.chosen).toEqual(['unspecified']);
-    expect(Object.keys(answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     for (const [k, p] of Object.entries(answers.type.probabilities)) expect(p).toBe(k === 'unspecified' ? 1 : 0);
+    expect(relatednessRaw.request.state).toEqual({ query: 'ไม่เอาบิงซู', unwanted: 'บิงซู' });
+    expect(askedNames(relatednessRaw.request, 'm')).toHaveLength(85);
+    expect(askedNames(relatednessRaw.request, 'u')).toHaveLength(85);
+  });
+
+  describe('the unwanted question', () => {
+    it('is asked once per unique name, in the relatedness request, with the text inside negation in its state', async () => {
+      const { relatednessRaw } = await jev();
+      const { request } = relatednessRaw;
+      expect(sent[1]).toEqual(request);
+      expect(request).toMatchObject({ state: { query: 'ของหวานไม่เอาบิงซู', unwanted: 'บิงซู' }, model: 'jev-latest' });
+      expect(askedNames(request, 'm').sort()).toEqual([...DESSERT_NAMES].sort());
+      expect(askedNames(request, 'u').sort()).toEqual([...DESSERT_NAMES].sort());
+      expect(Object.keys(request.questions)).toHaveLength(18);
+      const name = request.questions.u0.instructions.candidate;
+      expect(request.questions.m0.instructions).toContain(`"${name}"`);
+      expect(request.questions.u0).toEqual({
+        type: 'noul',
+        instructions: { candidate: name, question: 'เมนู `candidate` เป็นอาหารที่ `unwanted` เอ่ยถึงไหม' },
+        criteria: {
+          true: 'ใช่ `candidate` คืออาหารที่ระบุใน `unwanted` หรือเป็นอาหารชนิดนั้น',
+          false: 'ไม่ใช่ `candidate` ไม่ใช่อาหารที่ระบุใน `unwanted` และไม่ใช่อาหารชนิดนั้น',
+        },
+      });
+    });
+
+    it('is not asked, and unwanted is left out of the state, when there is no text inside negation', async () => {
+      const { relatednessRaw, menuItems } = await jev({ query: 'ของหวาน' });
+      expect(sent).toHaveLength(2);
+      expect(relatednessRaw.request.state).toEqual({ query: 'ของหวาน' });
+      expect(askedNames(relatednessRaw.request, 'm')).toHaveLength(9);
+      expect(Object.keys(relatednessRaw.request.questions)).toHaveLength(9);
+      expect(menuItems).toHaveLength(9);
+      for (const m of menuItems) expect(m).not.toHaveProperty('unwantedProbability');
+    });
+
+    it('hides a menu item whose unwanted probability is over 0.5 and shows one at exactly 0.5', async () => {
+      const { menuItems } = await jev({ unwanted: { บิงซูมะม่วง: 0.51, โมจิ: 0.5 } });
+      expect(ids(menuItems)).not.toContain('cafe-tai-ton-mai-1');
+      expect(menuItems).toHaveLength(8);
+      expect(menuItems.find((m) => m.name === 'โมจิ').unwantedProbability).toBe(0.5);
+      expect(menuItems.find((m) => m.name === 'ครัวซองต์').unwantedProbability).toBe(0.1);
+    });
+
+    it.each([undefined, '0.9'])('makes the search throw, naming the menu item, when its answer is %s', async (bad) => {
+      await expect(jev({ unwanted: { โมจิ: bad } })).rejects.toThrow('unwanted probability for "โมจิ"');
+    });
+  });
+
+  it('asks only about menu items with a wanted food type within the filters', async () => {
+    const { relatednessRaw, menuItems } = await jev({ maxPrice: 50 });
+    const cheap = ['บัวลอยไข่หวาน', 'ทับทิมกรอบ', 'ลอดช่องสิงคโปร์', 'ไอศกรีมกะทิ', 'ไอศกรีมวานิลลา', 'โมจิ'];
+    expect(askedNames(relatednessRaw.request, 'u').sort()).toEqual(cheap.sort());
+    expect(menuItems.map((m) => m.name).sort()).toEqual(cheap.sort());
+  });
+
+  it('makes no relatedness call and shows nothing when no menu item is left after the filters', async () => {
+    const { relatednessRaw, menuItems, restaurants } = await jev({ maxMinutes: 0 });
+    expect(sent).toHaveLength(1);
+    expect(relatednessRaw).toBeNull();
+    expect(menuItems).toEqual([]);
+    expect(restaurants).toEqual([]);
+  });
+
+  it('gives menu items no match confidence or factors, and sorts them by relatedness, then cheapest, then fastest', async () => {
+    const related = { ชาเย็น: 0.9, ข้าวมันไก่ต้ม: 0.9, ส้มตำไทย: 0.8 };
+    const { menuItems, restaurants } = await jev({ query: 'อะไรก็ได้', wanted: {}, related });
+    expect(ids(menuItems.slice(0, 6))).toEqual([
+      'kha-moo-fast-4',
+      'kha-moo-slow-4',
+      'far-fried-chicken-2',
+      'near-chicken-rice-2',
+      'near-fried-chicken-6',
+      'isan-nua-1',
+    ]);
+    expect(menuItems[0].relatedness).toBe(0.9);
+    for (const m of menuItems) {
+      expect(m).not.toHaveProperty('confidence');
+      expect(m).not.toHaveProperty('factors');
+    }
+    expect(ids(restaurants)).toEqual(['kha-moo-fast', 'kha-moo-slow', 'far-fried-chicken', 'near-chicken-rice', 'near-fried-chicken']);
+    for (const r of restaurants) expect(r).not.toHaveProperty('confidence');
+    expect(restaurants[0].relatedness).toBe(0.9);
   });
 });
 
 describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', { timeout: 30_000 }, () => {
   const jev = (query) => search(db, query, 'jev', { apiKey: process.env.TYPESAFE_API_KEY, tokenizerUrl });
 
-  it('"ไก่ทอด" asks only the wanted question and shows all 14 ไก่ทอด menu items', async () => {
+  it('"ไก่ทอด" asks no unwanted question and shows all 14 ไก่ทอด menu items', async () => {
     const result = await jev('ไก่ทอด');
-    expect(result.raw.unwanted).toBeNull();
+    expect(result.relatednessRaw.request.state).toEqual({ query: 'ไก่ทอด' });
     expect(Object.keys(result.answers.type.probabilities)).toEqual(Object.keys(TYPE_OPTIONS));
     expect(result.menuItems.filter((m) => m.foodTypes.includes('fried_chicken'))).toHaveLength(14);
   });
@@ -451,7 +458,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
     const { answers, menuItems } = await jev('ข้าวไก่ทอด');
     expect(answers.type.chosen).toEqual(expect.arrayContaining(['chicken_rice', 'fried_chicken']));
     expect(shownTypes(menuItems)).toEqual(expect.arrayContaining(['chicken_rice', 'fried_chicken']));
-    for (const m of menuItems) expect(m.confidence).toBe(1);
     const relatedness = menuItems.map((m) => m.relatedness);
     expect(relatedness).toEqual([...relatedness].sort((a, b) => b - a));
   });
@@ -489,25 +495,24 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(new Set(kekHuay.map((m) => m.relatedness)).size).toBe(1);
 
       for (const m of menuItems) {
-        expect(m.confidence).toBe(1);
         expect(m.relatedness).toBeGreaterThanOrEqual(0);
         expect(m.relatedness).toBeLessThanOrEqual(1);
       }
-      expectSortedBy(menuItems, (m) => m.relatedness, (m) => m.confidence, (m) => -m.price, (m) => -m.deliveryMinutes);
+      expectSortedBy(menuItems, (m) => m.relatedness, (m) => -m.price, (m) => -m.deliveryMinutes);
 
       expect(ids(restaurants)).toEqual([...new Set(menuItems.map((m) => m.restaurant.id))].slice(0, 5));
       expect(restaurants[0].relatedness).toBe(menuItems[0].relatedness);
     });
   });
 
-  describe('unwanted food types', () => {
-    it('asks the two questions in two calls, one per part, with P for every food type plus ไม่มี', async () => {
-      const { raw, answers } = await jev('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
-      expect(raw.wanted.request).toMatchObject({ state: { query: 'อะไรก็ได้ที่' }, model: 'jev-latest' });
-      expect(raw.unwanted.request).toMatchObject({ state: { query: 'ไก่ทอด' }, model: 'jev-latest' });
-      expect(Object.keys(raw.wanted.request.questions)).toEqual(WANTED_KEYS);
-      expect(Object.keys(raw.unwanted.request.questions)).toEqual(UNWANTED_KEYS);
-      expect(Object.keys(answers.unwanted.probabilities)).toEqual(Object.keys(UNWANTED_OPTIONS));
+  describe('negation', () => {
+    it('"ของหวานไม่เอาบิงซู" hides บิงซูมะม่วง as unwanted and shows every other dessert', async () => {
+      const { raw, relatednessRaw, menuItems } = await jev('ของหวานไม่เอาบิงซู');
+      expect(raw.wanted.request).toMatchObject({ state: { query: 'ของหวาน' }, model: 'jev-latest' });
+      expect(relatednessRaw.request.state).toEqual({ query: 'ของหวานไม่เอาบิงซู', unwanted: 'บิงซู' });
+      expect(ids(menuItems).sort()).toEqual(
+        ['bua-loy-1', 'bua-loy-2', 'bua-loy-3', 'cafe-tai-ton-mai-2', 'cafe-tai-ton-mai-3', 'shabu-ari-5', 'shabu-mor-diew-4', 'sushi-oto-6'].sort(),
+      );
     });
 
     it('"ของหวานไม่เอาเครื่องดื่ม" shows dessert menu items and no drinks', async () => {
@@ -535,10 +540,12 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
       expect(ids(menuItems)).toContain('near-chicken-rice-2');
     });
 
-    it('"อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่" hides เบอร์เกอร์/พิซซ่า and ข้าวมันไก่ and still shows ไก่ทอด', async () => {
-      const types = shownTypes((await jev('อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่')).menuItems);
-      for (const t of ['burger_pizza', 'chicken_rice']) expect(types).not.toContain(t);
-      expect(types).toContain('fried_chicken');
+    it('"อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่" hides พิซซ่า and ข้าวมันไก่, and still shows ไก่ทอด and, rejecting by name, burgers', async () => {
+      const { menuItems } = await jev('อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่');
+      const names = menuItems.map((m) => m.name);
+      expect(names.filter((n) => n.includes('พิซซ่า') || n.includes('ข้าวมันไก่'))).toEqual([]);
+      expect(shownTypes(menuItems)).toContain('fried_chicken');
+      expect(names).toContain('ชีสเบอร์เกอร์');
     });
 
     it('"ไม่เอาไก่ทอด เอาข้าวผัด" shows only ข้าวผัด menu items, none with ไก่ทอด', async () => {

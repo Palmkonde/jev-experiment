@@ -72,8 +72,6 @@ export const MAX_TOP_UPS = 3;
 
 export const JEV_MODEL = 'jev-latest';
 
-export const RELATEDNESS_GATE = 0.8;
-
 export const relatednessQuestion = (name) => ({
   type: 'noul',
   instructions: `เมนู "${name}" กับคำค้นหาเกี่ยวข้องกันไหม`,
@@ -91,6 +89,17 @@ export const goesWithQuestion = (name) => ({
 
 export const MIN_NOUL_PROBABILITY = 0.5;
 
+export const MAX_UNWANTED_PROBABILITY = 0.5;
+
+export const unwantedQuestion = (name) => ({
+  type: 'noul',
+  instructions: { candidate: name, question: 'เมนู `candidate` เป็นอาหารที่ `unwanted` เอ่ยถึงไหม' },
+  criteria: {
+    true: 'ใช่ `candidate` คืออาหารที่ระบุใน `unwanted` หรือเป็นอาหารชนิดนั้น',
+    false: 'ไม่ใช่ `candidate` ไม่ใช่อาหารที่ระบุใน `unwanted` และไม่ใช่อาหารชนิดนั้น',
+  },
+});
+
 const foodNoul = (label) => ({
   type: 'noul',
   instructions: `ข้อความค้นหาบอกชื่ออาหารที่จัดอยู่ในประเภท "${label}" ใช่ไหม? จะเอ่ยชื่อประเภทเอง หรือชื่ออาหารอย่างใดอย่างหนึ่งในประเภทนี้ก็นับ ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
@@ -100,5 +109,4 @@ const foodNoul = (label) => ({
   },
 });
 
-const nouls = (prefix) => Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`${prefix}_${k}`, foodNoul(label)]));
-export const JEV_QUESTIONS = { type: nouls('type'), unwanted: nouls('unwanted') };
+export const JEV_QUESTIONS = { type: Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`type_${k}`, foodNoul(label)])) };

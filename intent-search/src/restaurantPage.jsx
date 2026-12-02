@@ -24,7 +24,8 @@ export function RestaurantPage({ restaurant, basket, parser, status, onToggle, o
 
   const inBasket = new Set(basket.items.map((m) => m.id));
   const total = basket.items.reduce((sum, m) => sum + m.price, 0);
-  const unwanted = status.result?.answers.unwanted.chosen.filter((k) => k !== 'none');
+  // shortcut: after the Jev parser top-ups get no unwanted food types and drop nothing, until ticket 02 sends the text inside negation.
+  const unwanted = status.result && (status.result.answers.unwanted?.chosen.filter((k) => k !== 'none') ?? []);
   const topUpParams = unwanted
     ? String(new URLSearchParams({ restaurant: restaurant.id, parser, basket: [...inBasket].join(), unwanted: unwanted.join() }))
     : null;
