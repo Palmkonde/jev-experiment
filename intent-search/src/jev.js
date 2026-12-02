@@ -33,11 +33,14 @@ export async function askRelatedness(query, inside, names, apiKey) {
   return { relatedness: byName(nouls[0]), unwanted: byName(nouls[1]), raw };
 }
 
-export async function askGoesWith(basketNames, candidates, apiKey) {
-  const request = { model: JEV_MODEL, state: { basket: basketNames } };
+// Asks goes-with, and the unwanted question when the text inside negation is not empty, in one request.
+export async function askGoesWith(basketNames, candidates, inside, apiKey) {
+  const request = { model: JEV_MODEL, state: { basket: basketNames, ...(inside && { unwanted: inside }) } };
   const kinds = [{ key: (i) => candidates[i].id, question: goesWithQuestion, what: 'goes-with probability' }];
+  if (inside) kinds.push({ key: (i) => `unwanted-${candidates[i].id}`, question: unwantedQuestion, what: 'unwanted probability' });
   const { nouls, raw } = await askNouls(request, candidates.map((m) => m.name), kinds, apiKey);
-  return { probabilities: Object.fromEntries(candidates.map((m, i) => [m.id, nouls[0][i]])), raw };
+  const byId = (list) => (list ? Object.fromEntries(candidates.map((m, i) => [m.id, list[i]])) : null);
+  return { probabilities: byId(nouls[0]), unwantedProbabilities: byId(nouls[1]), raw };
 }
 
 // One request with a noul per name for each kind ({ key: (i) => question key, question: (name) => noul, what }),

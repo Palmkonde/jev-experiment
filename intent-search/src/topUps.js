@@ -1,12 +1,17 @@
-import { FOOD_TYPES, MAX_TOP_UPS, MIN_SPEND } from './constants.js';
+import { FOOD_TYPES, MAX_TOP_UPS, MAX_UNWANTED_PROBABILITY, MIN_SPEND } from './constants.js';
 import { askGoesWith } from './jev.js';
 import { menu } from './menu.js';
 import { checkParser, readMenuItems } from './search.js';
 
-// topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], apiKey }) -> Promise<{ probabilities, topUps, raw }>.
+// topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], inside, apiKey })
+//   -> Promise<{ probabilities, unwantedProbabilities, topUps, raw }>.
+// unwanted: the Regex parser's unwanted food types. inside: the text inside negation as spaced words (split.insideWords),
+// which the Jev goes-with call asks the unwanted question about when it is not empty.
 // probabilities ({ menu item id: goes-with probability } of every menu item not in the basket) and raw ({ request, response }
-// of the goes-with call) are null when Jev is not called. Rejects on a bad argument or a failed Jev call.
-export async function topUps(db, { restaurantId, parser, basket, unwanted, apiKey }) {
+// of the goes-with call) are null when Jev is not called; unwantedProbabilities ({ menu item id: unwanted probability }, the
+// same menu items) also when inside is empty. A menu item over MAX_UNWANTED_PROBABILITY is in no top-up.
+// Rejects on a bad argument or a failed Jev call.
+export async function topUps(db, { restaurantId, parser, basket, unwanted, inside = '', apiKey }) {
   checkParser(parser);
   const badType = unwanted.find((t) => !Object.hasOwn(FOOD_TYPES, t));
   if (badType !== undefined) throw new Error(`Unknown food type "${badType}"`);
@@ -17,13 +22,15 @@ export async function topUps(db, { restaurantId, parser, basket, unwanted, apiKe
     if (!menuItems.some((m) => m.id === id)) throw new Error(`Basket id "${id}" is not on this restaurant's menu`);
   });
   let probabilities = null;
+  let unwantedProbabilities = null;
   let raw = null;
   const candidates = menuItems.filter((m) => !basket.includes(m.id));
   if (parser === 'jev' && basket.length && candidates.length) {
     const basketNames = basket.map((id) => menuItems.find((m) => m.id === id).name);
-    ({ probabilities, raw } = await askGoesWith(basketNames, candidates, apiKey));
+    ({ probabilities, unwantedProbabilities, raw } = await askGoesWith(basketNames, candidates, inside, apiKey));
   }
-  return { probabilities, topUps: pickTopUps({ menuItems, basket, unwanted, probabilities }), raw };
+  const kept = menuItems.filter((m) => !(unwantedProbabilities?.[m.id] > MAX_UNWANTED_PROBABILITY));
+  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, unwanted, probabilities }), raw };
 }
 
 // pickTopUps({ menuItems: [{ id, price, foodTypes }] in menu order, basket: [id], unwanted: [food type],

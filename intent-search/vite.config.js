@@ -10,8 +10,9 @@ import { topUps } from './src/topUps.js';
 // GET /api/search?q=<query>&parser=regex|jev[&maxPrice=N][&maxMinutes=N] -> the search result as JSON.
 // A missing or empty filter means no filter.
 // GET /api/menu?restaurant=<id> -> the restaurant's menu items as JSON.
-// GET /api/top-ups?restaurant=<id>&parser=regex|jev&basket=<id,id>&unwanted=<foodType,foodType> -> the top-ups as JSON.
-// basket and unwanted may be empty.
+// GET /api/top-ups?restaurant=<id>&parser=regex|jev&basket=<id,id>&unwanted=<foodType,foodType>[&inside=<text>]
+// -> the top-ups as JSON. unwanted is the Regex parser's unwanted food types; inside is the search's text inside negation
+// (split.insideWords), asked about by the Jev parser. basket, unwanted and inside may be empty.
 // All answer 500 with { error } when they throw.
 function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
   return {
@@ -48,6 +49,7 @@ function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
           parser: params.get('parser'),
           basket: list('basket'),
           unwanted: list('unwanted'),
+          inside: params.get('inside') ?? '',
           apiKey,
         });
       });

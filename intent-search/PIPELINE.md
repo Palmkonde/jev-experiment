@@ -135,17 +135,17 @@ Cost, measured on `jev-latest` over 6 calls: the worst case, "อะไรก็
 
 ## 6. Top-ups on the restaurant page
 
-The page asks for top-ups when it opens and after each basket change, with the search result's unwanted food types. The query is not sent and nothing is parsed again. No debounce and no cache.
+The page asks for top-ups when it opens and after each basket change, with the search result's unwanted food types (Regex parser) and its text inside negation as the tokenizer's words joined by spaces (Jev parser). The query is not sent and nothing is parsed again. No debounce and no cache.
 
 ```mermaid
 flowchart TD
-    Q["Top-up request<br/>restaurant, parser, basket, unwanted food types"] --> P{"Jev parser, basket not empty,<br/>and a menu item left outside it?"}
-    P -->|yes| C["A8 A17 Goes-with call, one request<br/>model jev-latest<br/>state = { basket: menu item names }<br/>one noul per menu item not in the basket, unwanted ones too,<br/>keyed by menu item id"]
-    C --> PR["Goes-with probability per menu item<br/>a missing noul or one that is not a number is an error naming it<br/>shown on the menu item as a meter and เข้ากัน N%"]
+    Q["Top-up request<br/>restaurant, parser, basket,<br/>unwanted food types, text inside negation"] --> P{"Jev parser, basket not empty,<br/>and a menu item left outside it?"}
+    P -->|yes| C["A8 A17 Goes-with call, one request<br/>model jev-latest<br/>state = { basket: menu item names, unwanted: text inside negation }<br/>unwanted left out when that text is empty<br/>one goes-with noul per menu item not in the basket, keyed by menu item id<br/>A20 and, only with text inside negation, one unwanted noul beside it,<br/>keyed unwanted-menu item id"]
+    C --> PR["Goes-with and unwanted probability per menu item<br/>a missing noul or one that is not a number is an error naming it<br/>goes-with shown on the menu item as a meter and เข้ากัน N%"]
     P -->|"no: no probabilities"| B
     PR --> B{"A16 Basket not empty<br/>and its total below 80 บาท?"}
     B -->|no| NONE["No top-ups"]
-    B -->|yes| L["Leave out menu items that are in the basket<br/>or have any unwanted food type"]
+    B -->|yes| L["A19 Leave out menu items that are in the basket,<br/>have any unwanted food type (Regex parser)<br/>or an unwanted probability over 0.5 (Jev parser)"]
     L --> M["A16 Every minimal set that brings the basket total to 80 บาท or more<br/>minimal: removing any one menu item drops it below<br/>no set reaches it: no top-ups"]
     M --> O{"Parser"}
     O -->|Jev| J["Score = mean goes-with probability × 80 ÷ basket total after the top-up<br/>highest first, then lower total, fewer menu items, menu order"]
@@ -154,10 +154,10 @@ flowchart TD
     R --> T
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class C,B,M,T adjust
+    class C,B,L,M,T adjust
 ```
 
-Menu order is the order in the seed file. The state holds basket menu item names only: no food types, prices or query. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups.
+Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups.
 
 Why the score and no cut:
 
@@ -196,15 +196,15 @@ sequenceDiagram
     D-->>S: rows
     S-->>B: menu items (never calls Jev)
     Note over B,J: When the page opens and after each basket change
-    B->>S: GET /api/top-ups?restaurant=...&parser=jev&basket=...&unwanted=...
+    B->>S: GET /api/top-ups?restaurant=...&parser=jev&basket=...&unwanted=...&inside=...
     S->>D: load the restaurant's menu items and their food types
     D-->>S: rows
     opt Jev parser, basket not empty and not the whole menu
-        S->>J: POST /v1/systemone, one goes-with noul per menu item not in the basket
-        J-->>S: goes-with probabilities
+        S->>J: POST /v1/systemone, one goes-with noul per menu item not in the basket, and one unwanted noul each when the inside text is not empty
+        J-->>S: goes-with and unwanted probabilities
     end
     S->>S: pick top-ups (chart 6)
-    S-->>B: probabilities, top-ups, raw goes-with request and response
+    S-->>B: probabilities, unwanted probabilities, top-ups, raw goes-with request and response
 ```
 
 ## 8. Data
@@ -265,7 +265,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A16 | Minimum spend, the same for every restaurant | 80 บาท, `MIN_SPEND` in `src/constants.js` |
 | A17 | Thai wording of the goes-with question and its criteria, with the menu item's name only | `goesWithQuestion` in `src/constants.js` |
 | A18 | Top-ups shown on the restaurant page | 3, `MAX_TOP_UPS` in `src/constants.js` |
-| A19 | The unwanted cut: after the Jev parser, a menu item whose unwanted probability is strictly greater than this is hidden | 0.5, `MAX_UNWANTED_PROBABILITY` in `src/constants.js` |
+| A19 | The unwanted cut: after the Jev parser, a menu item whose unwanted probability is strictly greater than this is hidden, and a top-up candidate over it is in no top-up | 0.5, `MAX_UNWANTED_PROBABILITY` in `src/constants.js` |
 | A20 | Thai wording of the unwanted question and its criteria, with the menu item's name only; the text inside negation is in the state as `unwanted` | `unwantedQuestion` in `src/constants.js` |
 
 ## Data rules
@@ -279,8 +279,9 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | ไอศกรีมกะทิ | `shabu-ari` | ชาเขียวเย็น first | overspend counts against a set |
 | บัวลอยไข่หวาน | `bua-loy` | น้ำมะพร้าวปั่น first, ทับทิมกรอบ + ลอดช่องสิงคโปร์ second | a top-up of two menu items |
 | ส้มตำไทย, with ไก่ทอด unwanted | `near-fried-chicken` | none | unwanted food types leave nothing |
+| บัวลอยไข่หวาน, after a Jev search for "ของหวานไม่เอาเครื่องดื่ม" | `bua-loy` | none with น้ำมะพร้าวปั่น | the unwanted question drops the drink that would come first |
 
-- The first three are live cases: they assert those places and the request shape with model `jev-latest`, never probabilities, scores or the version that answers. The fourth needs no Jev and always runs, as do the canned goes-with cases and the picker cases.
+- The first three and the last are live cases: they assert those places and the request shape with model `jev-latest`, never probabilities, scores or the version that answers; the last also asserts น้ำมะพร้าวปั่น's unwanted probability is over A19. The fourth needs no Jev and always runs, as do the canned goes-with and unwanted cases and the picker cases.
 - The tests need Python and uv: `bun run test` starts the tokenizer server (or reuses a running one) and fails, naming the setup step, when it cannot. Setup: install uv, then run `uv sync` in `intent-search/tokenizer` (uv fetches Python 3.12 and the locked packages; without this step the first start downloads them, and must finish within its 60 s wait). The split and the Regex parser cases use the real tokenizer server, and so do the Jev cases.
 - Vitest does not read `.env` for the key (only for `TOKENIZER_PORT`), so to run the live Jev cases export the key in the shell: `TYPESAFE_API_KEY=… bun run test`.
 

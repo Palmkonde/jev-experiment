@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FOOD_TYPES, MIN_SPEND } from './constants.js';
+import { MIN_SPEND } from './constants.js';
 import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
 
 function useReply(path, params) {
@@ -24,10 +24,18 @@ export function RestaurantPage({ restaurant, basket, parser, status, onToggle, o
 
   const inBasket = new Set(basket.items.map((m) => m.id));
   const total = basket.items.reduce((sum, m) => sum + m.price, 0);
-  // shortcut: after the Jev parser top-ups get no unwanted food types and drop nothing, until ticket 02 sends the text inside negation.
-  const unwanted = status.result && (status.result.answers.unwanted?.chosen.filter((k) => k !== 'none') ?? []);
-  const topUpParams = unwanted
-    ? String(new URLSearchParams({ restaurant: restaurant.id, parser, basket: [...inBasket].join(), unwanted: unwanted.join() }))
+  const result = status.result;
+  // The Regex parser gives unwanted food types; the Jev parser has none and asks about the text inside negation instead.
+  const topUpParams = result
+    ? String(
+        new URLSearchParams({
+          restaurant: restaurant.id,
+          parser,
+          basket: [...inBasket].join(),
+          unwanted: (result.answers.unwanted?.chosen.filter((k) => k !== 'none') ?? []).join(),
+          inside: result.split.insideWords,
+        }),
+      )
     : null;
   const reply = useReply('/api/top-ups', topUpParams);
   const toggleButton = (item) => {
@@ -90,9 +98,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, onToggle, o
               <p>เลือกเมนูใส่ตะกร้าก่อน</p>
             ) : (
               <TopUps status={status} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
-            )}
-            {unwanted?.length > 0 && <p>ไม่แนะนำ: {unwanted.map((t) => FOOD_TYPES[t]).join(', ')} (จากคำค้นหา)</p>}
-          </section>
+            )}          </section>
         </aside>
       </div>
       {reply?.raw && <RawPanel pairs={[['Goes-with', reply.raw]]} />}

@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, inject, it, vi } from 'vitest';
 import { rebuildDb } from './db.js';
 import { menu } from './menu.js';
+import { search } from './search.js';
 import { pickTopUps, topUps } from './topUps.js';
 
 const db = rebuildDb(':memory:');
@@ -104,6 +105,7 @@ describe('top-up request', () => {
   it('gives the Regex parser the cheapest top-ups, with no probabilities and no raw call', async () => {
     expect(await ask()).toEqual({
       probabilities: null,
+      unwantedProbabilities: null,
       topUps: [
         { menuItemIds: ['fried-chicken-with-rice-60'], total: 105 },
         { menuItemIds: ['fried-chicken-65'], total: 110 },
@@ -184,6 +186,62 @@ describe('top-up request with the Jev parser (canned responses)', () => {
     expect(raw.request).toEqual(request);
   });
 
+  describe('with text inside negation', () => {
+    const unwantedNoul = (candidate) => ({
+      type: 'noul',
+      instructions: { candidate, question: 'เมนู `candidate` เป็นอาหารที่ `unwanted` เอ่ยถึงไหม' },
+      criteria: {
+        true: 'ใช่ `candidate` คืออาหารที่ระบุใน `unwanted` หรือเป็นอาหารชนิดนั้น',
+        false: 'ไม่ใช่ `candidate` ไม่ใช่อาหารที่ระบุใน `unwanted` และไม่ใช่อาหารชนิดนั้น',
+      },
+    });
+
+    it('sends one unwanted noul per candidate beside its goes-with noul, with the text in the state', async () => {
+      const { raw, unwantedProbabilities } = await ask({ inside: 'ไก่ ทอด' });
+      expect(sent).toHaveLength(1);
+      expect(raw.request).toEqual({
+        model: 'jev-latest',
+        state: { basket: ['ส้มตำไทย'], unwanted: 'ไก่ ทอด' },
+        questions: {
+          'fried-chicken-65': goesWith('ไก่ทอดหาดใหญ่ (เล็ก)'),
+          'unwanted-fried-chicken-65': unwantedNoul('ไก่ทอดหาดใหญ่ (เล็ก)'),
+          'fried-chicken-95': goesWith('ไก่ทอดหาดใหญ่ (ใหญ่)'),
+          'unwanted-fried-chicken-95': unwantedNoul('ไก่ทอดหาดใหญ่ (ใหญ่)'),
+          'fried-chicken-139': goesWith('ไก่ทอดหาดใหญ่ (ครอบครัว)'),
+          'unwanted-fried-chicken-139': unwantedNoul('ไก่ทอดหาดใหญ่ (ครอบครัว)'),
+          'garlic-fried-chicken-rice-70': goesWith('ข้าวไก่ทอดกระเทียม'),
+          'unwanted-garlic-fried-chicken-rice-70': unwantedNoul('ข้าวไก่ทอดกระเทียม'),
+          'fried-chicken-with-rice-60': goesWith('ไก่ทอดกับข้าวสวย'),
+          'unwanted-fried-chicken-with-rice-60': unwantedNoul('ไก่ทอดกับข้าวสวย'),
+        },
+      });
+      expect(unwantedProbabilities).toMatchObject({ 'fried-chicken-65': 0.1, 'fried-chicken-with-rice-60': 0.1 });
+    });
+
+    it('leaves a candidate over 0.5 out of every top-up and keeps one at exactly 0.5', async () => {
+      const nouls = { 'unwanted-fried-chicken-with-rice-60': 0.51, 'unwanted-fried-chicken-65': 0.5 };
+      const reply = await ask({ inside: 'ไก่ ทอด' }, { nouls });
+      expect(reply.unwantedProbabilities['fried-chicken-with-rice-60']).toBe(0.51);
+      expect(reply.topUps).toEqual([
+        { menuItemIds: ['fried-chicken-65'], total: 110 },
+        { menuItemIds: ['garlic-fried-chicken-rice-70'], total: 115 },
+        { menuItemIds: ['fried-chicken-95'], total: 140 },
+      ]);
+    });
+
+    it.each([undefined, '0.9'])('makes the request fail, naming the menu item, when its unwanted answer is %s', async (bad) => {
+      await expect(ask({ inside: 'ไก่ ทอด' }, { nouls: { 'unwanted-fried-chicken-139': bad } })).rejects.toThrow(
+        'unwanted probability for "ไก่ทอดหาดใหญ่ (ครอบครัว)"',
+      );
+    });
+
+    it('asks no unwanted question with the Regex parser', async () => {
+      const reply = await ask({ parser: 'regex', inside: 'ไก่ ทอด' });
+      expect(sent).toEqual([]);
+      expect(reply.unwantedProbabilities).toBeNull();
+    });
+  });
+
   const nouls = {
     'fried-chicken-65': 0.2,
     'fried-chicken-95': 0.8,
@@ -254,5 +312,16 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('planted top-up cases (live API)'
     expect(request).toMatchObject({ model: 'jev-latest', state: { basket: [name] } });
     expect(Object.keys(request.questions)).toEqual(menu(db, restaurantId).menuItems.map((m) => m.id).filter((m) => m !== id));
     for (const q of Object.values(request.questions)) expect(q.type).toBe('noul');
+  });
+
+  it('after a Jev search for "ของหวานไม่เอาเครื่องดื่ม", บัวลอยไข่หวาน at bua-loy gets no top-up with the drink', async () => {
+    const apiKey = process.env.TYPESAFE_API_KEY;
+    const { split } = await search(db, 'ของหวานไม่เอาเครื่องดื่ม', 'jev', { apiKey, tokenizerUrl: inject('tokenizerUrl') });
+    const inside = split.insideWords;
+    const reply = await topUps(db, { restaurantId: 'bua-loy', parser: 'jev', basket: ['bua-loy-1'], unwanted: [], inside, apiKey });
+    expect(reply.raw.request.state.unwanted).toBe(split.insideWords);
+    expect(reply.unwantedProbabilities['bua-loy-4']).toBeGreaterThan(0.5);
+    expect(reply.topUps.length).toBeGreaterThan(0);
+    for (const t of reply.topUps) expect(t.menuItemIds).not.toContain('bua-loy-4');
   });
 });

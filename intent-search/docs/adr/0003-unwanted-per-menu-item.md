@@ -2,7 +2,7 @@
 
 Date: 2026-12-02
 
-Status: accepted. Built for the search; top-ups on the restaurant page follow separately. Replaces the "Two parser requests" section of ADR 0002; the split itself stays.
+Status: accepted. Built for the search and for top-ups on the restaurant page, where the goes-with call carries one unwanted noul per candidate. Replaces the "Two parser requests" section of ADR 0002; the split itself stays.
 
 ## Context
 
