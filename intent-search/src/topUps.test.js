@@ -120,6 +120,11 @@ describe('top-up request', () => {
     expect((await ask({ unwanted: ['fried_chicken'] })).topUps).toEqual([]);
   });
 
+  it('counts a basket menu item with an unwanted food type in the basket total', async () => {
+    const reply = await ask({ basket: ['fried-chicken-65'], unwanted: ['fried_chicken'] });
+    expect(reply.topUps).toEqual([{ menuItemIds: ['near-fried-chicken-6'], total: 110 }]);
+  });
+
   it('lists the menu items with an unwanted food type as dropped, with their food types and no probabilities', async () => {
     const { dropped } = await ask({ unwanted: ['fried_chicken'] });
     expect(dropped.map((m) => m.id)).toEqual([

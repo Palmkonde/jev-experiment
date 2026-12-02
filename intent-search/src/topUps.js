@@ -32,7 +32,7 @@ export async function topUps(db, { restaurantId, parser, basket, unwanted, insid
     ({ probabilities, unwantedProbabilities, raw } = await askGoesWith(basketNames, candidates, inside, apiKey));
   }
   const isDropped = (m) => unwantedProbabilities?.[m.id] > MAX_UNWANTED_PROBABILITY || m.foodTypes.some((t) => unwanted.includes(t));
-  const kept = menuItems.filter((m) => !isDropped(m));
+  const kept = menuItems.filter((m) => basket.includes(m.id) || !isDropped(m));
   const dropped = candidates.filter(isDropped).map((m) => ({
     ...m,
     ...(probabilities && { probability: probabilities[m.id] }),
