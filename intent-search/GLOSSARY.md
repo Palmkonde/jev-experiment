@@ -17,7 +17,7 @@ One thing a restaurant sells, at one price, with one or more food types. Each si
 _Avoid_: dish, food, product, listing
 
 **Food type**:
-The kind of food a menu item is, from a fixed list, such as ไก่ทอด or กะเพรา. Some food types hold two foods, such as เบอร์เกอร์/พิซซ่า: wanting or not wanting either food counts for the whole food type, so "ไม่ใช่พิซซ่า" also hides burgers.
+The kind of food a menu item is, from a fixed list, such as ไก่ทอด or กะเพรา. Some food types hold two foods, such as เบอร์เกอร์/พิซซ่า: wanting either food counts for the whole food type, and so does not wanting it after the Regex parser: there "ไม่ใช่พิซซ่า" also hides burgers.
 _Avoid_: dish, type, menu category
 
 **Delivery time**:

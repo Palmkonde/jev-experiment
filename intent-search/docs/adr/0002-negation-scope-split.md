@@ -2,7 +2,7 @@
 
 Date: 2026-11-30
 
-Status: accepted. Both halves are built: the split with the Regex parser's reading of it, and the two Jev parser requests.
+Status: accepted. The split is built, with the Regex parser's reading of it. The "Two parser requests" section is replaced by [ADR 0003](./0003-unwanted-per-menu-item.md).
 
 ## Context
 
@@ -15,6 +15,8 @@ Each of the Jev parser's 30 nouls (ADR 0001) saw the whole query, and nothing to
 Before either parser reads food types, the search splits the query into the text outside every negation scope and the text inside them. A negation scope runs from a negation word (A14) to the next scope-ending word (A15) or the end of the query. Where a scope stops is then a rule anyone can read and change in one place, the page can show the two parts, and both parsers handle negation the same way, so the parser toggle compares only how each recognises food names.
 
 ### Two parser requests
+
+Replaced by [ADR 0003](./0003-unwanted-per-menu-item.md): the Jev parser now sends only the wanted request, and the text inside negation goes to an unwanted question per menu item name.
 
 The Jev parser asks its 15 wanted nouls about the outside part and its 15 unwanted nouls about the inside part, as two requests sent in parallel, not sending a part that is empty. Jev takes one state per request, so each part needs its own. This replaces ADR 0001's decision to keep all 30 nouls in one request.
 

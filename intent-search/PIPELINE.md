@@ -12,59 +12,60 @@ flowchart TD
     SP --> T{"Parser toggle"}
     T -->|Regex| R["Regex parser<br/>see chart 3"]
     T -->|Jev| J["Jev parser<br/>see chart 2"]
-    R --> A["Answers for type and unwanted<br/>a probability for every option"]
-    J --> A
+    R --> A["Regex: answers for type and unwanted<br/>a probability for every option"]
+    J --> AJ["Jev: answer for type only<br/>the text inside negation waits for chart 5"]
     A --> S
-    DB[("intent.db")] --> S["Match every menu item<br/>see chart 4"]
+    DB[("intent.db")] --> S["Regex: match every menu item<br/>see chart 4"]
     S --> F{"A6 Match confidence ≥ 0.5?"}
     F -->|no| H["Hidden"]
     F -->|yes| L{"Filters, buttons on the page<br/>price ≤ ราคาไม่เกิน: ไม่จำกัด · 50 · 100 · 200 บาท<br/>delivery time ≤ ส่งภายใน: ไม่จำกัด · 15 · 20 · 30 นาที"}
     L -->|no| H
-    L -->|"yes, Regex parser"| M["Menu item cards<br/>highest confidence first, then cheapest, then fastest"]
-    L -->|"yes, Jev parser"| G{"A11 Gate<br/>match confidence ≥ 0.8?"}
-    G -->|no| H
-    G -->|yes| RQ["A12 Relatedness call, once per search<br/>skipped when no menu item passes<br/>see chart 5"]
-    RQ --> MJ["Menu item cards<br/>relatedness first, then confidence, then cheapest, then fastest"]
+    L -->|yes| M["Menu item cards<br/>highest confidence first, then cheapest, then fastest"]
+    AJ --> WT{"Jev: has a wanted food type,<br/>or ไม่ระบุ is chosen?"}
+    DB --> WT
+    WT -->|no| H
+    WT -->|yes| LJ{"The same filters"}
+    LJ -->|no| H
+    LJ -->|yes| RQ["A12 A20 Relatedness and unwanted call, once per search<br/>skipped when no menu item is left<br/>see chart 5"]
+    RQ --> UC{"A19 Unwanted probability > 0.5?<br/>asked only with text inside negation"}
+    UC -->|yes| H
+    UC -->|"no, or not asked"| MJ["Menu item cards<br/>relatedness first, then cheapest, then fastest<br/>no match confidence"]
     M --> RR["A7 Recommended restaurants, top 5<br/>best menu item = its first menu item card<br/>Regex parser: ranked by that menu item's confidence, ties by fastest delivery<br/>Jev parser: in the order of those menu item cards,<br/>so the first one sells the first menu item"]
     MJ --> RR
-    A --> P["Question cards: every chosen food type, and P per option<br/>raw request / response panel, with the relatedness call after the Jev parser"]
+    A --> P["Question cards: every chosen food type, and P per option<br/>Jev parser: the type card only<br/>raw request / response panel: the parser request,<br/>and the relatedness and unwanted call after the Jev parser"]
+    AJ --> P
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class SP,F,G,RQ,RR adjust
+    class SP,F,RQ,UC,RR adjust
 ```
 
-The split happens before either parser reads food types. A negation scope starts at a negation word (A14) and ends at the next scope-ending word (A15) or at the end of the query. Words match whole, so the ขอ at the start of ของหวาน ends nothing; a negation word may be one or several of the tokenizer's words (ไม่ · ใช่). Several stretches on one side are joined with a space. Both parsers read the two parts (charts 2 and 3), so the parser toggle compares only how each recognises food names. Why: [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md).
+The split happens before either parser reads food types. A negation scope starts at a negation word (A14) and ends at the next scope-ending word (A15) or at the end of the query. Words match whole, so the ขอ at the start of ของหวาน ends nothing; a negation word may be one or several of the tokenizer's words (ไม่ · ใช่). Several stretches on one side are joined with a space. The Regex parser reads both parts (chart 3). The Jev parser reads the text outside negation (chart 2) and asks about the text inside negation per menu item name (chart 5). Why: [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md) and [docs/adr/0003-unwanted-per-menu-item.md](./docs/adr/0003-unwanted-per-menu-item.md).
 
 ## 2. Jev parser
 
-The first Jev calls of a search; chart 5 is the last one. Questions and criteria are in Thai. Question keys stay English, and the page shows Thai labels. Each of the two questions is one yes/no question (noul) per food type, keyed `type_<food type key>` and `unwanted_<food type key>`; each names its food type's Thai label, since keys are not sent to the model. Both share one wording (A2), which asks only whether the text names a food of that food type: the part of the split it is asked about is what makes the food wanted or unwanted. The two requests are sent in parallel, and an empty part is not sent. Why: [docs/adr/0001-one-noul-per-food-type.md](./docs/adr/0001-one-noul-per-food-type.md) and [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md).
+The first Jev call of a search; chart 5 is the last one. Questions and criteria are in Thai. Question keys stay English, and the page shows Thai labels. The question is one yes/no question (noul) per food type, keyed `type_<food type key>`; each names its food type's Thai label, since keys are not sent to the model. The wording (A2) asks only whether the text names a food of that food type. It is asked about the text outside negation only. The text inside negation is not sent here: the unwanted question asks about it per menu item name (chart 5). Why: [docs/adr/0001-one-noul-per-food-type.md](./docs/adr/0001-one-noul-per-food-type.md), [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md) and [docs/adr/0003-unwanted-per-menu-item.md](./docs/adr/0003-unwanted-per-menu-item.md).
 
 ```mermaid
 flowchart LR
     O["Text outside negation"] --> E1{"Empty?"}
-    I["Text inside negation"] --> E4{"Empty?"}
     E1 -->|no| REQ1["A8 Wanted request<br/>model jev-latest<br/>state = { query: outside }"]
-    E4 -->|no| REQ4["A8 Unwanted request<br/>model jev-latest<br/>state = { query: inside }"]
     E1 -->|"yes: not sent"| O1
-    E4 -->|"yes: not sent"| O4
-    REQ1 --> T1["A1 A2 wanted · 15 nouls<br/>one per food type"]
-    REQ4 --> T4["A1 A2 unwanted · 15 nouls<br/>one per food type"]
+    REQ1 --> T1["A1 A2 15 nouls<br/>one per food type"]
     T1 --> C1{"A13 noul probability > 0.5?"}
     C1 --> O1["Type answer<br/>chosen = every food type over the cut, or ไม่ระบุ when none is<br/>P per food type = its noul probability<br/>P(ไม่ระบุ) = 1 when chosen, else 0"]
-    T4 --> C4{"A13 noul probability > 0.5?"}
-    C4 --> O4["Unwanted answer<br/>chosen = every food type over the cut, or ไม่มี when none is<br/>P per food type = its noul probability<br/>P(ไม่มี) = 1 when chosen, else 0"]
+    I["Text inside negation"] --> NI["Not asked here: chart 5"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class REQ1,REQ4,T1,T4,C1,C4 adjust
+    class REQ1,T1,C1 adjust
 ```
 
-A part that was not sent answers ไม่ระบุ or ไม่มี at P 1, with every food type at P 0.
+When the text outside negation is empty, nothing is sent and the type answer is ไม่ระบุ at P 1, with every food type at P 0. There is no unwanted answer after the Jev parser.
 
-Cost, from the response's `usage` over the 5 live runs on `jev-1.13.0`: one parser request of 15 nouls used 5,368 to 5,385 input tokens, so a search with one part (no negation word, or nothing but a negation scope) uses about 5.4k. A search with both parts used 10,740 to 10,763 input tokens over its two requests (30 searches of 5 queries in those runs). The relatedness call (chart 5) comes on top.
+Cost, from the response's `usage` over the 5 live runs on `jev-1.13.0`: the wanted request of 15 nouls used 5,368 to 5,385 input tokens, so a search's parser request costs about 5.4k. It is the only parser request. The relatedness and unwanted call (chart 5) comes on top.
 
 ## 3. Regex parser
 
-Gives the same two answers, with 100% on the options it found, so chart 4 matches both parsers the same way. It reads negation through the split (chart 1): keywords outside every negation scope are wanted food types, keywords inside one are unwanted, so "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" rejects ไก่ทอด.
+Gives a type answer and an unwanted answer, with 100% on the options it found, which chart 4 turns into match confidence. It reads negation through the split (chart 1): keywords outside every negation scope are wanted food types, keywords inside one are unwanted, so "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" rejects ไก่ทอด.
 
 ```mermaid
 flowchart LR
@@ -79,14 +80,16 @@ flowchart LR
     class K1,K2 adjust
 ```
 
-## 4. Match confidence of one menu item
+## 4. Match confidence of one menu item, after the Regex parser
+
+Only the Regex parser gives match confidence. After the Jev parser a menu item has none: it is shown when it has a wanted food type, passes the filters and its unwanted probability is not over A19 (charts 1 and 5).
 
 ```mermaid
 flowchart TD
     I["Menu item<br/>price, food types,<br/>its restaurant's position and prep minutes"]
     I --> D["A5 Delivery time<br/>prep minutes + 3 min per km to user location<br/>shown on the card, checked by the ส่งภายใน filter"]
-    I --> TF["Type factor<br/>1 if it has a chosen wanted food type, or ไม่ระบุ is chosen, else 0<br/>Jev: chosen = noul over the A13 cut<br/>Regex: chosen = keyword found"]
-    I --> EF["Exclusion factor<br/>0 if it has a chosen unwanted food type, else 1<br/>Jev: chosen = noul over the A13 cut<br/>Regex: chosen = keyword found in a negation scope"]
+    I --> TF["Type factor<br/>1 if it has a chosen wanted food type, or ไม่ระบุ is chosen, else 0<br/>chosen = keyword found outside every negation scope"]
+    I --> EF["Exclusion factor<br/>0 if it has a chosen unwanted food type, else 1<br/>chosen = keyword found in a negation scope"]
     TF --> X["Match confidence = type × exclusion<br/>the card shows both factors"]
     EF --> X
 
@@ -94,32 +97,41 @@ flowchart TD
     class D adjust
 ```
 
-Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า". The split gives "ข้าวอะไรก็ได้ที่" outside and "เครื่องดื่มไก่ทอดพิซซ่า" inside. The noul probabilities are ranges over 5 runs on `jev-1.13.0`. Unwanted: ไก่ทอด .92 to .93, เบอร์เกอร์/พิซซ่า .87 to .89, เครื่องดื่ม .89 to .92, so all three are chosen; no other is over .04. No wanted noul is over .07, so ไม่ระบุ is chosen and every type factor is 1:
+Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า". The split gives "ข้าวอะไรก็ได้ที่" outside and "เครื่องดื่มไก่ทอดพิซซ่า" inside. Inside, the keywords เครื่องดื่ม, ไก่ทอด and พิซซ่า are found, so those three food types are unwanted. Outside, no keyword is found, so ไม่ระบุ is chosen and every type factor is 1:
 
-| Menu item | Unwanted noul of its food types | Type | Exclusion | Match confidence | Shown |
+| Menu item | Its food types | Type | Exclusion | Match confidence | Shown |
 |---|---|---|---|---|---|
-| ไก่ทอด | .92 to .93 | 1 | 0 | 0 | no |
-| ข้าวมันไก่ทอด (ข้าวมันไก่ + ไก่ทอด) | .03 and .92 to .93: one is over the cut | 1 | 0 | 0 | no |
-| พิซซ่า | .87 to .89 | 1 | 0 | 0 | no |
-| ก๋วยเตี๋ยว | .03 | 1 | 1 | 1 | yes |
+| ไก่ทอด | ไก่ทอด | 1 | 0 | 0 | no |
+| ข้าวมันไก่ทอด | ข้าวมันไก่ + ไก่ทอด: one is unwanted | 1 | 0 | 0 | no |
+| พิซซ่า | เบอร์เกอร์/พิซซ่า | 1 | 0 | 0 | no |
+| ก๋วยเตี๋ยว | ก๋วยเตี๋ยว | 1 | 1 | 1 | yes |
 
-## 5. Relatedness and the sort after the Jev parser
+## 5. Relatedness, the unwanted question and the sort after the Jev parser
 
-The last Jev call. It asks only about the menu items that pass the filters and the gate, one question per unique name, so the four น้ำเก๊กฮวย share one answer. The question shows the name only: no food types, restaurant, price or delivery time. Relatedness hides nothing and does not change match confidence.
+The last Jev call. It asks only about the menu items that have a wanted food type (every menu item when ไม่ระบุ is chosen) and pass the filters, one relatedness question per unique name, so the four น้ำเก๊กฮวย share one answer. When the text inside negation is not empty, the same request also carries one unwanted question per unique name, beside its relatedness question, and the state carries that text. When no menu item is left, no call is made. Both questions show the name only: no food types, restaurant, price or delivery time. Relatedness hides nothing; an unwanted probability over A19 hides the menu item. Why: [docs/adr/0003-unwanted-per-menu-item.md](./docs/adr/0003-unwanted-per-menu-item.md).
 
 ```mermaid
 flowchart TD
-    K["Menu items that pass the filters and the A11 gate"] --> N["Unique names<br/>keys m0, m1, … mapped back to names"]
-    N --> REQ["A8 One Jev request<br/>model jev-latest<br/>state = { query }"]
-    REQ --> QS["A12 One noul per name<br/>เมนู #quot;name#quot; กับคำค้นหาเกี่ยวข้องกันไหม<br/>yes = เกี่ยวข้องกันมากที่สุด · no = ไม่เกี่ยวข้องกันเลย"]
+    K["Menu items with a wanted food type, within the filters"] --> N["Unique names<br/>keys m0, m1, … and u0, u1, … mapped back to names"]
+    N --> REQ["A8 One Jev request<br/>model jev-latest<br/>state = { query, unwanted: text inside negation }<br/>unwanted left out when that text is empty"]
+    REQ --> QS["A12 One relatedness noul per name<br/>เมนู #quot;name#quot; กับคำค้นหาเกี่ยวข้องกันไหม<br/>yes = เกี่ยวข้องกันมากที่สุด · no = ไม่เกี่ยวข้องกันเลย"]
+    REQ --> QU["A20 One unwanted noul per name, only with text inside negation<br/>candidate = name<br/>question = is the candidate a food that unwanted names?"]
     QS --> R["Relatedness = P(yes) of its name<br/>a missing answer makes the search throw"]
-    R --> SORT["Sort: relatedness highest first<br/>then match confidence highest first<br/>then cheapest, then fastest"]
+    QU --> UP["Unwanted probability = P(yes) of its name<br/>a missing answer makes the search throw"]
+    UP --> C{"A19 Unwanted probability > 0.5?"}
+    C -->|yes| H["Hidden"]
+    C -->|no| SORT
+    R --> SORT["Sort: relatedness highest first<br/>then cheapest, then fastest"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class REQ,QS adjust
+    class REQ,QS,QU,C adjust
 ```
 
-For "เครื่องดื่มซ่าๆ" one call on `jev-1.13.0` gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same match confidence.
+For "เครื่องดื่มซ่าๆ" one call on `jev-1.13.0` gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same food type.
+
+For "ของหวานไม่เอาบิงซู", a probe on `jev-latest` gave บิงซูมะม่วง an unwanted probability of .95 and every other dessert .03 to .09, so only บิงซูมะม่วง is hidden.
+
+Cost, measured on `jev-latest` over 6 calls: the worst case, "อะไรก็ได้ที่ไม่ใช่ของทอด" over all 85 names (170 nouls), took 314 to 560 ms and 26,179 input tokens; "ของหวานไม่เอาบิงซู" over the 9 dessert names (18 nouls) took 272 ms and 3,001 input tokens. A search is then the wanted request (about 5.4k, chart 2) plus this call, so "ของหวานไม่เอาบิงซู" costs about 8.4k input tokens where the two parser requests and the relatedness call cost about 12k. The 10 s timeout is far off.
 
 ## 6. Top-ups on the restaurant page
 
@@ -167,19 +179,16 @@ sequenceDiagram
     S->>W: POST /tokenize { text }
     W-->>S: { words }
     S->>S: split at negation words
-    par outside text, skipped when empty
+    opt outside text not empty
         S->>J: POST /v1/systemone, 15 wanted nouls, Bearer key from .env
-        J-->>S: answers with probabilities
-    and inside text, skipped when empty
-        S->>J: POST /v1/systemone, 15 unwanted nouls
         J-->>S: answers with probabilities
     end
     S->>D: load restaurants, menu items, food types
     D-->>S: rows
-    S->>S: match, keep ≥ 0.5 and within the filters, keep ≥ the 0.8 gate
-    S->>J: POST /v1/systemone, one relatedness question per unique name (skipped when none pass the gate)
-    J-->>S: P(yes) per name
-    S->>S: sort by relatedness, then confidence, then price, then delivery time
+    S->>S: keep menu items with a wanted food type, within the filters
+    S->>J: POST /v1/systemone, one relatedness noul per unique name, and one unwanted noul per name when the inside text is not empty (skipped when no menu item is left)
+    J-->>S: P(yes) per name and question
+    S->>S: hide unwanted probability over 0.5, sort by relatedness, then price, then delivery time
     S-->>B: split, answers, menu items, recommended restaurants, raw and relatednessRaw request and response
     Note over B,J: Opening the restaurant page
     B->>S: GET /api/menu?restaurant=...
@@ -239,28 +248,29 @@ erDiagram
 
 ## Adjust points
 
-Each one becomes a single named value in the code. A3, A4, A9 and A10 were the budget and urgency adjust points; they were removed with those questions, and their numbers are not reused.
+Each one becomes a single named value in the code. A3, A4, A9 and A10 were the budget and urgency adjust points; they were removed with those questions. A11 was the gate, the lowest match confidence a menu item needed before its relatedness question was asked; it was removed when the Jev parser stopped giving match confidence (ADR 0003). Removed numbers are not reused.
 
 | # | What it controls | Starting value |
 |---|---|---|
 | A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ; keywords in `FOOD_TYPE_KEYWORDS`, `src/constants.js` |
-| A2 | Thai wording of the noul per food type and its criteria, one template for the wanted and the unwanted request: whether the text names a food of that food type | `foodNoul` in `src/constants.js` |
+| A2 | Thai wording of the noul per food type and its criteria, for the Jev parser's wanted request about the text outside negation: whether the text names a food of that food type. Unwanted food types come from the regex keywords (A1) after the Regex parser; the Jev parser uses A19 and A20 instead | `foodNoul` in `src/constants.js` |
 | A5 | Delivery time formula | prep minutes + 3 min per km |
-| A6 | Lowest match confidence that is shown | 0.5 |
+| A6 | Lowest match confidence that is shown, after the Regex parser | 0.5 |
 | A7 | Recommended restaurants shown | 5 |
 | A8 | Jev model, for every Jev call. `jev-latest` is an alias that moves on its own, so only the live tests catch a regression | `jev-latest`, `JEV_MODEL` in `src/constants.js` |
-| A11 | The gate: after the Jev parser, the lowest match confidence a menu item needs before its relatedness question is asked; below it the menu item is hidden. While match confidence is 0 or 1 it hides nothing beyond A6 | 0.8, `RELATEDNESS_GATE` in `src/constants.js` |
 | A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/constants.js` |
-| A13 | The Jev parser chooses a food type, wanted or unwanted, when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
+| A13 | The Jev parser chooses a wanted food type when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
 | A14 | Negation words: each starts a negation scope | ไม่เอา, ไม่ใช่, ไม่อยากกิน, ไม่กิน, ยกเว้น; `NEGATION_WORDS` in `src/constants.js` |
 | A15 | Scope-ending words: each ends a negation scope, matched as a whole word | เอา, อยาก, ขอ, แต่; `SCOPE_ENDING_WORDS` in `src/constants.js` |
 | A16 | Minimum spend, the same for every restaurant | 80 บาท, `MIN_SPEND` in `src/constants.js` |
 | A17 | Thai wording of the goes-with question and its criteria, with the menu item's name only | `goesWithQuestion` in `src/constants.js` |
 | A18 | Top-ups shown on the restaurant page | 3, `MAX_TOP_UPS` in `src/constants.js` |
+| A19 | The unwanted cut: after the Jev parser, a menu item whose unwanted probability is strictly greater than this is hidden | 0.5, `MAX_UNWANTED_PROBABILITY` in `src/constants.js` |
+| A20 | Thai wording of the unwanted question and its criteria, with the menu item's name only; the text inside negation is in the state as `unwanted` | `unwantedQuestion` in `src/constants.js` |
 
 ## Data rules
 
-- The planted test cases sit in the seed data and in a Vitest file, run only by `bun run test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub only Jev's URL and always run; they check the A13 rule on both questions, the error that names a missing noul or one that is not a number, and the nouls and state of each parser request.
+- The planted test cases sit in the seed data and in a Vitest file, run only by `bun run test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub only Jev's URL and always run; they check the A13 rule on the wanted question, the A19 rule on the unwanted question, the error that names a missing noul or one that is not a number, the nouls and state of the parser request and of the relatedness and unwanted request, and the sort after the Jev parser.
 - Planted top-up cases, from the seed as it is, in `src/topUps.test.js`:
 
 | Basket | Restaurant | Expected top-ups | What it shows |
@@ -278,9 +288,13 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 - Known miss: in "ไม่เอาไก่ทอดข้าวผัดก็ได้" the split reads ข้าวผัด as inside the negation scope, since no scope-ending word comes before it, so both parsers reject ข้าวผัด too (Jev parser: unwanted ข้าวผัด .97 in one call on `jev-1.13.0`). On `jev-latest`, unwanted ข้าวมันไก่ for the same query ranged .35 to .52 over 30 runs and was over the A13 cut once. No test asserts either.
 - The tokenizer can join a scope-ending word to its neighbour, and then the negation scope never ends: the food asked for after it is rejected too. AttaCut cuts "ไม่เอาไก่ทอดขอพิซซ่า" into ไม่ · เอา · ไก่ · ทอดขอ · พิซซ่า, so ไก่ทอด and เบอร์เกอร์/พิซซ่า are both read as inside the negation scope, and "ไม่เอาบิงซูขอกาแฟ" into ไม่ · เอา · บิงซู · ขอกาแฟ, so ของหวาน and เครื่องดื่ม are. Checked against the tokenizer server; the Jev parser was not measured on these. With a space before ขอ, both split right. No test asserts it.
-- Food type is the finest thing the search filters on: "ขอของหวานแต่ไม่เอาบิงซู" wants ของหวาน and, since บิงซู is a ของหวาน, rejects it too, so every dessert is hidden and nothing is shown, with either parser (Jev parser, one call on `jev-1.13.0`: wanted ของหวาน .92, unwanted ของหวาน .95).
+- With the Regex parser, food type is the finest thing the search rejects: "ขอของหวานแต่ไม่เอาบิงซู" wants ของหวาน and, since บิงซู is a ของหวาน, rejects it too, so every dessert is hidden and nothing is shown. The Jev parser did the same before ADR 0003 (one call on `jev-1.13.0`: wanted ของหวาน .92, unwanted ของหวาน .95); it now asks the unwanted question per menu item name, so "ของหวานไม่เอาบิงซู" hides บิงซูมะม่วง only.
+- The unwanted question sees the menu item's name only, so a food whose name does not say what it is depends on what Jev knows of the name. In the probe, menu items with หมูกรอบ scored .54 to .63 for "ของทอด", close to the A19 cut. Adding food type labels to the question moved few answers and cost about 1.3k more input tokens, so they are left out. Tags on menu items, such as ทอด or เผ็ด, given to the question beside the name, are a possible way past this.
+- Rejecting by name, "ไม่ใช่พิซซ่า" no longer hides burgers after the Jev parser: เบอร์เกอร์/พิซซ่า is one food type, but a burger's name is not a pizza. The Regex parser still hides both.
+- Known miss: the unwanted question fails when the text inside negation names several foods with no space between them. For "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า" the text inside negation is "เครื่องดื่มไก่ทอดพิซซ่า", and in two calls on `jev-latest` (2026-12-02) every ไก่ทอด name scored .08 to .17, the pizzas .21 to .28 and the drinks .03 to .07, so none is hidden and the live case fails. Sent as "เครื่องดื่ม ไก่ทอด พิซซ่า", one call gave ไก่ทอด 2 ชิ้น .94, the pizza .95, โคล่า .71, ชาเย็น .75 and ไก่ป๊อป .53, with the other foods .05 or less. Joining the tokenizer's words inside negation with spaces would change the split, so it is not done here. "พิซซ่ากับข้าวมันไก่" splits right without spaces.
 - With the Regex parser, food type is still the finest thing the search understands; after the Jev parser, relatedness breaks the tie (chart 5). In "เครื่องดื่มซ่าๆ" the Regex parser's type answer is เครื่องดื่ม, so all 17 drink menu items get the same match confidence, and the cheapest-first tie-break puts น้ำเก๊กฮวย (20 บาท) above โคล่า (25 บาท). Words that describe a menu item within its food type, such as ซ่า, change nothing. The regex parser also misses the misspelling "เครื่องดิ่ม": it answers ไม่ระบุ and shows all 95 menu items in the same order.
-- One relatedness question used about 130 input tokens on `jev-1.13.0` (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. All 95 seed menu items fit, but a real catalog needs candidate retrieval first.
+- One relatedness question used about 130 input tokens on `jev-1.13.0` (12 cost 1,563), so one call holds roughly 490 unique menu item names under Jev's 64k token cap. With text inside negation each name also gets an unwanted question: 85 names cost 26,179 input tokens on `jev-latest`, about 310 per name, so roughly 200 unique names fit. All 95 seed menu items fit, but a real catalog needs candidate retrieval first; no cap, batching or caching is built.
+- The unwanted nouls per food type in the next bullets and the `jev-latest` table were removed by ADR 0003; their figures stay as the record of how they behaved.
 - The nouls (A2) put a little probability on food types the text does not name. Only a noul over the A13 cut (0.5) chooses a food type. The ranges below are over 5 runs of the live suite on `jev-1.13.0`, each noul asked about its own part of the split (the quoted text), 15 nouls per request.
 - Wanted nouls, chosen (`jev-1.13.0`): ไก่ทอด .98 to .99 for "ไก่ทอด", .97 to .98 for "ไก่ทอดไม่รีบ" and .98 to .99 for "ไก่ทอดราคาไม่แพง"; ไก่ทอด .97 to .98 and ข้าวมันไก่ .55 to .59 for "ข้าวไก่ทอด"; เครื่องดื่ม .96 to .97 for "เครื่องดื่มซ่าๆ" and .95 to .96 for "เครื่องดื่มที่ไม่ซ่า"; ข้าวผัด .98 for "เอาข้าวผัด"; ของหวาน .97 for "ของหวาน".
 - Wanted nouls, highest not chosen (`jev-1.13.0`): ข้าวมันไก่ .18 to .21 for "ไก่ทอด", .16 to .22 for "ไก่ทอดไม่รีบ" and .08 to .13 for "ไก่ทอดราคาไม่แพง"; ข้าวขาหมู .10 to .15 for "ข้าวไก่ทอด"; every food type .07 or less for "อะไรก็ได้ที่" and "ข้าวอะไรก็ได้ที่"; .05 or less for the other wanted parts.
