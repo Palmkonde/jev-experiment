@@ -307,8 +307,9 @@ describe('Jev parser search (canned responses)', () => {
       const answers = Object.fromEntries(
         Object.entries(request.questions).map(([key, q]) => {
           if (key.startsWith('type_')) return [key, { noul: given(wanted, key.slice('type_'.length)) }];
-          if (key.startsWith('u')) return [key, { noul: given(unwanted, q.instructions.candidate) }];
-          return [key, { noul: given(related, q.instructions.match(/"(.+)"/)[1]) }];
+          if (/^u\d+$/.test(key)) return [key, { noul: given(unwanted, q.instructions.candidate) }];
+          if (/^m\d+$/.test(key)) return [key, { noul: given(related, q.instructions.match(/"(.+)"/)[1]) }];
+          throw new Error(`The stub does not know the question key "${key}"`);
         }),
       );
       return new Response(JSON.stringify({ answers }));
