@@ -115,6 +115,10 @@ _Avoid_: P(match), similarity, relevance, score
 One of up to five restaurants with the highest match confidence for a query, shown beside the menu items. After the Jev parser, they follow the order of their best menu items instead, so they are ranked by relatedness first and the first one sells the first menu item.
 _Avoid_: top restaurant, suggested shop
 
+**Hidden menu item**:
+A menu item a search does not show: over a filter, or after the Regex parser a match confidence below 0.5, or after the Jev parser no wanted food type or an unwanted probability over the cut. The page lists hidden menu items below the shown ones, greyed, only with "แสดงที่ซ่อน" on, with the same values as a shown card and no reason: the values say why.
+_Avoid_: excluded item, filtered-out item, rejected item
+
 ## Restaurant page
 
 **Restaurant page**:
@@ -140,6 +144,10 @@ _Avoid_: relatedness, pairing score, score
 **Top-up**:
 A set of menu items, none already in the basket and none the query rejects (an unwanted food type after the Regex parser, an unwanted probability over the cut after the Jev parser), whose prices bring the basket total to at least the minimum spend. The set is minimal: removing any one of them leaves the total below it. The page labels top-ups แนะนำ, but they are not recommended restaurants.
 _Avoid_: recommendation, recommended menu item, suggestion, add-on
+
+**Dropped top-up candidate**:
+A menu item not in the basket that the query rejects, so it can be in no top-up: an unwanted food type after the Regex parser, an unwanted probability over the cut after the Jev parser. Listed only when top-ups are sought, that is when the basket is not empty and below the minimum spend, and shown under the top-ups only with "แสดงที่ซ่อน" on.
+_Avoid_: excluded top-up, rejected candidate, hidden top-up
 
 ## Tuning
 
