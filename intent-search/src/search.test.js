@@ -243,6 +243,17 @@ describe('negation scopes, with the Regex parser', () => {
     for (const id of hidden) expect(ids(menuItems)).not.toContain(id);
   });
 
+  it('lists the menu items it hides, with their match confidence and factors, each of the 95 in exactly one list', async () => {
+    const { menuItems, hiddenMenuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด', { maxPrice: 50 });
+    const all = [...ids(menuItems), ...ids(hiddenMenuItems)];
+    expect(all).toHaveLength(95);
+    expect(new Set(all).size).toBe(95);
+    const friedChicken = hiddenMenuItems.find((m) => m.foodTypes.includes('fried_chicken'));
+    expect(friedChicken).toMatchObject({ confidence: 0, factors: { type: 1, exclusion: 0 } });
+    const pricey = hiddenMenuItems.find((m) => m.price > 50 && !m.foodTypes.includes('fried_chicken'));
+    expect(pricey).toMatchObject({ confidence: 1, factors: { type: 1, exclusion: 1 } });
+  });
+
   it('"ขอของหวานแต่ไม่เอาบิงซู" wants and rejects ของหวาน, so it shows nothing', async () => {
     const { split, answers, menuItems } = await regex('ขอของหวานแต่ไม่เอาบิงซู');
     expect(split).toEqual({ outside: 'ขอของหวานแต่', inside: 'บิงซู' });
@@ -402,6 +413,28 @@ describe('Jev parser search (canned responses)', () => {
       expect(menuItems.find((m) => m.name === 'ครัวซองต์').unwantedProbability).toBe(0.1);
     });
 
+    it('lists the menu item over 0.5 as hidden, with its relatedness and unwanted probability', async () => {
+      const { hiddenMenuItems } = await jev({ unwanted: { บิงซูมะม่วง: 0.9 } });
+      expect(hiddenMenuItems.find((m) => m.id === 'cafe-tai-ton-mai-1')).toMatchObject({
+        name: 'บิงซูมะม่วง',
+        price: expect.any(Number),
+        restaurant: { id: 'cafe-tai-ton-mai' },
+        relatedness: 0.1,
+        unwantedProbability: 0.9,
+      });
+    });
+
+    it('puts every one of the 95 menu items in exactly one of the shown and hidden lists; one hidden before the call has no Jev values', async () => {
+      const { menuItems, hiddenMenuItems } = await jev({ unwanted: { บิงซูมะม่วง: 0.9 }, maxPrice: 50 });
+      const all = [...ids(menuItems), ...ids(hiddenMenuItems)];
+      expect(all).toHaveLength(95);
+      expect(new Set(all).size).toBe(95);
+      const pricey = hiddenMenuItems.find((m) => m.name === 'ครัวซองต์');
+      expect(pricey).not.toHaveProperty('relatedness');
+      expect(pricey).not.toHaveProperty('unwantedProbability');
+      expect(hiddenMenuItems.find((m) => m.foodTypes.includes('fried_chicken'))).not.toHaveProperty('relatedness');
+    });
+
     it.each([undefined, '0.9'])('makes the search throw, naming the menu item, when its answer is %s', async (bad) => {
       await expect(jev({ unwanted: { โมจิ: bad } })).rejects.toThrow('unwanted probability for "โมจิ"');
     });
@@ -507,12 +540,13 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('Jev parser search (live API)', {
 
   describe('negation', () => {
     it('"ของหวานไม่เอาบิงซู" hides บิงซูมะม่วง as unwanted and shows every other dessert', async () => {
-      const { raw, relatednessRaw, menuItems } = await jev('ของหวานไม่เอาบิงซู');
+      const { raw, relatednessRaw, menuItems, hiddenMenuItems } = await jev('ของหวานไม่เอาบิงซู');
       expect(raw.wanted.request).toMatchObject({ state: { query: 'ของหวาน' }, model: 'jev-latest' });
       expect(relatednessRaw.request.state).toEqual({ query: 'ของหวานไม่เอาบิงซู', unwanted: 'บิงซู' });
       expect(ids(menuItems).sort()).toEqual(
         ['bua-loy-1', 'bua-loy-2', 'bua-loy-3', 'cafe-tai-ton-mai-2', 'cafe-tai-ton-mai-3', 'shabu-ari-5', 'shabu-mor-diew-4', 'sushi-oto-6'].sort(),
       );
+      expect(hiddenMenuItems.find((m) => m.id === 'cafe-tai-ton-mai-1').unwantedProbability).toBeGreaterThan(0.5);
     });
 
     it('"ของหวานไม่เอาเครื่องดื่ม" shows dessert menu items and no drinks', async () => {

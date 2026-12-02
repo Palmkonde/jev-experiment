@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MIN_SPEND } from './constants.js';
+import { FOOD_TYPES, MIN_SPEND } from './constants.js';
 import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
 
 function useReply(path, params) {
@@ -19,7 +19,7 @@ function useReply(path, params) {
   return reply?.params === params ? reply : null;
 }
 
-export function RestaurantPage({ restaurant, basket, parser, status, onToggle, onAdd, onBack }) {
+export function RestaurantPage({ restaurant, basket, parser, status, showHidden, onToggle, onAdd, onBack }) {
   const menu = useReply('/api/menu', String(new URLSearchParams({ restaurant: restaurant.id })));
 
   const inBasket = new Set(basket.items.map((m) => m.id));
@@ -98,7 +98,21 @@ export function RestaurantPage({ restaurant, basket, parser, status, onToggle, o
               <p>เลือกเมนูใส่ตะกร้าก่อน</p>
             ) : (
               <TopUps status={status} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
-            )}          </section>
+            )}
+          </section>
+          {showHidden && reply?.dropped && (
+            <section aria-label="เมนูที่ตัดออก">
+              <h2>ตัดออก ({reply.dropped.length})</h2>
+              {reply.dropped.map((m) => (
+                <article key={m.id} className="card muted">
+                  <p>{m.name} · {m.price} บาท</p>
+                  <p className="calc">{m.foodTypes.map((t) => FOOD_TYPES[t]).join(', ')}</p>
+                  {m.probability != null && <p className="calc">เข้ากัน {pct(m.probability)}</p>}
+                  {m.unwantedProbability != null && <p className="calc">ไม่เอา {pct(m.unwantedProbability)}</p>}
+                </article>
+              ))}
+            </section>
+          )}
         </aside>
       </div>
       {reply?.raw && <RawPanel pairs={[['Goes-with', reply.raw]]} />}

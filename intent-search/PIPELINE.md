@@ -17,7 +17,7 @@ flowchart TD
     A --> S
     DB[("intent.db")] --> S["Regex: match every menu item<br/>see chart 4"]
     S --> F{"A6 Match confidence ≥ 0.5?"}
-    F -->|no| H["Hidden"]
+    F -->|no| H["Hidden<br/>with แสดงที่ซ่อน on: greyed cards below the shown ones,<br/>with the values they got"]
     F -->|yes| L{"Filters, buttons on the page<br/>price ≤ ราคาไม่เกิน: ไม่จำกัด · 50 · 100 · 200 บาท<br/>delivery time ≤ ส่งภายใน: ไม่จำกัด · 15 · 20 · 30 นาที"}
     L -->|no| H
     L -->|yes| M["Menu item cards<br/>highest confidence first, then cheapest, then fastest"]
@@ -38,6 +38,8 @@ flowchart TD
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
     class SP,F,RQ,UC,RR adjust
 ```
+
+The "แสดงที่ซ่อน" switch, next to the parser switch and off by default, lists every hidden menu item below the shown ones as a greyed card with the same values a shown card has (its food types too): match confidence and factors after the Regex parser; relatedness and unwanted probability after the Jev parser when they were asked, none for a menu item hidden before the call. No reason label: the values say why. It only renders what the search already returned (`hiddenMenuItems`), so turning it on or off sends no request.
 
 The split happens before either parser reads food types. A negation scope starts at a negation word (A14) and ends at the next scope-ending word (A15) or at the end of the query. Words match whole, so the ขอ at the start of ของหวาน ends nothing; a negation word may be one or several of the tokenizer's words (ไม่ · ใช่). Several stretches on one side are joined with a space. The Regex parser reads both parts (chart 3). The Jev parser reads the text outside negation (chart 2) and asks about the text inside negation per menu item name (chart 5). Why: [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md) and [docs/adr/0003-unwanted-per-menu-item.md](./docs/adr/0003-unwanted-per-menu-item.md).
 
@@ -157,7 +159,7 @@ flowchart TD
     class C,B,L,M,T adjust
 ```
 
-Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups.
+Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups. With "แสดงที่ซ่อน" on, the menu items not in the basket that can be in no top-up (an unwanted food type, or an unwanted probability over A19) are listed under the top-ups with their food types, and their goes-with and unwanted probabilities when asked (`dropped`); no request is sent for it.
 
 Why the score and no cut:
 

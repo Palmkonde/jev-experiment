@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
+import { FOOD_TYPES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 import { RestaurantPage } from './restaurantPage.jsx';
 import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
 
@@ -15,6 +15,7 @@ const MINUTE_CHOICES = [null, 15, 20, 30];
 
 function App() {
   const [parser, setParser] = useState('regex');
+  const [showHidden, setShowHidden] = useState(false);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ maxPrice: null, maxMinutes: null });
   const [status, setStatus] = useState(null);
@@ -94,12 +95,17 @@ function App() {
           </label>
         ))}
       </fieldset>
+      <label className="toggle">
+        <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
+        แสดงที่ซ่อน
+      </label>
       {restaurant && (
         <RestaurantPage
           restaurant={restaurant}
           basket={basket}
           parser={parser}
           status={status}
+          showHidden={showHidden}
           onToggle={toggleItem}
           onAdd={addItems}
           onBack={() => setRestaurant(null)}
@@ -129,7 +135,7 @@ function App() {
             {!status && <p>ยังไม่ได้ค้นหา</p>}
             {status?.loading && <p>กำลังค้นหา…</p>}
             {status?.error && <p className="error" role="alert">{status.error}</p>}
-            {status?.result && <Results result={status.result} onOpen={openRestaurant} />}
+            {status?.result && <Results result={status.result} showHidden={showHidden} onOpen={openRestaurant} />}
           </section>
         </div>
         {status?.result && <RawPanel pairs={searchCalls(status.parser, status.result)} />}
@@ -198,28 +204,39 @@ function QuestionCard({ q, result }) {
   );
 }
 
-function Results({ result: { menuItems, restaurants }, onOpen }) {
+function MenuItemCard({ m, muted, onOpen }) {
+  return (
+    <article className={muted ? 'card muted' : 'card'}>
+      <h3>
+        {muted ? m.name : <button type="button" className="open" onClick={(e) => onOpen(m, e.currentTarget)}>{m.name}</button>}
+        <span className="price">{m.price} บาท</span>
+      </h3>
+      <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
+      {muted && <p className="calc">{m.foodTypes.map((t) => FOOD_TYPES[t]).join(', ')}</p>}
+      {m.factors && (
+        <p className="calc">
+          มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
+          {m.factors.exclusion.toFixed(2)}
+        </p>
+      )}
+      {relatednessLine(m.relatedness)}
+      {unwantedLine(m.unwantedProbability)}
+    </article>
+  );
+}
+
+function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidden, onOpen }) {
   return (
     <>
       <h2>เมนู ({menuItems.length})</h2>
       {menuItems.length === 0 && <p>ไม่พบเมนูที่ตรง</p>}
-      {menuItems.map((m) => (
-        <article key={m.id} className="card">
-          <h3>
-            <button type="button" className="open" onClick={(e) => onOpen(m, e.currentTarget)}>{m.name}</button>
-            <span className="price">{m.price} บาท</span>
-          </h3>
-          <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
-          {m.factors && (
-            <p className="calc">
-              มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
-              {m.factors.exclusion.toFixed(2)}
-            </p>
-          )}
-          {relatednessLine(m.relatedness)}
-          {unwantedLine(m.unwantedProbability)}
-        </article>
-      ))}
+      {menuItems.map((m) => <MenuItemCard key={m.id} m={m} onOpen={onOpen} />)}
+      {showHidden && (
+        <section aria-label="เมนูที่ซ่อน">
+          <h2>ที่ซ่อน ({hiddenMenuItems.length})</h2>
+          {hiddenMenuItems.map((m) => <MenuItemCard key={m.id} m={m} muted />)}
+        </section>
+      )}
       {restaurants.length > 0 && (
         <section className="restaurants" aria-label="ร้านอาหารแนะนำ">
           <h2>ร้านอาหารแนะนำ</h2>

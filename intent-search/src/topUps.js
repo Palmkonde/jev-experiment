@@ -4,12 +4,14 @@ import { menu } from './menu.js';
 import { checkParser, readMenuItems } from './search.js';
 
 // topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], inside, apiKey })
-//   -> Promise<{ probabilities, unwantedProbabilities, topUps, raw }>.
+//   -> Promise<{ probabilities, unwantedProbabilities, topUps, dropped, raw }>.
 // unwanted: the Regex parser's unwanted food types. inside: the search's text inside negation (split.inside),
 // which the Jev goes-with call asks the unwanted question about when it is not empty.
 // probabilities ({ menu item id: goes-with probability } of every menu item not in the basket) and raw ({ request, response }
 // of the goes-with call) are null when Jev is not called; unwantedProbabilities ({ menu item id: unwanted probability }, the
 // same menu items) also when inside is empty. A menu item over MAX_UNWANTED_PROBABILITY is in no top-up.
+// dropped: the menu items not in the basket that can be in no top-up (an unwanted food type, or over
+// MAX_UNWANTED_PROBABILITY), menu order, as { id, name, price, foodTypes } plus probability and unwantedProbability when asked.
 // Rejects on a bad argument or a failed Jev call.
 export async function topUps(db, { restaurantId, parser, basket, unwanted, inside = '', apiKey }) {
   checkParser(parser);
@@ -29,8 +31,14 @@ export async function topUps(db, { restaurantId, parser, basket, unwanted, insid
     const basketNames = basket.map((id) => menuItems.find((m) => m.id === id).name);
     ({ probabilities, unwantedProbabilities, raw } = await askGoesWith(basketNames, candidates, inside, apiKey));
   }
-  const kept = menuItems.filter((m) => !(unwantedProbabilities?.[m.id] > MAX_UNWANTED_PROBABILITY));
-  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, unwanted, probabilities }), raw };
+  const isDropped = (m) => unwantedProbabilities?.[m.id] > MAX_UNWANTED_PROBABILITY || m.foodTypes.some((t) => unwanted.includes(t));
+  const kept = menuItems.filter((m) => !isDropped(m));
+  const dropped = candidates.filter(isDropped).map((m) => ({
+    ...m,
+    ...(probabilities && { probability: probabilities[m.id] }),
+    ...(unwantedProbabilities && { unwantedProbability: unwantedProbabilities[m.id] }),
+  }));
+  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, unwanted, probabilities }), dropped, raw };
 }
 
 // pickTopUps({ menuItems: [{ id, price, foodTypes }] in menu order, basket: [id], unwanted: [food type],

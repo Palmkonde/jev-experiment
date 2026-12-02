@@ -111,12 +111,29 @@ describe('top-up request', () => {
         { menuItemIds: ['fried-chicken-65'], total: 110 },
         { menuItemIds: ['garlic-fried-chicken-rice-70'], total: 115 },
       ],
+      dropped: [],
       raw: null,
     });
   });
 
   it('planted case: ส้มตำไทย with ไก่ทอด unwanted gets no top-ups', async () => {
     expect((await ask({ unwanted: ['fried_chicken'] })).topUps).toEqual([]);
+  });
+
+  it('lists the menu items with an unwanted food type as dropped, with their food types and no probabilities', async () => {
+    const { dropped } = await ask({ unwanted: ['fried_chicken'] });
+    expect(dropped.map((m) => m.id)).toEqual([
+      'fried-chicken-65',
+      'fried-chicken-95',
+      'fried-chicken-139',
+      'garlic-fried-chicken-rice-70',
+      'fried-chicken-with-rice-60',
+    ]);
+    for (const m of dropped) {
+      expect(m.foodTypes).toContain('fried_chicken');
+      expect(m).not.toHaveProperty('probability');
+      expect(m).not.toHaveProperty('unwantedProbability');
+    }
   });
 
   it.each([
@@ -229,6 +246,21 @@ describe('top-up request with the Jev parser (canned responses)', () => {
       ]);
     });
 
+    it('lists the candidate over 0.5 as dropped, with its goes-with and unwanted probabilities, and not the one at 0.5', async () => {
+      const nouls = { 'fried-chicken-with-rice-60': 0.7, 'unwanted-fried-chicken-with-rice-60': 0.51, 'unwanted-fried-chicken-65': 0.5 };
+      const { dropped } = await ask({ inside: 'ไก่ ทอด' }, { nouls });
+      expect(dropped).toEqual([
+        {
+          id: 'fried-chicken-with-rice-60',
+          name: 'ไก่ทอดกับข้าวสวย',
+          price: 60,
+          foodTypes: ['fried_chicken'],
+          probability: 0.7,
+          unwantedProbability: 0.51,
+        },
+      ]);
+    });
+
     it.each([undefined, '0.9'])('makes the request fail, naming the menu item, when its unwanted answer is %s', async (bad) => {
       await expect(ask({ inside: 'ไก่ ทอด' }, { nouls: { 'unwanted-fried-chicken-139': bad } })).rejects.toThrow(
         'unwanted probability for "ไก่ทอดหาดใหญ่ (ครอบครัว)"',
@@ -323,5 +355,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('planted top-up cases (live API)'
     expect(reply.unwantedProbabilities['bua-loy-4']).toBeGreaterThan(0.5);
     expect(reply.topUps.length).toBeGreaterThan(0);
     for (const t of reply.topUps) expect(t.menuItemIds).not.toContain('bua-loy-4');
+    expect(reply.dropped.map((m) => m.id)).toContain('bua-loy-4');
   });
 });

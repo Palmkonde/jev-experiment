@@ -22,6 +22,8 @@
 //       relatednessQuestion and unwantedQuestion. Only menu items with a wanted food type (any when unspecified is chosen),
 //       within the filters and with unwantedProbability not over MAX_UNWANTED_PROBABILITY; highest relatedness first,
 //       then cheapest, then fastest. No factors and no confidence.
+//   hiddenMenuItems: every menu item not in menuItems, with the same fields and the same sort; after the Jev parser one
+//     hidden before the relatedness call (no wanted food type, or over a filter) has no relatedness or unwantedProbability.
 //   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence or relatedness }]
 //     those of its best menu item, its first in menuItems; at most MAX_RECOMMENDED_RESTAURANTS.
 //     After the Regex parser: highest confidence first, then fastest. After the Jev parser: in the order of their best menu items.
@@ -57,27 +59,33 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
   }
   const within = (value, max) => max == null || value <= max;
   const passesFilters = (m) => within(m.price, maxPrice) && within(m.deliveryMinutes, maxMinutes);
-  let menuItems;
+  let all;
+  let shown;
   let relatednessRaw = null;
   if (parser === 'jev') {
-    menuItems = readMenuItems(db).map(toMenuItem).filter((m) => hasWantedFoodType(m, answers) && passesFilters(m));
-    if (menuItems.length) {
-      const call = await askRelatedness(query, split.inside, [...new Set(menuItems.map((m) => m.name))], apiKey);
+    all = readMenuItems(db).map(toMenuItem);
+    shown = all.filter((m) => hasWantedFoodType(m, answers) && passesFilters(m));
+    if (shown.length) {
+      const call = await askRelatedness(query, split.inside, [...new Set(shown.map((m) => m.name))], apiKey);
       relatednessRaw = call.raw;
-      for (const m of menuItems) {
+      for (const m of shown) {
         m.relatedness = call.relatedness[m.name];
         if (call.unwanted) m.unwantedProbability = call.unwanted[m.name];
       }
-      menuItems = menuItems.filter((m) => !(m.unwantedProbability > MAX_UNWANTED_PROBABILITY));
+      shown = shown.filter((m) => !(m.unwantedProbability > MAX_UNWANTED_PROBABILITY));
     }
   } else {
-    menuItems = matchMenuItems(readMenuItems(db), answers).filter((m) => m.confidence >= MIN_MATCH_CONFIDENCE && passesFilters(m));
+    all = matchMenuItems(readMenuItems(db), answers);
+    shown = all.filter((m) => m.confidence >= MIN_MATCH_CONFIDENCE && passesFilters(m));
   }
-  menuItems.sort((a, b) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes);
-  return { split, answers, raw, relatednessRaw, menuItems, restaurants: recommend(menuItems, parser) };
+  const byRank = (a, b) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes;
+  const menuItems = shown.sort(byRank);
+  const hiddenMenuItems = all.filter((m) => !shown.includes(m)).sort(byRank);
+  return { split, answers, raw, relatednessRaw, menuItems, hiddenMenuItems, restaurants: recommend(menuItems, parser) };
 }
 
-const rank = (x) => x.relatedness ?? x.confidence;
+// A Jev menu item hidden before the relatedness call has no relatedness; it ranks last.
+const rank = (x) => x.relatedness ?? x.confidence ?? -1;
 
 export function checkParser(parser) {
   if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);

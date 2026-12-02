@@ -1,6 +1,6 @@
 # 03: "แสดงที่ซ่อน" switch for hidden menu items and dropped top-up candidates
 
-Status: ready-for-agent
+Status: resolved
 
 Spec: [Unwanted per menu item](../spec.md), "Hidden menu items in the search result", "Dropped top-up candidates" and "The แสดงที่ซ่อน switch" in "Implementation Decisions", and "Testing Decisions". Terms follow `intent-search/GLOSSARY.md`.
 
@@ -8,10 +8,14 @@ Spec: [Unwanted per menu item](../spec.md), "Hidden menu items in the search res
 
 **Blocked by:** 01, 02.
 
-- [ ] The search result returns a hidden list beside the shown menu items: same fields as a shown menu item; after the Jev parser, relatedness and unwanted probability only when they were asked
-- [ ] Every menu item is in exactly one of the shown and hidden lists, after both parsers
-- [ ] The top-up result returns the list of menu items not in the basket that could not be in any top-up, with their unwanted probability after the Jev parser when asked
-- [ ] One switch, off by default, shared by the search results and the restaurant page; with it off, both pages look as before
-- [ ] With it on, hidden menu items show below the shown ones, greyed, as cards like the shown ones; dropped top-up candidates show under the top-ups
-- [ ] Turning the switch on or off sends no request
-- [ ] Tests at the search and top-up seams cover the hidden and dropped lists after both parsers; no UI test
+- [x] The search result returns a hidden list beside the shown menu items: same fields as a shown menu item; after the Jev parser, relatedness and unwanted probability only when they were asked
+- [x] Every menu item is in exactly one of the shown and hidden lists, after both parsers
+- [x] The top-up result returns the list of menu items not in the basket that could not be in any top-up, with their unwanted probability after the Jev parser when asked
+- [x] One switch, off by default, shared by the search results and the restaurant page; with it off, both pages look as before
+- [x] With it on, hidden menu items show below the shown ones, greyed, as cards like the shown ones; dropped top-up candidates show under the top-ups
+- [x] Turning the switch on or off sends no request
+- [x] Tests at the search and top-up seams cover the hidden and dropped lists after both parsers; no UI test
+
+## Comments
+
+Done. `search` returns `hiddenMenuItems` (every menu item not in `menuItems`, same fields and sort; after the Jev parser one hidden before the relatedness call carries no relatedness or unwanted probability). `topUps` returns `dropped`: the menu items not in the basket with an unwanted food type (Regex parser) or an unwanted probability over A19 (Jev parser), in menu order, as `{ id, name, price, foodTypes }` plus `probability` (goes-with) and `unwantedProbability` when asked. The switch is a checkbox next to the parser switch, held in the page's state and passed to both pages; it only renders. The page builds, but was not checked in a browser.
