@@ -2,11 +2,12 @@
 // maxPrice (บาท) and maxMinutes (delivery time) are the page's filters: a number ≥ 0, or null / undefined for no filter.
 // tokenizerUrl is the tokenizer server's address, default 127.0.0.1:8765. The search throws when the tokenizer fails.
 // result = {
-//   split: { outside, inside }: the text outside every negation scope and the text inside them (split.js).
+//   split: { outside, inside, insideWords }: the text outside every negation scope and the text inside them (split.js);
+//     insideWords is inside as the tokenizer's words joined by spaces, what the Jev parser's unwanted question gets.
 //   answers: Regex: { type, unwanted }; Jev: { type } only. Each { chosen: [key], probabilities: { key: P } }, no confidence.
 //     type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS (Thai labels in constants.js).
 //     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere. It reads type from split.outside
-//     and unwanted from split.inside. Jev reads type from split.outside; split.inside goes to the unwanted question instead.
+//     and unwanted from split.inside. Jev reads type from split.outside; split.insideWords goes to the unwanted question instead.
 //     Jev's P is each food type's noul probability; every food type over MIN_NOUL_PROBABILITY is chosen. unspecified and none are not
 //     asked: each is chosen, with P = 1, when no food type is, and has P = 0 otherwise.
 //   raw: Jev: { wanted }, the parser call about split.outside, { request, response } (the exact JSON sent and received)
@@ -62,7 +63,7 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
   if (parser === 'jev') {
     menuItems = readMenuItems(db).map(toMenuItem).filter((m) => hasWantedFoodType(m, answers) && passesFilters(m));
     if (menuItems.length) {
-      const call = await askRelatedness(query, split.inside, [...new Set(menuItems.map((m) => m.name))], apiKey);
+      const call = await askRelatedness(query, split.insideWords, [...new Set(menuItems.map((m) => m.name))], apiKey);
       relatednessRaw = call.raw;
       for (const m of menuItems) {
         m.relatedness = call.relatedness[m.name];

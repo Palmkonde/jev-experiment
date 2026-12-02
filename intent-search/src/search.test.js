@@ -140,7 +140,7 @@ describe('Regex parser search', () => {
 
   it('"อะไรก็ได้ที่ไม่ใช่ไก่ทอด" hides every ไก่ทอด menu item', async () => {
     const { split, answers, menuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ไก่ทอด');
-    expect(split).toEqual({ outside: 'อะไรก็ได้ที่', inside: 'ไก่ทอด' });
+    expect(split).toMatchObject({ outside: 'อะไรก็ได้ที่', inside: 'ไก่ทอด' });
     expect(answers.type.chosen).toEqual(['unspecified']);
     expect(answers.unwanted.chosen).toEqual(['fried_chicken']);
     expect(answers.unwanted.probabilities).toMatchObject({ fried_chicken: 1, none: 0 });
@@ -236,7 +236,7 @@ describe('negation scopes, with the Regex parser', () => {
     },
   ])('"$query"', async ({ query, outside, inside, wanted, unwanted, shown, hidden }) => {
     const { split, answers, menuItems } = await regex(query);
-    expect(split).toEqual({ outside, inside });
+    expect(split).toMatchObject({ outside, inside });
     expect(answers.type.chosen).toEqual(wanted);
     expect(answers.unwanted.chosen).toEqual(unwanted);
     expect(ids(menuItems)).toEqual(expect.arrayContaining(shown));
@@ -245,7 +245,7 @@ describe('negation scopes, with the Regex parser', () => {
 
   it('"ขอของหวานแต่ไม่เอาบิงซู" wants and rejects ของหวาน, so it shows nothing', async () => {
     const { split, answers, menuItems } = await regex('ขอของหวานแต่ไม่เอาบิงซู');
-    expect(split).toEqual({ outside: 'ขอของหวานแต่', inside: 'บิงซู' });
+    expect(split).toMatchObject({ outside: 'ขอของหวานแต่', inside: 'บิงซู' });
     expect(answers.type.chosen).toEqual(['dessert']);
     expect(answers.unwanted.chosen).toEqual(['dessert']);
     expect(menuItems).toEqual([]);
@@ -382,6 +382,13 @@ describe('Jev parser search (canned responses)', () => {
           false: 'ไม่ใช่ `candidate` ไม่ใช่อาหารที่ระบุใน `unwanted` และไม่ใช่อาหารชนิดนั้น',
         },
       });
+    });
+
+    it('sends the text inside negation as the tokenizer words joined by spaces', async () => {
+      const { split, relatednessRaw } = await jev({ query: 'ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า', wanted: {} });
+      expect(split.inside).toBe('เครื่องดื่มไก่ทอดพิซซ่า');
+      expect(split.insideWords).toBe('เครื่อง ดื่ม ไก่ ทอด พิซซ่า');
+      expect(relatednessRaw.request.state.unwanted).toBe('เครื่อง ดื่ม ไก่ ทอด พิซซ่า');
     });
 
     it('is not asked, and unwanted is left out of the state, when there is no text inside negation', async () => {
