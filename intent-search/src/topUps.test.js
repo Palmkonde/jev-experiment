@@ -6,12 +6,12 @@ import { pickTopUps, topUps } from './topUps.js';
 
 const db = rebuildDb(':memory:');
 
-const item = (id, price, foodTypes = []) => ({ id, price, foodTypes });
+const item = (id, price) => ({ id, price });
 
 describe('top-up picker', () => {
   it('returns only minimal sets that bring the basket total to the minimum spend', () => {
     const menuItems = [item('in', 40), item('a', 50), item('b', 25), item('c', 20)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([
+    expect(pickTopUps({ menuItems, basket: ['in'] })).toEqual([
       { menuItemIds: ['b', 'c'], total: 85 },
       { menuItemIds: ['a'], total: 90 },
     ]);
@@ -19,18 +19,18 @@ describe('top-up picker', () => {
 
   it('counts a set that reaches exactly the minimum spend, 80', () => {
     const menuItems = [item('in', 40), item('a', 40), item('b', 39)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([{ menuItemIds: ['a'], total: 80 }]);
+    expect(pickTopUps({ menuItems, basket: ['in'] })).toEqual([{ menuItemIds: ['a'], total: 80 }]);
   });
 
   it('gives none to a basket exactly at the minimum spend, and none to an empty basket', () => {
     const menuItems = [item('in', 80), item('a', 90)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([]);
-    expect(pickTopUps({ menuItems, basket: [], unwanted: [] })).toEqual([]);
+    expect(pickTopUps({ menuItems, basket: ['in'] })).toEqual([]);
+    expect(pickTopUps({ menuItems, basket: [] })).toEqual([]);
   });
 
   it('orders by lower total, then fewer menu items, then menu order', () => {
     const menuItems = [item('in', 30), item('a', 70), item('b', 20), item('c', 40), item('d', 60), item('e', 60)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([
+    expect(pickTopUps({ menuItems, basket: ['in'] })).toEqual([
       { menuItemIds: ['d'], total: 90 },
       { menuItemIds: ['e'], total: 90 },
       { menuItemIds: ['b', 'c'], total: 90 },
@@ -41,7 +41,7 @@ describe('top-up picker', () => {
   it('with probabilities, orders by mean goes-with probability × 80 ÷ the basket total after the top-up', () => {
     const menuItems = [item('in', 40), item('a', 45), item('b', 120), item('c', 60), item('d', 20), item('e', 25)];
     const probabilities = { a: 0.5, b: 0.7, c: 0.6, d: 0.8, e: 0.1 };
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities })).toEqual([
+    expect(pickTopUps({ menuItems, basket: ['in'], probabilities })).toEqual([
       { menuItemIds: ['c'], total: 100 },
       { menuItemIds: ['a'], total: 85 },
       { menuItemIds: ['d', 'e'], total: 85 },
@@ -50,7 +50,7 @@ describe('top-up picker', () => {
 
   it('breaks a score tie by lower total', () => {
     const menuItems = [item('in', 40), item('x', 120), item('y', 40)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities: { x: 1, y: 0.5 } }).map((t) => t.menuItemIds)).toEqual([
+    expect(pickTopUps({ menuItems, basket: ['in'], probabilities: { x: 1, y: 0.5 } }).map((t) => t.menuItemIds)).toEqual([
       ['y'],
       ['x'],
     ]);
@@ -59,7 +59,7 @@ describe('top-up picker', () => {
   it('breaks a tie in score and total by fewer menu items, then menu order', () => {
     const menuItems = [item('in', 40), item('b', 20), item('c', 20), item('y', 40), item('z', 40)];
     const probabilities = { b: 0.5, c: 0.5, y: 0.5, z: 0.5 };
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities }).map((t) => t.menuItemIds)).toEqual([
+    expect(pickTopUps({ menuItems, basket: ['in'], probabilities }).map((t) => t.menuItemIds)).toEqual([
       ['y'],
       ['z'],
       ['b', 'c'],
@@ -69,32 +69,27 @@ describe('top-up picker', () => {
   it('treats scores that differ only by rounding as a tie', () => {
     const menuItems = [item('in', 40), item('b', 20), item('c', 20), item('y', 40)];
     const probabilities = { b: 0.1, c: 0.2, y: 0.15 };
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities }).map((t) => t.menuItemIds)).toEqual([['y'], ['b', 'c']]);
+    expect(pickTopUps({ menuItems, basket: ['in'], probabilities }).map((t) => t.menuItemIds)).toEqual([['y'], ['b', 'c']]);
   });
 
   it('applies no probability cut: a top-up at probability 0 is still given', () => {
     const menuItems = [item('in', 40), item('a', 40)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [], probabilities: { a: 0 } })).toEqual([{ menuItemIds: ['a'], total: 80 }]);
+    expect(pickTopUps({ menuItems, basket: ['in'], probabilities: { a: 0 } })).toEqual([{ menuItemIds: ['a'], total: 80 }]);
   });
 
   it('gives at most 3', () => {
     const menuItems = [item('in', 40), item('a', 44), item('b', 43), item('c', 42), item('d', 41), item('e', 40)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] }).map((t) => t.total)).toEqual([80, 81, 82]);
+    expect(pickTopUps({ menuItems, basket: ['in'] }).map((t) => t.total)).toEqual([80, 81, 82]);
   });
 
-  it('never uses a menu item that is in the basket or has any unwanted food type', () => {
-    const menuItems = [
-      item('in', 40, ['drink']),
-      item('both', 40, ['dessert', 'fried_chicken']),
-      item('chicken', 41, ['fried_chicken']),
-      item('ok', 60, ['dessert']),
-    ];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: ['fried_chicken'] })).toEqual([{ menuItemIds: ['ok'], total: 100 }]);
+  it('never uses a menu item that is in the basket', () => {
+    const menuItems = [item('in', 40), item('a', 40)];
+    expect(pickTopUps({ menuItems, basket: ['in', 'a'] })).toEqual([]);
   });
 
   it('gives none when no set can reach the minimum spend', () => {
     const menuItems = [item('in', 20), item('a', 25), item('b', 30)];
-    expect(pickTopUps({ menuItems, basket: ['in'], unwanted: [] })).toEqual([]);
+    expect(pickTopUps({ menuItems, basket: ['in'] })).toEqual([]);
   });
 });
 

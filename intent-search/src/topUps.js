@@ -41,14 +41,14 @@ export async function topUps(db, { restaurantId, parser, basket, unwanted, insid
     ...(probabilities && { probability: probabilities[m.id] }),
     ...(unwantedProbabilities && { unwantedProbability: unwantedProbabilities[m.id] }),
   }));
-  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, unwanted, probabilities }), dropped, raw };
+  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, probabilities }), dropped, raw };
 }
 
-// pickTopUps({ menuItems: [{ id, price, foodTypes }] in menu order, basket: [id], unwanted: [food type],
+// pickTopUps({ menuItems: [{ id, price }] in menu order, the candidates the query rejects already left out, basket: [id],
 //   probabilities: { menu item id: goes-with probability } for the Jev order, null or absent for the Regex order })
 // -> [{ menuItemIds, total }] best first, total being the basket total after the top-up.
-export function pickTopUps({ menuItems, basket, unwanted, probabilities }) {
-  const candidates = menuItems.filter((m) => !basket.includes(m.id) && !m.foodTypes.some((t) => unwanted.includes(t)));
+export function pickTopUps({ menuItems, basket, probabilities }) {
+  const candidates = menuItems.filter((m) => !basket.includes(m.id));
   const found = [];
   // A set that already reaches the minimum spend is never extended; it is minimal when no one item can be dropped.
   const extend = (set, total, from) => {
