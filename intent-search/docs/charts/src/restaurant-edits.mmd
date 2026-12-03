@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant P as Owner page
+    participant S as Server
+    participant J as Jev
+    participant D as DB
+
+    note over O,D: 7 Later edits, after go live
+
+    alt Price change or sold out
+        O->>P: New price / mark sold out
+        P->>S: Update menu item
+        S->>D: Update (no re-tagging)
+    else New or renamed menu item
+        O->>P: Add or rename item
+        P->>S: Save item
+        S->>D: Name already tagged elsewhere?
+        alt Known name
+            D-->>S: Existing tags
+        else New name
+            S->>J: Nouls for this name only
+            J-->>S: Probabilities
+        end
+        S-->>P: Suggested tags
+        O->>P: Confirm or fix
+        P->>S: Confirmed tags
+        S->>D: Store tags
+    end
+
+    opt Over-tagging check
+        S->>S: Owner tag where Jev probability is very low
+        S-->>O: Flag for review
+    end

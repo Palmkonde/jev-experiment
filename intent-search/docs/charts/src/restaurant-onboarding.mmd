@@ -1,0 +1,55 @@
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant P as Onboarding page
+    participant S as Server
+    participant J as Jev
+    participant D as DB
+    participant Q as Search
+
+    rect rgb(235, 245, 255)
+    note over O,D: 1-2 Basics
+    O->>P: Name, map pin, categories, minimum spend, prep minutes
+    P->>S: Save draft restaurant
+    S->>D: Insert restaurant (status = draft)
+    note right of D: Needs a write path:<br/>rebuildDb drops every table today
+    end
+
+    rect rgb(240, 255, 240)
+    note over O,D: 3 Menu entry
+    O->>P: Type items, paste a text menu, or upload a menu photo
+    P->>P: Split each size into its own menu item
+    P->>S: Save draft menu items (name, price)
+    S->>D: Insert menu items (no tags yet)
+    end
+
+    rect rgb(255, 250, 230)
+    note over O,J: 4 Tagging
+    S->>J: Per distinct name: one noul per food type and per ingredient
+    J-->>S: Probabilities
+    S-->>P: Suggested tags (over the cut)
+    P-->>O: Show suggestions, flag low-confidence ones
+    O->>P: Confirm or fix each tag
+    P->>S: Confirmed tags
+    S->>D: Store tags: owner answer wins, Jev probability kept
+    note right of D: Owner fixes = labelled data<br/>for checking Jev
+    end
+
+    rect rgb(255, 240, 245)
+    note over O,Q: 5 Preview: how people find you
+    S->>Q: Sample queries over draft + live data
+    Q-->>S: Rank or hidden, per owner menu item
+    S-->>P: Preview table
+    P-->>O: "อยากกินไก่ทอด: rank 3 · ไม่เอาเผ็ด: 2 hidden"
+    alt Owner sees a wrong tag
+        O->>P: Fix tag (back to 4)
+    end
+    end
+
+    rect rgb(245, 240, 255)
+    note over O,Q: 6 Go live
+    O->>P: Publish
+    P->>S: Publish
+    S->>D: status = live
+    Q->>D: Next searches read the new menu items
+    end

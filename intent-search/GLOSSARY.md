@@ -20,6 +20,30 @@ _Avoid_: dish, food, product, listing
 The kind of food a menu item is, from a fixed list, such as ไก่ทอด or กะเพรา. Some food types hold two foods, such as เบอร์เกอร์/พิซซ่า: wanting either food counts for the whole food type, and so does not wanting it after the Regex parser: there "ไม่ใช่พิซซ่า" also hides burgers.
 _Avoid_: dish, type, menu category
 
+**Tag**:
+A word from the tag list that says something about a menu item its food type does not, such as ทอด, เผ็ด or กุ้ง. A menu item can have several tags, or none. Not a category: restaurants have categories, menu items have tags.
+_Avoid_: label, attribute, keyword
+
+**Tag list**:
+Every tag that exists. It starts as the starter tags, and a tag an owner adds for the first time stays in it from then on.
+_Avoid_: tag vocabulary, taxonomy
+
+**Starter tag**:
+A tag that is in the tag list from the start, before any owner adds one.
+_Avoid_: default tag, seed tag
+
+**Owner**:
+The person who adds a restaurant and its menu items to the platform, and picks each menu item's tags.
+_Avoid_: merchant, partner, seller
+
+**Tag probability**:
+Jev's probability, from 0 to 1, that a menu item, given by its name only, has a tag.
+_Avoid_: tag score, similarity, confidence
+
+**Suggested tag**:
+A tag Jev proposes for a menu item. Suggested tags are listed by tag probability, highest first, for an owner to keep or drop. No cut decides for the owner.
+_Avoid_: auto tag, predicted tag
+
 **Delivery time**:
 Estimated minutes from order to arrival: the restaurant's prep time plus 3 minutes for each km to the user location.
 _Avoid_: ETA, wait time

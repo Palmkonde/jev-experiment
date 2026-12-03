@@ -1,43 +1,65 @@
 # Intent search pipeline
 
-How a query such as "อะไรก็ได้ที่ไม่ใช่ไก่ทอด", with the page's filters, becomes ranked menu items and recommended restaurants. Terms follow [GLOSSARY.md](./GLOSSARY.md). Yellow boxes marked `A1`, `A2`, ... are adjust points: values you can tune without changing the design. They are listed in the table at the end. Chart 6 covers the top-ups on the restaurant page.
+How a query such as "อะไรก็ได้ที่ไม่ใช่ไก่ทอด", with the page's filters, becomes ranked menu items and recommended restaurants. Terms follow [GLOSSARY.md](./GLOSSARY.md). `A1`, `A2`, ... are adjust points: values you can tune without changing the design. Flowcharts show them as yellow boxes; sequence diagrams and tables name them in the text. They are listed in the table at the end. Chart 6 covers the top-ups on the restaurant page.
 
 ## 1. One search, end to end
 
+Both parsers start the same way: the tokenizer splits the query into words, and the split cuts it at negation words. After that the two paths share only the filters, so each has its own chart. The parser switch picks the path; a parser switch or filter click re-runs the search.
+
+### 1a. With the Regex parser
+
 ```mermaid
 flowchart TD
-    U["User types a query, presses Enter<br/>a parser switch or filter click re-runs it"] --> W["Tokenizer server<br/>AttaCut splits the query into words"]
+    U["User types a query, presses Enter"] --> W["Tokenizer server<br/>AttaCut splits the query into words"]
     W -->|"error, or no answer in 10 s"| E["The page shows an error<br/>naming the tokenizer's address"]
     W --> SP["A14 A15 Split at negation words<br/>text outside every negation scope · text inside them<br/>both shown above the question cards"]
-    SP --> T{"Parser toggle"}
-    T -->|Regex| R["Regex parser<br/>see chart 3"]
-    T -->|Jev| J["Jev parser<br/>see chart 2"]
-    R --> A["Regex: answers for type and unwanted<br/>a probability for every option"]
-    J --> AJ["Jev: answer for type only<br/>the text inside negation waits for chart 5"]
-    A --> S
-    DB[("intent.db")] --> S["Regex: match every menu item<br/>see chart 4"]
+    SP --> R["Regex parser: type and unwanted answers<br/>a probability for every option, see chart 3"]
+    R --> P["Question cards: every chosen food type, and P per option<br/>raw request / response panel: the query and the answers"]
+    R --> S["Match every menu item in intent.db<br/>see chart 4"]
     S --> F{"A6 Match confidence ≥ 0.5?"}
-    F -->|no| H["Hidden<br/>with แสดงที่ซ่อน on: greyed cards below the shown ones,<br/>with the values they got"]
+    F -->|no| H["Hidden menu item<br/>see the table below"]
     F -->|yes| L{"Filters, buttons on the page<br/>price ≤ ราคาไม่เกิน: ไม่จำกัด · 50 · 100 · 200 บาท<br/>delivery time ≤ ส่งภายใน: ไม่จำกัด · 15 · 20 · 30 นาที"}
     L -->|no| H
     L -->|yes| M["Menu item cards<br/>highest confidence first, then cheapest, then fastest"]
-    AJ --> WT{"Jev: has a wanted food type,<br/>or ไม่ระบุ is chosen?"}
-    DB --> WT
-    WT -->|no| H
-    WT -->|yes| LJ{"The same filters"}
+    M --> RR["A7 Recommended restaurants, top 5<br/>best menu item = its first menu item card<br/>ranked by that menu item's confidence, ties by fastest delivery"]
+
+    classDef adjust fill:#fde68a,stroke:#b45309,color:#000
+    class SP,F,RR adjust
+```
+
+### 1b. With the Jev parser
+
+```mermaid
+flowchart TD
+    U["User types a query, presses Enter"] --> W["Tokenizer server<br/>AttaCut splits the query into words"]
+    W -->|"error, or no answer in 10 s"| E["The page shows an error<br/>naming the tokenizer's address"]
+    W --> SP["A14 A15 Split at negation words<br/>text outside every negation scope · text inside them<br/>both shown above the question cards"]
+    SP -->|"text outside negation"| J["Jev parser: type answer only<br/>see chart 2"]
+    J --> P["Question card: the type card only<br/>raw request / response panel: the parser request,<br/>and the relatedness and unwanted call"]
+    J --> WT{"Every menu item in intent.db:<br/>has a wanted food type,<br/>or ไม่ระบุ is chosen?"}
+    WT -->|no| H["Hidden menu item<br/>see the table below"]
+    WT -->|yes| LJ{"The same filters as 1a"}
     LJ -->|no| H
     LJ -->|yes| RQ["A12 A20 Relatedness and unwanted call, once per search<br/>skipped when no menu item is left<br/>see chart 5"]
+    SP -->|"text inside negation"| RQ
     RQ --> UC{"A19 Unwanted probability > 0.5?<br/>asked only with text inside negation"}
     UC -->|yes| H
     UC -->|"no, or not asked"| MJ["Menu item cards<br/>relatedness first, then cheapest, then fastest<br/>no match confidence"]
-    M --> RR["A7 Recommended restaurants, top 5<br/>best menu item = its first menu item card<br/>Regex parser: ranked by that menu item's confidence, ties by fastest delivery<br/>Jev parser: in the order of those menu item cards,<br/>so the first one sells the first menu item"]
-    MJ --> RR
-    A --> P["Question cards: every chosen food type, and P per option<br/>Jev parser: the type card only<br/>raw request / response panel: the parser request,<br/>and the relatedness and unwanted call after the Jev parser"]
-    AJ --> P
+    MJ --> RR["A7 Recommended restaurants, top 5<br/>in the order of those menu item cards,<br/>so the first one sells the first menu item"]
 
     classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class SP,F,RQ,UC,RR adjust
+    class SP,RQ,UC,RR adjust
 ```
+
+### Why a menu item is hidden in search results
+
+| The menu item | Regex parser | Jev parser |
+|---|---|---|
+| has no wanted food type (every food type is wanted when ไม่ระบุ is chosen) | hidden: type factor 0, so match confidence 0 (A6) | hidden, before the relatedness call |
+| has an unwanted food type | hidden: exclusion factor 0, so match confidence 0 (A6) | not a rule: the Jev parser gives no unwanted food types |
+| has an unwanted probability over 0.5 (A19) | not asked | hidden; asked only when the text inside negation is not empty |
+| costs more than ราคาไม่เกิน | hidden | hidden, before the relatedness call |
+| has a delivery time over ส่งภายใน | hidden | hidden, before the relatedness call |
 
 The "แสดงที่ซ่อน" switch, next to the parser switch and off by default, lists every hidden menu item below the shown ones as a greyed card with the same values a shown card has (its food types too): match confidence and factors after the Regex parser; relatedness and unwanted probability after the Jev parser when they were asked, none for a menu item hidden before the call. No reason label: the values say why. It only renders what the search already returned (`hiddenMenuItems`), so turning it on or off sends no request.
 
@@ -48,20 +70,20 @@ The split happens before either parser reads food types. A negation scope starts
 The first Jev call of a search; chart 5 is the last one. Questions and criteria are in Thai. Question keys stay English, and the page shows Thai labels. The question is one yes/no question (noul) per food type, keyed `type_<food type key>`; each names its food type's Thai label, since keys are not sent to the model. The wording (A2) asks only whether the text names a food of that food type. It is asked about the text outside negation only. The text inside negation is not sent here: the unwanted question asks about it per menu item name (chart 5). Why: [docs/adr/0001-one-noul-per-food-type.md](./docs/adr/0001-one-noul-per-food-type.md), [docs/adr/0002-negation-scope-split.md](./docs/adr/0002-negation-scope-split.md) and [docs/adr/0003-unwanted-per-menu-item.md](./docs/adr/0003-unwanted-per-menu-item.md).
 
 ```mermaid
-flowchart LR
-    O["Text outside negation"] --> E1{"Empty?"}
-    E1 -->|no| REQ1["A8 Wanted request<br/>model jev-latest<br/>state = { query: outside }"]
-    E1 -->|"yes: not sent"| O1
-    REQ1 --> T1["A1 A2 15 nouls<br/>one per food type"]
-    T1 --> C1{"A13 noul probability > 0.5?"}
-    C1 --> O1["Type answer<br/>chosen = every food type over the cut, or ไม่ระบุ when none is<br/>P per food type = its noul probability<br/>P(ไม่ระบุ) = 1 when chosen, else 0"]
-    I["Text inside negation"] --> NI["Not asked here: chart 5"]
-
-    classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class REQ1,T1,C1 adjust
+sequenceDiagram
+    participant S as Dev server
+    participant J as Jev API
+    alt text outside negation is empty
+        Note right of S: nothing sent<br/>type answer = ไม่ระบุ at P 1, every food type at P 0
+    else text outside negation is not empty
+        S->>J: A8 wanted request, model jev-latest<br/>state = { query: text outside negation }<br/>A1 A2 15 nouls, one per food type, keyed type_ + food type key
+        J-->>S: a noul probability per food type
+        Note right of S: A13 chosen = every food type with P > 0.5, P per food type = its noul probability<br/>none over the cut: ไม่ระบุ at P 1, else P(ไม่ระบุ) = 0
+    end
+    Note over S,J: The text inside negation is not sent here: chart 5 asks about it
 ```
 
-When the text outside negation is empty, nothing is sent and the type answer is ไม่ระบุ at P 1, with every food type at P 0. There is no unwanted answer after the Jev parser.
+There is no unwanted answer after the Jev parser.
 
 Cost, from the response's `usage` over the 5 live runs on `jev-1.13.0`: the wanted request of 15 nouls used 5,368 to 5,385 input tokens, so a search's parser request costs about 5.4k. It is the only parser request. The relatedness and unwanted call (chart 5) comes on top.
 
@@ -69,35 +91,25 @@ Cost, from the response's `usage` over the 5 live runs on `jev-1.13.0`: the want
 
 Gives a type answer and an unwanted answer, with 100% on the options it found, which chart 4 turns into match confidence. It reads negation through the split (chart 1): keywords outside every negation scope are wanted food types, keywords inside one are unwanted, so "อะไรก็ได้ที่ไม่ใช่ไก่ทอด" rejects ไก่ทอด.
 
-```mermaid
-flowchart LR
-    O["Text outside negation"] --> K1["A1 Food type keywords<br/>every keyword found counts"]
-    I["Text inside negation"] --> K2["A1 The same keywords"]
-    K1 -->|none found| NA["type = ไม่ระบุ"]
-    K1 -->|found| FT["type = the set found"]
-    K2 -->|none found| NO["unwanted = ไม่มี"]
-    K2 -->|found| UT["unwanted = the set found"]
+Both parts are read with the same food type keywords (A1, `FOOD_TYPE_KEYWORDS`), and every keyword found counts:
 
-    classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class K1,K2 adjust
-```
+| | A keyword found | No keyword found |
+|---|---|---|
+| Text outside negation | type = the food types found | type = ไม่ระบุ |
+| Text inside negation | unwanted = the food types found | unwanted = ไม่มี |
 
 ## 4. Match confidence of one menu item, after the Regex parser
 
 Only the Regex parser gives match confidence. After the Jev parser a menu item has none: it is shown when it has a wanted food type, passes the filters and its unwanted probability is not over A19 (charts 1 and 5).
 
-```mermaid
-flowchart TD
-    I["Menu item<br/>price, food types,<br/>its restaurant's position and prep minutes"]
-    I --> D["A5 Delivery time<br/>prep minutes + 3 min per km to user location<br/>shown on the card, checked by the ส่งภายใน filter"]
-    I --> TF["Type factor<br/>1 if it has a chosen wanted food type, or ไม่ระบุ is chosen, else 0<br/>chosen = keyword found outside every negation scope"]
-    I --> EF["Exclusion factor<br/>0 if it has a chosen unwanted food type, else 1<br/>chosen = keyword found in a negation scope"]
-    TF --> X["Match confidence = type × exclusion<br/>the card shows both factors"]
-    EF --> X
+**Match confidence = type factor × exclusion factor**, and the card shows both factors:
 
-    classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class D adjust
-```
+| | Exclusion 1: no chosen unwanted food type | Exclusion 0: a chosen unwanted food type (keyword found in a negation scope) |
+|---|---|---|
+| **Type 1**: a chosen wanted food type (keyword found outside every negation scope), or ไม่ระบุ is chosen | 1, shown | 0, hidden |
+| **Type 0**: no chosen wanted food type | 0, hidden | 0, hidden |
+
+The card also shows the delivery time (A5): the restaurant's prep minutes plus 3 minutes per km to the user location. The ส่งภายใน filter checks it.
 
 Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า". The split gives "ข้าวอะไรก็ได้ที่" outside and "เครื่องดื่มไก่ทอดพิซซ่า" inside. Inside, the keywords เครื่องดื่ม, ไก่ทอด and พิซซ่า are found, so those three food types are unwanted. Outside, no keyword is found, so ไม่ระบุ is chosen and every type factor is 1:
 
@@ -113,23 +125,31 @@ Worked example, "ข้าวอะไรก็ได้ที่ไม่ใช
 The last Jev call. It asks only about the menu items that have a wanted food type (every menu item when ไม่ระบุ is chosen) and pass the filters, one relatedness question per unique name, so the four น้ำเก๊กฮวย share one answer. When the text inside negation is not empty, the same request also carries one unwanted question per unique name, beside its relatedness question, and the state carries that text as typed. When no menu item is left, no call is made. Both questions show the name only: no food types, restaurant, price or delivery time. Relatedness hides nothing; an unwanted probability over A19 hides the menu item. Why: [docs/adr/0003-unwanted-per-menu-item.md](./docs/adr/0003-unwanted-per-menu-item.md).
 
 ```mermaid
-flowchart TD
-    K["Menu items with a wanted food type, within the filters"] --> N["Unique names<br/>keys m0, m1, … and u0, u1, … mapped back to names"]
-    N --> REQ["A8 One Jev request<br/>model jev-latest<br/>state = { query, unwanted: text inside negation }<br/>unwanted left out when that text is empty"]
-    REQ --> QS["A12 One relatedness noul per name<br/>เมนู #quot;name#quot; กับคำค้นหาเกี่ยวข้องกันไหม<br/>yes = เกี่ยวข้องกันมากที่สุด · no = ไม่เกี่ยวข้องกันเลย"]
-    REQ --> QU["A20 One unwanted noul per name, only with text inside negation<br/>candidate = name<br/>question = is the candidate a food that unwanted names?"]
-    QS --> R["Relatedness = P(yes) of its name<br/>a missing answer makes the search throw"]
-    QU --> UP["Unwanted probability = P(yes) of its name<br/>a missing answer makes the search throw"]
-    UP --> C{"A19 Unwanted probability > 0.5?"}
-    C -->|yes| H["Hidden"]
-    C -->|no| SORT
-    R --> SORT["Sort: relatedness highest first<br/>then cheapest, then fastest"]
-
-    classDef adjust fill:#fde68a,stroke:#b45309,color:#000
-    class REQ,QS,QU,C adjust
+sequenceDiagram
+    participant S as Dev server
+    participant J as Jev API
+    Note right of S: menu items with a wanted food type, within the filters<br/>unique names, keyed m0, m1, … and u0, u1, …
+    alt no menu item left
+        Note right of S: no call
+    else menu items left
+        S->>J: A8 one request, model jev-latest<br/>state = { query, unwanted: text inside negation }, unwanted left out when that text is empty<br/>A12 one relatedness noul per name (m0, m1, …): เมนู "name" กับคำค้นหาเกี่ยวข้องกันไหม<br/>A20 one unwanted noul per name (u0, u1, …), only with text inside negation:<br/>is the candidate (the name) a food that unwanted names?
+        J-->>S: P(yes) per noul
+        Note right of S: relatedness and unwanted probability = P(yes) of its name's nouls<br/>a missing answer makes the search throw
+        Note right of S: A19 hide every menu item with unwanted probability > 0.5<br/>sort the rest: relatedness highest first, then cheapest, then fastest
+    end
 ```
 
-For "เครื่องดื่มซ่าๆ" one call on `jev-1.13.0` gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same food type.
+The relatedness noul's options are yes = เกี่ยวข้องกันมากที่สุด and no = ไม่เกี่ยวข้องกันเลย.
+
+For "เครื่องดื่มซ่าๆ" one call on `jev-1.13.0` gave โคล่า and น้ำมะนาวโซดา .92, น้ำแดงโซดา .86, and the other nine drink names .08 to .22, so the fizzy drinks come first although all 17 drinks have the same food type:
+
+```mermaid
+xychart-beta
+    title "Relatedness for เครื่องดื่มซ่าๆ, one call on jev-1.13.0"
+    x-axis ["โคล่า", "น้ำมะนาวโซดา", "น้ำแดงโซดา", "Other 9: highest", "Other 9: lowest"]
+    y-axis "Relatedness" 0 --> 1
+    bar [0.92, 0.92, 0.86, 0.22, 0.08]
+```
 
 For "ของหวานไม่เอาบิงซู", a probe on `jev-latest` gave บิงซูมะม่วง an unwanted probability of .95 and every other dessert .03 to .09, so only บิงซูมะม่วง is hidden.
 
@@ -159,6 +179,25 @@ flowchart TD
     class C,B,L,M,T adjust
 ```
 
+One menu item on the restaurant page, as the basket changes:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Shown in เมนู<br/>button เพิ่ม<br/>can be in a top-up under แนะนำ" as Shown
+    state "Hidden menu item<br/>greyed under ที่ซ่อน, only with แสดงที่ซ่อน on<br/>button เพิ่ม, in no top-up" as Hidden
+    state "In the basket<br/>in เมนู and ตะกร้า, button เอาออก<br/>never hidden" as InBasket
+    [*] --> InBasket: it opened the restaurant page
+    [*] --> Shown: any other menu item
+    Shown --> Hidden: a top-up reply lists it in hiddenMenuItemIds
+    Hidden --> Shown: a later reply no longer lists it
+    Shown --> InBasket: เพิ่ม, or เพิ่ม on a top-up that holds it
+    Hidden --> InBasket: เพิ่ม
+    InBasket --> Shown: เอาออก
+```
+
+A reply lists a menu item not in the basket that the query rejects. After the Regex parser that is one with an unwanted food type, from the first reply, empty basket included. After the Jev parser it is one with an unwanted probability over A19, and only when the basket is not empty, so emptying the basket brings those menu items back. While the next reply loads, the page keeps the last reply's list. After เอาออก, a rejected menu item is shown until the next reply lists it.
+
 Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups. The menu items not in the basket that the query rejects (an unwanted food type, or an unwanted probability over A19) are hidden menu items (`hiddenMenuItemIds`): they leave the เมนู list whatever the basket total, at the minimum spend too, and are in no top-up. The Regex parser hides them as soon as the page opens, empty basket included. The Jev parser asks the unwanted probability only through the goes-with call, so with an empty basket it hides nothing; no extra call is made. With "แสดงที่ซ่อน" on, hidden menu items show in เมนู below the shown ones, greyed, with the same values as a shown card (เข้ากัน and ไม่เอา when asked) and their เพิ่ม button, so one can still be put in the basket; no request is sent for it.
 
 Why the score and no cut:
@@ -169,6 +208,8 @@ Why the score and no cut:
 ## 7. Where each step runs
 
 The regex parser skips every Jev call. The Jev key never leaves the dev server. The tokenizer server is a small Python server (`tokenizer/`) on 127.0.0.1 only, port `TOKENIZER_PORT` in `.env` (default 8765). The dev server and the test run start it and wait up to 60 s for `/health`, or reuse one whose `/health` already answers; one they started exits when they do.
+
+### 7a. A search, with the Jev parser
 
 ```mermaid
 sequenceDiagram
@@ -192,12 +233,29 @@ sequenceDiagram
     J-->>S: P(yes) per name and question
     S->>S: hide unwanted probability over 0.5, sort by relatedness, then price, then delivery time
     S-->>B: split, answers, menu items, recommended restaurants, raw and relatednessAndUnwantedRaw request and response
-    Note over B,J: Opening the restaurant page
+```
+
+### 7b. Opening the restaurant page
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (React)
+    participant S as Vite dev server middleware
+    participant D as SQLite intent.db
     B->>S: GET /api/menu?restaurant=...
     S->>D: load the restaurant's menu items in seed order
     D-->>S: rows
     S-->>B: menu items (never calls Jev)
-    Note over B,J: When the page opens and after each basket change
+```
+
+### 7c. Top-ups, when the restaurant page opens and after each basket change
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (React)
+    participant S as Vite dev server middleware
+    participant D as SQLite intent.db
+    participant J as Jev API
     B->>S: GET /api/top-ups?restaurant=...&parser=jev&basket=...&unwanted=...&inside=...
     S->>D: load the restaurant's menu items and their food types
     D-->>S: rows
