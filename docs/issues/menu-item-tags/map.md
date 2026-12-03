@@ -1,0 +1,44 @@
+# Map: Menu item tags
+
+Label: wayfinder:map
+
+## Destination
+
+A decision, backed by measured results, on two questions: do tags make the search better, and are suggested tags good enough to show an owner? If both answers are yes, the tag design that worked: the tag list, how Jev makes tag probabilities, and how each parser uses tags. The decision is written down in this map, ready for a later onboarding map to build on.
+
+## Notes
+
+**Domain.** The intent search proof of concept. Terms follow `intent-search/GLOSSARY.md`. Tag, Tag list, Starter tag, Owner, Tag probability and Suggested tag were added while charting. "Tag" belongs to menu items only: restaurants have categories.
+
+**Read before any ticket.** `intent-search/GLOSSARY.md`; `intent-search/PIPELINE.md`, especially chart 5 (the unwanted question, the closest Jev call to a tag noul) and Known issues (the หมูกรอบ / ของทอด miss and the per-question token cost); `intent-search/docs/adr/`; `research/jev-multi-answer.md` (one noul per thing).
+
+**Skills.** Grilling tickets: call the Skill tool for `grilling` and `domain-modeling`. Prototype tickets: `prototype`. Research tickets: `research`, with findings saved under `research/`.
+
+**Execution is in scope.** The destination is a measured decision, so this map runs the experiment: tagging the seed, a search that uses tags, and the measurements. Production-grade code is not the goal. Code that stays after a "yes" gets its own spec.
+
+**Settled while charting.**
+
+- The trigger was the onboarding charts (`intent-search/docs/charts/src/restaurant-onboarding.mmd`, `restaurant-edits.mmd`). Search comes first: tags are tested on the search before any onboarding.
+- The tag list grows. It starts as 15 starter tags, and a tag an owner adds for the first time stays in it.
+- Starter tags. Cooking: ทอด, ผัด, ต้ม, ดิบ. Main ingredient: หมู, ไก่, เนื้อ, เป็ด, กุ้ง, ปลา, ปู, ไข่. Taste: เผ็ด, หวาน. Temperature: เย็น. ทะเล is held back on purpose, to be the first tag added later.
+- Jev never decides tags. It gives a tag probability per menu item name and tag, and lists suggested tags highest first, with no cut. An owner keeps or drops each one. A new tag is asked about on its own; answers already given stay.
+- Owners add new tags, through onboarding, a later map. In this map a person stands in for the owner and keeps or drops suggested tags by hand. The kept tags are the menu items' tags.
+- Tags are made once, ahead of time, and stored in `seed/restaurants.jsonl`; the search reads them from `intent.db`. A search makes no extra Jev call for tags.
+- Two results come out of the same work: whether tags make the search better (kept tags and planted queries), and whether suggested tags are good enough to show an owner (kept tags compared with Jev's order).
+
+## Decisions so far
+
+<!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
+
+## Not yet specified
+
+- **Running the test and the go/no-go.** Once tags are kept, the search uses them and the criteria are set: run the planted queries with and without tags on both parsers, score suggested tags against the criteria, and write the decision. Its shape depends on how the search uses tags and on which queries count.
+- **How tags are stored.** The seed and `intent.db` shape (a menu item to tag table, whether tag probabilities are kept beside kept tags), and how a rebuild treats them. Depends on what the tag noul returns and what the search needs.
+- **A growing tag list over time.** Near-duplicate tags (กุ้ง and กุ้งสด), cost growing with the list, and whether an owner sees the whole list. Likely sharpens after ทะเล is added.
+- **The tag design write-up.** If the answer is yes: what goes into `PIPELINE.md`, new adjust points, and whether any choice earns an ADR.
+
+## Out of scope
+
+- The onboarding flow and real owners: the owner pages, drafts, preview, go live, later edits and the over-tagging check. A later map, following the onboarding charts, after a "yes" here.
+- New tags made from query words on their own. Ruled out while charting: it would fill the tag list with typos and stray words.
+- Tags on restaurants. Restaurants keep categories.
