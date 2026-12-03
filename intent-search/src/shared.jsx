@@ -4,6 +4,7 @@ import { CATEGORIES } from './constants.js';
 export const pct = (x) => `${Math.round(x * 100)}%`;
 export const km = (x) => `${x.toFixed(1)} กม.`;
 export const minutes = (x) => `${Math.round(x)} นาที`;
+export const unwantedLine = (x) => x != null && <p className="calc">ไม่เอา {pct(x)}</p>;
 export const categoryNames = (keys) => keys.map((c) => CATEGORIES[c]).join(', ');
 
 export async function getJson(path, params) {

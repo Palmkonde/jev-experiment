@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MIN_SPEND } from './constants.js';
-import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
+import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.jsx';
 
 function useReply(path, params) {
   const [reply, setReply] = useState(null);
@@ -46,13 +46,17 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
       </button>
     );
   };
-  // A menu item the query rejects leaves the list whatever the basket total.
-  const hidden = new Set(reply?.hiddenMenuItemIds);
-  const shownMenuItems = menu?.menuItems?.filter((m) => !hidden.has(m.id));
-  const hiddenMenuItems = menu?.menuItems?.filter((m) => hidden.has(m.id));
+  // A menu item the query rejects leaves the list whatever the basket total. The last reply's list is kept while the
+  // next one loads, so a basket change does not bring hidden menu items back for the length of a Jev call.
+  const [lastHiddenIds, setLastHiddenIds] = useState([]);
+  useEffect(() => {
+    if (reply?.hiddenMenuItemIds) setLastHiddenIds(reply.hiddenMenuItemIds);
+  }, [reply]);
+  const hiddenIds = new Set(lastHiddenIds.filter((id) => !inBasket.has(id)));
+  const shownMenuItems = menu?.menuItems?.filter((m) => !hiddenIds.has(m.id));
+  const hiddenMenuItems = menu?.menuItems?.filter((m) => hiddenIds.has(m.id));
   const menuItemCard = (m, muted = false) => {
     const goesWith = reply?.probabilities?.[m.id];
-    const unwanted = reply?.unwantedProbabilities?.[m.id];
     return (
       <article key={m.id} className={muted ? 'card line muted' : 'card line'}>
         <div>
@@ -62,7 +66,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
               <meter min="0" max="1" value={goesWith} aria-label={`เข้ากัน ${m.name}`} /> เข้ากัน {pct(goesWith)}
             </p>
           )}
-          {unwanted != null && <p className="calc">ไม่เอา {pct(unwanted)}</p>}
+          {unwantedLine(reply?.unwantedProbabilities?.[m.id])}
         </div>
         {toggleButton(m)}
       </article>

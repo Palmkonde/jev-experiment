@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FOOD_TYPES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 import { RestaurantPage } from './restaurantPage.jsx';
-import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
+import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.jsx';
 
 const QUESTIONS = {
   type: { label: 'ประเภท', text: 'ผู้ค้นหาอยากกินอาหารประเภทใด?' },
   unwanted: { label: 'ไม่เอา', text: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' },
 };
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
-const unwantedLine = (x) => x != null && <p className="calc">ไม่เอา {pct(x)}</p>;
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
 
