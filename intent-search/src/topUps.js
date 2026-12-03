@@ -4,15 +4,14 @@ import { menu } from './menu.js';
 import { checkParser, readMenuItems } from './search.js';
 
 // topUps(db, { restaurantId, parser, basket: [id], unwanted: [food type], inside, apiKey })
-//   -> Promise<{ probabilities, unwantedProbabilities, topUps, dropped, raw }>.
+//   -> Promise<{ probabilities, unwantedProbabilities, topUps, hiddenMenuItemIds, raw }>.
 // unwanted: the Regex parser's unwanted food types. inside: the search's text inside negation (split.inside),
 // which the Jev goes-with call asks the unwanted question about when it is not empty.
 // probabilities ({ menu item id: goes-with probability } of every menu item not in the basket) and raw ({ request, response }
 // of the goes-with call) are null when Jev is not called; unwantedProbabilities ({ menu item id: unwanted probability }, the
 // same menu items) also when inside is empty. A menu item over MAX_UNWANTED_PROBABILITY is in no top-up.
-// dropped: the menu items not in the basket that can be in no top-up (an unwanted food type, or over
-// MAX_UNWANTED_PROBABILITY), menu order, as { id, name, price, foodTypes } plus probability and unwantedProbability when asked;
-// empty when no top-up is sought (an empty basket, or one already at the minimum spend), whatever the parser.
+// hiddenMenuItemIds: the menu items not in the basket that the query rejects (an unwanted food type, or over
+// MAX_UNWANTED_PROBABILITY), menu order, whatever the basket total. They are in no top-up and the page hides them.
 // Rejects on a bad argument or a failed Jev call.
 export async function topUps(db, { restaurantId, parser, basket, unwanted, inside = '', apiKey }) {
   checkParser(parser);
@@ -32,16 +31,11 @@ export async function topUps(db, { restaurantId, parser, basket, unwanted, insid
     const basketNames = basket.map((id) => menuItems.find((m) => m.id === id).name);
     ({ probabilities, unwantedProbabilities, raw } = await askGoesWith(basketNames, candidates, inside, apiKey));
   }
-  const isDropped = (m) => unwantedProbabilities?.[m.id] > MAX_UNWANTED_PROBABILITY || m.foodTypes.some((t) => unwanted.includes(t));
-  const kept = menuItems.filter((m) => basket.includes(m.id) || !isDropped(m));
-  const basketTotal = basket.reduce((sum, id) => sum + menuItems.find((m) => m.id === id).price, 0);
-  const sought = basket.length > 0 && basketTotal < MIN_SPEND;
-  const dropped = candidates.filter((m) => sought && isDropped(m)).map((m) => ({
-    ...m,
-    ...(probabilities && { probability: probabilities[m.id] }),
-    ...(unwantedProbabilities && { unwantedProbability: unwantedProbabilities[m.id] }),
-  }));
-  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, probabilities }), dropped, raw };
+  const isHidden = (m) => unwantedProbabilities?.[m.id] > MAX_UNWANTED_PROBABILITY || m.foodTypes.some((t) => unwanted.includes(t));
+  const hidden = candidates.filter(isHidden);
+  const kept = menuItems.filter((m) => !hidden.includes(m));
+  const hiddenMenuItemIds = hidden.map((m) => m.id);
+  return { probabilities, unwantedProbabilities, topUps: pickTopUps({ menuItems: kept, basket, probabilities }), hiddenMenuItemIds, raw };
 }
 
 // pickTopUps({ menuItems: [{ id, price }] in menu order, the candidates the query rejects already left out, basket: [id],

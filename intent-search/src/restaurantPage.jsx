@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FOOD_TYPES, MIN_SPEND } from './constants.js';
+import { MIN_SPEND } from './constants.js';
 import { categoryNames, getJson, km, minutes, pct, RawPanel } from './shared.jsx';
 
 function useReply(path, params) {
@@ -46,6 +46,28 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
       </button>
     );
   };
+  // A menu item the query rejects leaves the list whatever the basket total.
+  const hidden = new Set(reply?.hiddenMenuItemIds);
+  const shownMenuItems = menu?.menuItems?.filter((m) => !hidden.has(m.id));
+  const hiddenMenuItems = menu?.menuItems?.filter((m) => hidden.has(m.id));
+  const menuItemCard = (m, muted = false) => {
+    const goesWith = reply?.probabilities?.[m.id];
+    const unwanted = reply?.unwantedProbabilities?.[m.id];
+    return (
+      <article key={m.id} className={muted ? 'card line muted' : 'card line'}>
+        <div>
+          <span>{m.name} · {m.price} บาท</span>
+          {goesWith != null && (
+            <p className="calc">
+              <meter min="0" max="1" value={goesWith} aria-label={`เข้ากัน ${m.name}`} /> เข้ากัน {pct(goesWith)}
+            </p>
+          )}
+          {unwanted != null && <p className="calc">ไม่เอา {pct(unwanted)}</p>}
+        </div>
+        {toggleButton(m)}
+      </article>
+    );
+  };
 
   return (
     <>
@@ -59,22 +81,13 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
           <h2>เมนู</h2>
           {!menu && <p>กำลังโหลดเมนู…</p>}
           {menu?.error && <p className="error" role="alert">{menu.error}</p>}
-          {menu?.menuItems?.map((m) => {
-            const goesWith = reply?.probabilities?.[m.id];
-            return (
-              <article key={m.id} className="card line">
-                <div>
-                  <span>{m.name} · {m.price} บาท</span>
-                  {goesWith != null && (
-                    <p className="calc">
-                      <meter min="0" max="1" value={goesWith} aria-label={`เข้ากัน ${m.name}`} /> เข้ากัน {pct(goesWith)}
-                    </p>
-                  )}
-                </div>
-                {toggleButton(m)}
-              </article>
-            );
-          })}
+          {shownMenuItems?.map((m) => menuItemCard(m))}
+          {showHidden && hiddenMenuItems?.length > 0 && (
+            <section aria-label="เมนูที่ซ่อน">
+              <h3>ที่ซ่อน ({hiddenMenuItems.length})</h3>
+              {hiddenMenuItems.map((m) => menuItemCard(m, true))}
+            </section>
+          )}
         </section>
         <aside className="side">
           <section className="card" aria-label="ตะกร้า">
@@ -100,19 +113,6 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
               <TopUps status={status} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
             )}
           </section>
-          {showHidden && reply?.dropped && (
-            <section aria-label="เมนูที่ตัดออก">
-              <h2>ตัดออก ({reply.dropped.length})</h2>
-              {reply.dropped.map((m) => (
-                <article key={m.id} className="card muted">
-                  <p>{m.name} · {m.price} บาท</p>
-                  <p className="calc">{m.foodTypes.map((t) => FOOD_TYPES[t]).join(', ')}</p>
-                  {m.probability != null && <p className="calc">เข้ากัน {pct(m.probability)}</p>}
-                  {m.unwantedProbability != null && <p className="calc">ไม่เอา {pct(m.unwantedProbability)}</p>}
-                </article>
-              ))}
-            </section>
-          )}
         </aside>
       </div>
       {reply?.raw && <RawPanel pairs={[['Goes-with', reply.raw]]} />}

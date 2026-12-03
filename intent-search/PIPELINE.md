@@ -159,7 +159,7 @@ flowchart TD
     class C,B,L,M,T adjust
 ```
 
-Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups. With "แสดงที่ซ่อน" on, the menu items not in the basket that can be in no top-up (an unwanted food type, or an unwanted probability over A19) are listed under the top-ups with their food types, and their goes-with and unwanted probabilities when asked (`dropped`); no request is sent for it. The list is empty when no top-up is sought: an empty basket, or one already at the minimum spend.
+Menu order is the order in the seed file. The state holds basket menu item names and the text inside negation only: no food types, prices or query. The ไม่แนะนำ line is gone from the page: the Jev parser gives no unwanted food types to list. The ราคาไม่เกิน and ส่งภายใน filters do not apply to top-ups. The menu items not in the basket that the query rejects (an unwanted food type, or an unwanted probability over A19) are hidden menu items (`hiddenMenuItemIds`): they leave the เมนู list whatever the basket total, at the minimum spend too, and are in no top-up. The Regex parser hides them as soon as the page opens, empty basket included. The Jev parser asks the unwanted probability only through the goes-with call, so with an empty basket it hides nothing; no extra call is made. With "แสดงที่ซ่อน" on, hidden menu items show in เมนู below the shown ones, greyed, with the same values as a shown card (เข้ากัน and ไม่เอา when asked) and their เพิ่ม button, so one can still be put in the basket; no request is sent for it.
 
 Why the score and no cut:
 
@@ -206,7 +206,7 @@ sequenceDiagram
         J-->>S: goes-with and unwanted probabilities
     end
     S->>S: pick top-ups (chart 6)
-    S-->>B: probabilities, unwanted probabilities, top-ups, raw goes-with request and response
+    S-->>B: probabilities, unwanted probabilities, top-ups, hidden menu item ids, raw goes-with request and response
 ```
 
 ## 8. Data

@@ -106,7 +106,7 @@ describe('top-up request', () => {
         { menuItemIds: ['fried-chicken-65'], total: 110 },
         { menuItemIds: ['garlic-fried-chicken-rice-70'], total: 115 },
       ],
-      dropped: [],
+      hiddenMenuItemIds: [],
       raw: null,
     });
   });
@@ -120,20 +120,27 @@ describe('top-up request', () => {
     expect(reply.topUps).toEqual([{ menuItemIds: ['near-fried-chicken-6'], total: 110 }]);
   });
 
-  it('lists the menu items with an unwanted food type as dropped, with their food types and no probabilities', async () => {
-    const { dropped } = await ask({ unwanted: ['fried_chicken'] });
-    expect(dropped.map((m) => m.id)).toEqual([
+  it.each([
+    ['an empty basket', []],
+    ['a basket below the minimum spend', ['near-fried-chicken-6']],
+  ])('hides the menu items with an unwanted food type for %s, in menu order', async (_, basket) => {
+    expect((await ask({ basket, unwanted: ['fried_chicken'] })).hiddenMenuItemIds).toEqual([
       'fried-chicken-65',
       'fried-chicken-95',
       'fried-chicken-139',
       'garlic-fried-chicken-rice-70',
       'fried-chicken-with-rice-60',
     ]);
-    for (const m of dropped) {
-      expect(m.foodTypes).toContain('fried_chicken');
-      expect(m).not.toHaveProperty('probability');
-      expect(m).not.toHaveProperty('unwantedProbability');
-    }
+  });
+
+  it('never hides a basket menu item, and still hides the others once the basket reaches the minimum spend', async () => {
+    const reply = await ask({ basket: ['near-fried-chicken-6', 'fried-chicken-65'], unwanted: ['fried_chicken'] });
+    expect(reply.hiddenMenuItemIds).toEqual([
+      'fried-chicken-95',
+      'fried-chicken-139',
+      'garlic-fried-chicken-rice-70',
+      'fried-chicken-with-rice-60',
+    ]);
   });
 
   it.each([
@@ -141,13 +148,6 @@ describe('top-up request', () => {
     ['a basket at or above the minimum spend', ['fried-chicken-95']],
   ])('gives %s no top-ups', async (_, basket) => {
     expect((await ask({ basket })).topUps).toEqual([]);
-  });
-
-  it.each([
-    ['an empty basket', []],
-    ['a basket at or above the minimum spend', ['near-fried-chicken-6', 'fried-chicken-65']],
-  ])('lists no dropped menu item for %s, where no top-up is sought', async (_, basket) => {
-    expect((await ask({ basket, unwanted: ['fried_chicken'] })).dropped).toEqual([]);
   });
 
   it.each([
@@ -253,26 +253,16 @@ describe('top-up request with the Jev parser (canned responses)', () => {
       ]);
     });
 
-    it('lists the candidate over 0.5 as dropped, with its goes-with and unwanted probabilities, and not the one at 0.5', async () => {
-      const nouls = { 'fried-chicken-with-rice-60': 0.7, 'unwanted-fried-chicken-with-rice-60': 0.51, 'unwanted-fried-chicken-65': 0.5 };
-      const { dropped } = await ask({ inside: 'ไก่ ทอด' }, { nouls });
-      expect(dropped).toEqual([
-        {
-          id: 'fried-chicken-with-rice-60',
-          name: 'ไก่ทอดกับข้าวสวย',
-          price: 60,
-          foodTypes: ['fried_chicken'],
-          probability: 0.7,
-          unwantedProbability: 0.51,
-        },
-      ]);
+    it('hides the candidate over 0.5 and not the one at 0.5', async () => {
+      const nouls = { 'unwanted-fried-chicken-with-rice-60': 0.51, 'unwanted-fried-chicken-65': 0.5 };
+      const { hiddenMenuItemIds } = await ask({ inside: 'ไก่ ทอด' }, { nouls });
+      expect(hiddenMenuItemIds).toEqual(['fried-chicken-with-rice-60']);
     });
 
-    it('lists no dropped menu item for a basket at or above the minimum spend, where no top-up is sought', async () => {
+    it('still hides a candidate over 0.5 once the basket reaches the minimum spend', async () => {
       const nouls = { 'unwanted-fried-chicken-with-rice-60': 0.9 };
       const reply = await ask({ basket: ['near-fried-chicken-6', 'fried-chicken-65'], inside: 'ไก่ ทอด' }, { nouls });
-      expect(reply.unwantedProbabilities['fried-chicken-with-rice-60']).toBe(0.9);
-      expect(reply.dropped).toEqual([]);
+      expect(reply.hiddenMenuItemIds).toEqual(['fried-chicken-with-rice-60']);
     });
 
     it.each([undefined, '0.9'])('makes the request fail, naming the menu item, when its unwanted answer is %s', async (bad) => {
@@ -333,7 +323,7 @@ describe('top-up request with the Jev parser (canned responses)', () => {
   ])('does not call Jev with %s', async (_, params) => {
     const reply = await ask(params);
     expect(sent).toEqual([]);
-    expect(reply).toMatchObject({ probabilities: null, raw: null });
+    expect(reply).toMatchObject({ probabilities: null, raw: null, hiddenMenuItemIds: [] });
   });
 
   it.each([undefined, '0.9'])('throws an error naming the menu item when its noul is %s', async (bad) => {
@@ -369,6 +359,6 @@ describe.skipIf(!process.env.TYPESAFE_API_KEY)('planted top-up cases (live API)'
     expect(reply.unwantedProbabilities['bua-loy-4']).toBeGreaterThan(0.5);
     expect(reply.topUps.length).toBeGreaterThan(0);
     for (const t of reply.topUps) expect(t.menuItemIds).not.toContain('bua-loy-4');
-    expect(reply.dropped.map((m) => m.id)).toContain('bua-loy-4');
+    expect(reply.hiddenMenuItemIds).toContain('bua-loy-4');
   });
 });

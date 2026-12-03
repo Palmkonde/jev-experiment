@@ -11,7 +11,7 @@ import { topUps } from './src/topUps.js';
 // A missing or empty filter means no filter.
 // GET /api/menu?restaurant=<id> -> the restaurant's menu items as JSON.
 // GET /api/top-ups?restaurant=<id>&parser=regex|jev&basket=<id,id>&unwanted=<foodType,foodType>[&inside=<text>]
-// -> the top-ups as JSON. unwanted is the Regex parser's unwanted food types; inside is the search's text inside negation
+// -> the top-ups and hidden menu item ids as JSON. unwanted is the Regex parser's unwanted food types; inside is the search's text inside negation
 // (split.inside), asked about by the Jev parser. basket, unwanted and inside may be empty.
 // All answer 500 with { error } when they throw.
 function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
