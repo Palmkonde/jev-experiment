@@ -188,5 +188,9 @@ A value that changes how the search or the restaurant page behaves without chang
 _Avoid_: knob, parameter, setting
 
 **Planted case**:
-A restaurant or menu item placed by hand in the seed data, with a known expected outcome for a given query or basket.
-_Avoid_: fixture, test row
+A query or basket with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it.
+_Avoid_: fixture, test row, benchmark query
+
+**Answer key**:
+A planted case's expected outcome, written by hand: which menu items the query must show, which it must hide, and which may go either way and are not scored. It is written from what the query asks, never from the menu items' tags.
+_Avoid_: gold set, ground truth, expected list
