@@ -35,6 +35,7 @@ A decision, backed by measured results, on two questions: do tags make the searc
 - [How do we score and chart the planted cases?](issues/08-scoring-research.md): error count on the answer key with either items dropped (TREC set utility, condensed list), R-precision for rank-only cases; per case improved/same/worse, no p-values or cross-case mean; paired dot chart and delta bars from one long table.
 - [Which planted queries decide whether tags make the search better?](issues/04-better-search-criteria.md): 8 new planted cases with hand-written answer keys (must show / must hide / either) plus the existing suite as no-break; baseline measured; "yes" on a parser when ¾ of the cases with baseline errors improve, none gets worse and nothing breaks (Regex: 5 of 6, Jev: all of cases 3, 7, 8).
 - [How good must suggested tags be to show an owner?](issues/05-suggestion-criteria.md): blind keep-or-drop review; pooled R-precision (a kept tag is a hit inside Jev's top N, N = kept tags for the name) on the one saved run; "yes" at 0.85 over the starter tags, per kind reported and a kind of 10+ kept tags under 0.85 gets no suggestions; a "no" removes suggestions, not tags.
+- [Keep or drop the suggested tags for every seed menu item](issues/02-keep-seed-tags.md): done blind; 156 of 1,275 kept (cooking 44, ingredient 64, taste 30, temperature 18), 3 pizza names keep none; files in `assets/` (`kept-tags.json` joins kept tags with Jev's order).
 
 ## Not yet specified
 

@@ -1,0 +1,172 @@
+// Ticket 02: keep or drop the starter tags for every seed menu item name. Run from anywhere:
+//   node keep-tags.js ask    asks Jev the tag noul (ticket 01, wording D, one request per tag); writes suggested-tags.json
+//   node keep-tags.js sheet  writes review.md: every name with every starter tag in tag list order, no tag probabilities
+//   node keep-tags.js html   writes review.html, the same sheet to click through; it downloads a ticked review.md
+//   node keep-tags.js join  reads the ticked review.md, joins Jev's order; writes kept-tags.json and prints the counts
+// The review is blind (ticket 05): do not open suggested-tags.json until review.md is ticked and joined.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const here = (f) => new URL(f, import.meta.url);
+const TAGS = {
+  cooking: ['ทอด', 'ผัด', 'ต้ม', 'ดิบ'],
+  ingredient: ['หมู', 'ไก่', 'เนื้อ', 'เป็ด', 'กุ้ง', 'ปลา', 'ปู', 'ไข่'],
+  taste: ['เผ็ด', 'หวาน'],
+  temperature: ['เย็น'],
+};
+const ALL_TAGS = Object.values(TAGS).flat();
+const KIND_OF = Object.fromEntries(Object.entries(TAGS).flatMap(([k, ts]) => ts.map((t) => [t, k])));
+// Tag meanings Jev sees beside an ambiguous tag word (ticket 01, wording D).
+const TAG_MEANING = { เนื้อ: 'เนื้อวัว', ไข่: 'ไข่ไก่หรือไข่เป็ด', ดิบ: 'เนื้อสัตว์หรือปลาที่กินดิบ ไม่ผ่านความร้อน', ปลา: 'เนื้อปลา ไม่นับน้ำปลา' };
+const tagNoul = (name, tag) => ({
+  type: 'noul',
+  instructions: { candidate: name, tag: TAG_MEANING[tag] ? `${tag} (${TAG_MEANING[tag]})` : tag, question: 'แท็ก `tag` บอกลักษณะของเมนู `candidate` ได้ถูกต้องไหม' },
+  criteria: {
+    true: 'ถูกต้อง เมนูนี้ตามที่คนทั่วไปรู้จัก มีลักษณะตาม `tag` ไม่ว่าจะเป็นวิธีปรุง วัตถุดิบหลัก รสชาติ หรืออุณหภูมิ',
+    false: 'ไม่ถูกต้อง เมนูนี้ตามที่คนทั่วไปรู้จัก ไม่มีลักษณะตาม `tag`',
+  },
+});
+
+const seed = readFileSync(here('../../../../intent-search/seed/restaurants.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+const NAMES = [...new Set(seed.flatMap((r) => r.menu_items.map((m) => m.name)))];
+
+async function askJev(apiKey, questions) {
+  const t0 = performance.now();
+  const res = await fetch('https://api.typesafe.ai/v1/systemone', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'jev-latest', state: {}, questions }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`Jev ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
+  return { ms: Math.round(performance.now() - t0), model: body.model, usage: body.usage, answers: body.answers };
+}
+
+async function ask() {
+  process.loadEnvFile(here('../../../../intent-search/.env'));
+  const apiKey = process.env.TYPESAFE_API_KEY;
+  if (!apiKey) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
+  const p = Object.fromEntries(NAMES.map((n) => [n, {}]));
+  const requests = [];
+  const t0 = performance.now();
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      while (next < ALL_TAGS.length) {
+        const tag = ALL_TAGS[next++];
+        const r = await askJev(apiKey, Object.fromEntries(NAMES.map((n, i) => [`q${i}`, tagNoul(n, tag)])));
+        NAMES.forEach((n, i) => (p[n][tag] = r.answers[`q${i}`].noul));
+        requests.push({ tag, nouls: NAMES.length, ms: r.ms, model: r.model, usage: r.usage });
+      }
+    }),
+  );
+  const wallMs = Math.round(performance.now() - t0);
+  const order = Object.fromEntries(NAMES.map((n) => [n, ALL_TAGS.map((t) => [t, p[n][t]]).sort((a, b) => b[1] - a[1])]));
+  const input = requests.reduce((s, r) => s + r.usage.input_tokens, 0);
+  writeFileSync(here('suggested-tags.json'), JSON.stringify({ runDate: new Date().toISOString(), models: [...new Set(requests.map((r) => r.model))], wallMs, inputTokens: input, requests, order }, null, 1) + '\n');
+  console.log(`${requests.length} requests, ${NAMES.length * ALL_TAGS.length} nouls, ${input} input tokens, wall ${wallMs} ms, model ${[...new Set(requests.map((r) => r.model))]}`);
+}
+
+function sheet() {
+  if (existsSync(here('review.md'))) throw new Error('review.md exists; delete it first to start the review over');
+  const lines = [
+    '# Keep or drop: every seed menu item name',
+    '',
+    'For [ticket 02](../issues/02-keep-seed-tags.md). Put `x` under every tag the name has, as its owner would. Leave the rest empty.',
+    'Tags are in tag list order: cooking, main ingredient, taste, temperature. เนื้อ means beef. ไข่ means a chicken or duck egg.',
+    'ดิบ means meat or fish eaten raw. ปลา means fish meat, not fish sauce. Do not open `suggested-tags.json` until this is joined.',
+    'When done: `node keep-tags.js join`.',
+    '',
+    `| # | Name | ${ALL_TAGS.join(' | ')} |`,
+    `|---|---|${ALL_TAGS.map(() => '---').join('|')}|`,
+    ...NAMES.map((n, i) => `| ${i + 1} | ${n} |${ALL_TAGS.map(() => '   ').join('|')}|`),
+  ];
+  writeFileSync(here('review.md'), lines.join('\n') + '\n');
+  console.log(`review.md: ${NAMES.length} names x ${ALL_TAGS.length} tags`);
+}
+
+// The same blind sheet as a page to click through: ticks autosave in the browser; the button downloads review.md for join.
+function html() {
+  const header = readFileSync(here('review.md'), 'utf8').split('\n').filter((l) => !/^\|\s*\d+\s*\|/.test(l)).join('\n').trimEnd();
+  const kindStart = new Set(Object.values(TAGS).map((ts) => ts[0]));
+  const page = `<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>Keep or drop: seed menu item tags</title>
+<style>
+body { font: 15px system-ui, sans-serif; margin: 0 1rem 4rem; }
+header { position: sticky; top: 0; background: #fff; padding: .6rem 0; display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ccc; z-index: 2; }
+table { border-collapse: collapse; margin-top: .5rem; }
+th { position: sticky; top: 3rem; background: #f4f4f4; padding: .3rem .4rem; }
+td { border-top: 1px solid #eee; padding: 0; text-align: center; }
+td.name { text-align: left; padding: .3rem .8rem .3rem .3rem; white-space: nowrap; }
+td label { display: block; padding: .35rem .55rem; cursor: pointer; }
+.k { border-left: 2px solid #999; }
+tr:hover td { background: #fafae6; }
+td:has(input:checked) { background: #d6ecd2; }
+input { width: 1.1rem; height: 1.1rem; cursor: pointer; }
+button { font: inherit; padding: .4rem .9rem; }
+</style></head><body>
+<header><button id="save">Download review.md</button><span id="count"></span>
+<span>Put it in <code>assets/</code>, then <code>node keep-tags.js join</code>. Ticks are kept in this browser until you download.</span></header>
+<p>Tick every tag the name has, as its owner would. เนื้อ = beef. ไข่ = chicken or duck egg. ดิบ = meat or fish eaten raw. ปลา = fish meat, not fish sauce.</p>
+<table><thead><tr><th>#</th><th>Name</th>${ALL_TAGS.map((t) => `<th${kindStart.has(t) ? ' class="k"' : ''}>${t}</th>`).join('')}</tr></thead><tbody></tbody></table>
+<script>
+const NAMES = ${JSON.stringify(NAMES)}, TAGS = ${JSON.stringify(ALL_TAGS)}, KIND_START = ${JSON.stringify([...kindStart])};
+const HEADER = ${JSON.stringify(header)};
+const KEY = 'keep-tags-review';
+const ticks = JSON.parse(localStorage.getItem(KEY) || '{}');
+const tbody = document.querySelector('tbody');
+NAMES.forEach((n, i) => {
+  const tr = tbody.insertRow();
+  tr.innerHTML = '<td>' + (i + 1) + '</td><td class="name"></td>' + TAGS.map((t) =>
+    '<td' + (KIND_START.includes(t) ? ' class="k"' : '') + '><label><input type="checkbox" data-n="' + i + '" data-t="' + t + '"></label></td>').join('');
+  tr.cells[1].textContent = n;
+});
+const count = () => (document.getElementById('count').textContent =
+  Object.values(ticks).filter((ts) => ts.length).length + ' of ' + NAMES.length + ' names have a tick, ' + Object.values(ticks).flat().length + ' ticks');
+document.querySelectorAll('input').forEach((box) => {
+  const n = NAMES[box.dataset.n];
+  box.checked = (ticks[n] || []).includes(box.dataset.t);
+  box.onchange = () => {
+    ticks[n] = TAGS.filter((t) => document.querySelector('input[data-n="' + box.dataset.n + '"][data-t="' + t + '"]').checked);
+    localStorage.setItem(KEY, JSON.stringify(ticks));
+    count();
+  };
+});
+count();
+document.getElementById('save').onclick = () => {
+  const rows = NAMES.map((n, i) => '| ' + (i + 1) + ' | ' + n + ' |' + TAGS.map((t) => ((ticks[n] || []).includes(t) ? ' x ' : '   ')).join('|') + '|');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([HEADER + '\\n' + rows.join('\\n') + '\\n'], { type: 'text/markdown' }));
+  a.download = 'review.md';
+  a.click();
+};
+</script></body></html>
+`;
+  writeFileSync(here('review.html'), page);
+  console.log('review.html written');
+}
+
+function join() {
+  const rows = readFileSync(here('review.md'), 'utf8').split('\n').filter((l) => /^\|\s*\d+\s*\|/.test(l));
+  const kept = {};
+  for (const row of rows) {
+    const cells = row.split('|').slice(1, -1).map((c) => c.trim());
+    const [, name, ...ticks] = cells;
+    if (!NAMES.includes(name) || name in kept) throw new Error(`unknown or repeated name: ${name}`);
+    if (ticks.length !== ALL_TAGS.length || ticks.some((c) => !['', 'x', 'X'].includes(c))) throw new Error(`bad row: ${row}`);
+    kept[name] = ALL_TAGS.filter((_, i) => ticks[i]);
+  }
+  const missing = NAMES.filter((n) => !(n in kept));
+  if (missing.length) throw new Error(`names missing from review.md: ${missing.join(', ')}`);
+  const { order, models, runDate } = JSON.parse(readFileSync(here('suggested-tags.json'), 'utf8'));
+  const names = Object.fromEntries(NAMES.map((n) => [n, { kept: kept[n], dropped: ALL_TAGS.filter((t) => !kept[n].includes(t)), jevOrder: order[n] }]));
+  writeFileSync(here('kept-tags.json'), JSON.stringify({ joinedAt: new Date().toISOString(), jevRun: { runDate, models }, names }, null, 1) + '\n');
+  const nKept = Object.values(kept).flat();
+  console.log(`kept ${nKept.length}, dropped ${NAMES.length * ALL_TAGS.length - nKept.length}, names with no kept tag ${NAMES.filter((n) => !kept[n].length).length}`);
+  for (const kind of Object.keys(TAGS)) console.log(`  ${kind}: kept ${nKept.filter((t) => KIND_OF[t] === kind).length}`);
+}
+
+const modes = { ask, sheet, html, join };
+const mode = modes[process.argv[2]];
+if (!mode) throw new Error('usage: node keep-tags.js ask|sheet|html|join');
+await mode();

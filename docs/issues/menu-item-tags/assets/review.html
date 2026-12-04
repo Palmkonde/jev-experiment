@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>Keep or drop: seed menu item tags</title>
+<style>
+body { font: 15px system-ui, sans-serif; margin: 0 1rem 4rem; }
+header { position: sticky; top: 0; background: #fff; padding: .6rem 0; display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ccc; z-index: 2; }
+table { border-collapse: collapse; margin-top: .5rem; }
+th { position: sticky; top: 3rem; background: #f4f4f4; padding: .3rem .4rem; }
+td { border-top: 1px solid #eee; padding: 0; text-align: center; }
+td.name { text-align: left; padding: .3rem .8rem .3rem .3rem; white-space: nowrap; }
+td label { display: block; padding: .35rem .55rem; cursor: pointer; }
+.k { border-left: 2px solid #999; }
+tr:hover td { background: #fafae6; }
+td:has(input:checked) { background: #d6ecd2; }
+input { width: 1.1rem; height: 1.1rem; cursor: pointer; }
+button { font: inherit; padding: .4rem .9rem; }
+</style></head><body>
+<header><button id="save">Download review.md</button><span id="count"></span>
+<span>Put it in <code>assets/</code>, then <code>node keep-tags.js join</code>. Ticks are kept in this browser until you download.</span></header>
+<p>Tick every tag the name has, as its owner would. เนื้อ = beef. ไข่ = chicken or duck egg. ดิบ = meat or fish eaten raw. ปลา = fish meat, not fish sauce.</p>
+<table><thead><tr><th>#</th><th>Name</th><th class="k">ทอด</th><th>ผัด</th><th>ต้ม</th><th>ดิบ</th><th class="k">หมู</th><th>ไก่</th><th>เนื้อ</th><th>เป็ด</th><th>กุ้ง</th><th>ปลา</th><th>ปู</th><th>ไข่</th><th class="k">เผ็ด</th><th>หวาน</th><th class="k">เย็น</th></tr></thead><tbody></tbody></table>
+<script>
+const NAMES = ["ไก่ทอดหาดใหญ่ (เล็ก)","ไก่ทอดหาดใหญ่ (ใหญ่)","ไก่ทอดหาดใหญ่ (ครอบครัว)","ข้าวไก่ทอดกระเทียม","ไก่ทอดกับข้าวสวย","ส้มตำไทย","ข้าวมันไก่ทอด","ข้าวมันไก่ต้ม","ข้าวมันไก่ (พิเศษ)","น้ำกระเจี๊ยบ","ไก่ทอดน้ำปลา","น้ำเก๊กฮวย","ข้าวขาหมู","ข้าวขาหมู (พิเศษ)","ชาเย็น","สุกี้ชุดเล็ก","ชาบูชุดหมู","ชาบูชุดเนื้อ","ชาบูชุดวากิว","ไอศกรีมกะทิ","ชาเขียวเย็น","ส้มตำปูปลาร้า","ลาบหมู","น้ำตกหมู","ต้มแซ่บกระดูกอ่อน","ลาบเป็ด","น้ำตกเนื้อ","ส้มตำลาว","ไก่ทอดสมุนไพร","ก๋วยเตี๋ยวเรือหมู","ก๋วยเตี๋ยวเรือเนื้อ","ก๋วยเตี๋ยวต้มยำ","บะหมี่หมูแดง","บะหมี่เกี๊ยว","ข้าวหมูแดง","ข้าวหมูกรอบ","ข้าวหมูแดงหมูกรอบ","กะเพราหมูสับไข่ดาว","กะเพราไก่","ข้าวผัดหมู","ข้าวผัดกุ้ง","ต้มยำกุ้งน้ำข้น","สุกี้น้ำทะเล","กะเพราหมูกรอบ","กะเพราทะเล","ข้าวผัดปู","ต้มยำไก่","ปีกไก่ทอดน้ำปลา","ชีสเบอร์เกอร์","ดับเบิ้ลชีสเบอร์เกอร์","ไก่ป๊อป","ไก่ทอด 2 ชิ้น","โคล่า","พิซซ่ามาร์เกอริต้า (ถาดเล็ก)","พิซซ่ามาร์เกอริต้า (ถาดใหญ่)","พิซซ่าฮาวายเอี้ยน (ถาดเล็ก)","ปีกไก่ทอด 6 ชิ้น","น้ำมะนาวโซดา","ไก่ทอดเกาหลี (เล็ก)","ไก่ทอดเกาหลี (ใหญ่)","รามยอน","ชานมไข่มุก","ซูชิแซลมอน (2 ชิ้น)","ซาชิมิแซลมอน","ข้าวหน้าปลาไหล","ราเมงทงคตสึ","ชาเขียวร้อน","โมจิ","ข้าวหน้าหมูทงคัตสึ","ข้าวหน้าไก่เทริยากิ","ข้าวผัดญี่ปุ่น","บิงซูมะม่วง","โทสต์เนยน้ำตาล","ครัวซองต์","ลาเต้เย็น","ชาไทยเย็น","บัวลอยไข่หวาน","ทับทิมกรอบ","ลอดช่องสิงคโปร์","น้ำมะพร้าวปั่น","ชาบูหม้อเดี่ยวหมู","ชาบูหม้อเดี่ยวทะเล","ชาบูหม้อเดี่ยวเนื้อพรีเมียม","ไอศกรีมวานิลลา","น้ำแดงโซดา"], TAGS = ["ทอด","ผัด","ต้ม","ดิบ","หมู","ไก่","เนื้อ","เป็ด","กุ้ง","ปลา","ปู","ไข่","เผ็ด","หวาน","เย็น"], KIND_START = ["ทอด","หมู","เผ็ด","เย็น"];
+const HEADER = "# Keep or drop: every seed menu item name\n\nFor [ticket 02](../issues/02-keep-seed-tags.md). Put `x` under every tag the name has, as its owner would. Leave the rest empty.\nTags are in tag list order: cooking, main ingredient, taste, temperature. เนื้อ means beef. ไข่ means a chicken or duck egg.\nดิบ means meat or fish eaten raw. ปลา means fish meat, not fish sauce. Do not open `suggested-tags.json` until this is joined.\nWhen done: `node keep-tags.js join`.\n\n| # | Name | ทอด | ผัด | ต้ม | ดิบ | หมู | ไก่ | เนื้อ | เป็ด | กุ้ง | ปลา | ปู | ไข่ | เผ็ด | หวาน | เย็น |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|";
+const KEY = 'keep-tags-review';
+const ticks = JSON.parse(localStorage.getItem(KEY) || '{}');
+const tbody = document.querySelector('tbody');
+NAMES.forEach((n, i) => {
+  const tr = tbody.insertRow();
+  tr.innerHTML = '<td>' + (i + 1) + '</td><td class="name"></td>' + TAGS.map((t) =>
+    '<td' + (KIND_START.includes(t) ? ' class="k"' : '') + '><label><input type="checkbox" data-n="' + i + '" data-t="' + t + '"></label></td>').join('');
+  tr.cells[1].textContent = n;
+});
+const count = () => (document.getElementById('count').textContent =
+  Object.values(ticks).filter((ts) => ts.length).length + ' of ' + NAMES.length + ' names have a tick, ' + Object.values(ticks).flat().length + ' ticks');
+document.querySelectorAll('input').forEach((box) => {
+  const n = NAMES[box.dataset.n];
+  box.checked = (ticks[n] || []).includes(box.dataset.t);
+  box.onchange = () => {
+    ticks[n] = TAGS.filter((t) => document.querySelector('input[data-n="' + box.dataset.n + '"][data-t="' + t + '"]').checked);
+    localStorage.setItem(KEY, JSON.stringify(ticks));
+    count();
+  };
+});
+count();
+document.getElementById('save').onclick = () => {
+  const rows = NAMES.map((n, i) => '| ' + (i + 1) + ' | ' + n + ' |' + TAGS.map((t) => ((ticks[n] || []).includes(t) ? ' x ' : '   ')).join('|') + '|');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([HEADER + '\n' + rows.join('\n') + '\n'], { type: 'text/markdown' }));
+  a.download = 'review.md';
+  a.click();
+};
+</script></body></html>
