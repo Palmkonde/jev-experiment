@@ -3,6 +3,8 @@
 //   node keep-tags.js sheet  writes review.md: every name with every starter tag in tag list order, no tag probabilities
 //   node keep-tags.js html   writes review.html, the same sheet to click through; it downloads a ticked review.md
 //   node keep-tags.js join  reads the ticked review.md, joins Jev's order; writes kept-tags.json and prints the counts
+// Ticket 09:
+//   node keep-tags.js score  ticket 05's pooled R-precision of kept-tags.json, overall and per kind of tag
 // Ticket 06, adding ทะเล as the first new tag (answers already kept are only read, never written):
 //   node keep-tags.js thale-ask    asks only the ทะเล noul for every name, once per tag meaning variant; writes added-tag.json
 //   node keep-tags.js thale-sheet  writes review-thale.md: every name with one empty ทะเล column
@@ -234,7 +236,34 @@ function thaleJoin() {
   writeFileSync(here('added-tag.json'), JSON.stringify(added, null, 1) + '\n');
 }
 
-const modes = { ask, sheet, html, join, 'thale-ask': thaleAsk, 'thale-sheet': thaleSheet, 'thale-join': thaleJoin };
+// Ticket 05's measure: a kept tag is a hit when Jev ranks it inside the top N for its name, N = the name's kept tags;
+// a kept tag tied with the N-th tag's tag probability is a hit too. Pooled: all hits over all kept tags.
+function rPrecision(names) {
+  const tally = { all: { hits: 0, kept: 0 }, ...Object.fromEntries(Object.keys(TAGS).map((k) => [k, { hits: 0, kept: 0 }])) };
+  for (const { kept, jevOrder } of Object.values(names)) {
+    if (!kept.length) continue;
+    const nth = jevOrder[kept.length - 1][1];
+    for (const t of kept) {
+      const hit = jevOrder.find(([tag]) => tag === t)[1] >= nth ? 1 : 0;
+      for (const k of ['all', KIND_OF[t]]) (tally[k].hits += hit), (tally[k].kept += 1);
+    }
+  }
+  return tally;
+}
+
+function score() {
+  const { jevRun, names } = JSON.parse(readFileSync(here('kept-tags.json'), 'utf8'));
+  const tally = rPrecision(names);
+  console.log(`Jev run ${jevRun.runDate} (${jevRun.models.join(', ')}); names with no kept tag: ${Object.values(names).filter((n) => !n.kept.length).length}`);
+  for (const [k, { hits, kept }] of Object.entries(tally)) console.log(`  ${k}: ${hits} of ${kept} = ${(hits / kept).toFixed(3)}`);
+}
+// self-check: a (N = 2) keeps a tag ranked 3rd but tied with the 2nd, so both are hits; b (N = 1) keeps its 2nd, a miss.
+{
+  const t = rPrecision({ a: { kept: ['ทอด', 'ไก่'], jevOrder: [['หมู', 0.9], ['ทอด', 0.5], ['ไก่', 0.5], ['เผ็ด', 0.1]] }, b: { kept: ['เผ็ด'], jevOrder: [['ทอด', 0.9], ['เผ็ด', 0.2]] }, c: { kept: [], jevOrder: [] } });
+  if (t.all.hits !== 2 || t.all.kept !== 3 || t.taste.hits !== 0) throw new Error('rPrecision self-check failed');
+}
+
+const modes = { ask, sheet, html, join, score, 'thale-ask': thaleAsk, 'thale-sheet': thaleSheet, 'thale-join': thaleJoin };
 const mode = modes[process.argv[2]];
-if (!mode) throw new Error('usage: node keep-tags.js ask|sheet|html|join|thale-ask|thale-sheet|thale-join');
+if (!mode) throw new Error('usage: node keep-tags.js ask|sheet|html|join|score|thale-ask|thale-sheet|thale-join');
 await mode();
