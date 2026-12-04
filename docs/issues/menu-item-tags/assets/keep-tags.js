@@ -3,6 +3,10 @@
 //   node keep-tags.js sheet  writes review.md: every name with every starter tag in tag list order, no tag probabilities
 //   node keep-tags.js html   writes review.html, the same sheet to click through; it downloads a ticked review.md
 //   node keep-tags.js join  reads the ticked review.md, joins Jev's order; writes kept-tags.json and prints the counts
+// Ticket 06, adding ทะเล as the first new tag (answers already kept are only read, never written):
+//   node keep-tags.js thale-ask    asks only the ทะเล noul for every name, once per tag meaning variant; writes added-tag.json
+//   node keep-tags.js thale-sheet  writes review-thale.md: every name with one empty ทะเล column
+//   node keep-tags.js thale-join   reads the ticked review-thale.md; adds the kept names to added-tag.json and prints ranks
 // The review is blind (ticket 05): do not open suggested-tags.json until review.md is ticked and joined.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -17,9 +21,9 @@ const ALL_TAGS = Object.values(TAGS).flat();
 const KIND_OF = Object.fromEntries(Object.entries(TAGS).flatMap(([k, ts]) => ts.map((t) => [t, k])));
 // Tag meanings Jev sees beside an ambiguous tag word (ticket 01, wording D).
 const TAG_MEANING = { เนื้อ: 'เนื้อวัว', ไข่: 'ไข่ไก่หรือไข่เป็ด', ดิบ: 'เนื้อสัตว์หรือปลาที่กินดิบ ไม่ผ่านความร้อน', ปลา: 'เนื้อปลา ไม่นับน้ำปลา' };
-const tagNoul = (name, tag) => ({
+const tagNoul = (name, tag, meaning = TAG_MEANING[tag]) => ({
   type: 'noul',
-  instructions: { candidate: name, tag: TAG_MEANING[tag] ? `${tag} (${TAG_MEANING[tag]})` : tag, question: 'แท็ก `tag` บอกลักษณะของเมนู `candidate` ได้ถูกต้องไหม' },
+  instructions: { candidate: name, tag: meaning ? `${tag} (${meaning})` : tag, question: 'แท็ก `tag` บอกลักษณะของเมนู `candidate` ได้ถูกต้องไหม' },
   criteria: {
     true: 'ถูกต้อง เมนูนี้ตามที่คนทั่วไปรู้จัก มีลักษณะตาม `tag` ไม่ว่าจะเป็นวิธีปรุง วัตถุดิบหลัก รสชาติ หรืออุณหภูมิ',
     false: 'ไม่ถูกต้อง เมนูนี้ตามที่คนทั่วไปรู้จัก ไม่มีลักษณะตาม `tag`',
@@ -40,6 +44,12 @@ async function askJev(apiKey, questions) {
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(`Jev ${res.status}: ${JSON.stringify(body).slice(0, 300)}`);
   return { ms: Math.round(performance.now() - t0), model: body.model, usage: body.usage, answers: body.answers };
+}
+
+function apiKeyFromEnv() {
+  process.loadEnvFile(here('../../../../intent-search/.env'));
+  if (!process.env.TYPESAFE_API_KEY) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
+  return process.env.TYPESAFE_API_KEY;
 }
 
 async function ask() {
@@ -166,7 +176,65 @@ function join() {
   for (const kind of Object.keys(TAGS)) console.log(`  ${kind}: kept ${nKept.filter((t) => KIND_OF[t] === kind).length}`);
 }
 
-const modes = { ask, sheet, html, join };
+const NEW_TAG = 'ทะเล';
+// Ticket 06: ทะเล with no meaning, as any seafood, and as mixed seafood (the menu sense of กะเพราทะเล).
+const THALE_MEANINGS = { none: null, seafood: 'อาหารทะเล เช่น กุ้ง ปลา ปู หอย หมึก', mixed: 'อาหารทะเลรวมหลายอย่างในจานเดียว เช่น กุ้ง ปลา ปู หอย หมึก' };
+
+async function thaleAsk() {
+  const apiKey = apiKeyFromEnv();
+  const before = readFileSync(here('kept-tags.json'), 'utf8') + readFileSync(here('suggested-tags.json'), 'utf8');
+  const variants = {};
+  await Promise.all(
+    Object.entries(THALE_MEANINGS).map(async ([key, meaning]) => {
+      const r = await askJev(apiKey, Object.fromEntries(NAMES.map((n, i) => [`q${i}`, tagNoul(n, NEW_TAG, meaning)])));
+      variants[key] = { meaning, ms: r.ms, model: r.model, usage: r.usage, p: Object.fromEntries(NAMES.map((n, i) => [n, r.answers[`q${i}`].noul])) };
+      console.log(`${key}: ${r.usage.input_tokens} input tokens, ${r.ms} ms, ${r.model}`);
+    }),
+  );
+  const after = readFileSync(here('kept-tags.json'), 'utf8') + readFileSync(here('suggested-tags.json'), 'utf8');
+  if (before !== after) throw new Error('kept-tags.json or suggested-tags.json changed during the ask');
+  writeFileSync(here('added-tag.json'), JSON.stringify({ tag: NEW_TAG, runDate: new Date().toISOString(), variants }, null, 1) + '\n');
+  console.log('answers already kept are untouched; added-tag.json written');
+}
+
+function thaleSheet() {
+  if (existsSync(here('review-thale.md'))) throw new Error('review-thale.md exists; delete it first to start the review over');
+  const lines = [
+    `# Keep or drop ${NEW_TAG}: every seed menu item name`,
+    '',
+    `For [ticket 06](../issues/06-add-first-tag.md). Put \`x\` where the name has ${NEW_TAG}, as its owner would. Leave the rest empty.`,
+    'The other tags are already kept and are not shown. Do not open `added-tag.json` until this is joined.',
+    'When done: `node keep-tags.js thale-join`.',
+    '',
+    `| # | Name | ${NEW_TAG} |`,
+    '|---|---|---|',
+    ...NAMES.map((n, i) => `| ${i + 1} | ${n} |   |`),
+  ];
+  writeFileSync(here('review-thale.md'), lines.join('\n') + '\n');
+  console.log(`review-thale.md: ${NAMES.length} names`);
+}
+
+function thaleJoin() {
+  const rows = readFileSync(here('review-thale.md'), 'utf8').split('\n').filter((l) => /^\|\s*\d+\s*\|/.test(l));
+  const kept = rows.map((row) => row.split('|').slice(1, -1).map((c) => c.trim())).filter(([, , x]) => /^x$/i.test(x)).map(([, n]) => n);
+  if (rows.length !== NAMES.length || kept.some((n) => !NAMES.includes(n))) throw new Error('review-thale.md does not list every name once');
+  const added = JSON.parse(readFileSync(here('added-tag.json'), 'utf8'));
+  const { names } = JSON.parse(readFileSync(here('kept-tags.json'), 'utf8'));
+  added.kept = kept;
+  for (const [key, v] of Object.entries(added.variants)) {
+    // Rank of ทะเล among all 16 tags for a name: 1 + starter tags with a higher tag probability.
+    const rank = (n) => 1 + names[n].jevOrder.filter(([, p]) => p > v.p[n]).length;
+    const topN = NAMES.toSorted((a, b) => v.p[b] - v.p[a]).slice(0, kept.length);
+    v.keptRanks = Object.fromEntries(kept.map((n) => [n, { p: v.p[n], rank: rank(n), nKept: names[n].kept.length + 1 }]));
+    v.rPrecision = kept.length ? kept.filter((n) => topN.includes(n)).length / kept.length : null;
+    console.log(`\n${key} (${v.meaning ?? 'no meaning'}): names kept in top ${kept.length} by p = ${v.rPrecision}`);
+    for (const n of kept) console.log(`  ${n}: p ${v.p[n].toFixed(2)}, rank ${v.keptRanks[n].rank} of 16, tags kept now ${v.keptRanks[n].nKept}`);
+    console.log('  highest dropped:', NAMES.filter((n) => !kept.includes(n)).toSorted((a, b) => v.p[b] - v.p[a]).slice(0, 6).map((n) => `${n} ${v.p[n].toFixed(2)}`).join(', '));
+  }
+  writeFileSync(here('added-tag.json'), JSON.stringify(added, null, 1) + '\n');
+}
+
+const modes = { ask, sheet, html, join, 'thale-ask': thaleAsk, 'thale-sheet': thaleSheet, 'thale-join': thaleJoin };
 const mode = modes[process.argv[2]];
-if (!mode) throw new Error('usage: node keep-tags.js ask|sheet|html|join');
+if (!mode) throw new Error('usage: node keep-tags.js ask|sheet|html|join|thale-ask|thale-sheet|thale-join');
 await mode();
