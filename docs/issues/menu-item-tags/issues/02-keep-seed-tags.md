@@ -32,3 +32,5 @@ Done. Every starter tag was kept or dropped by hand for all 85 names, blind to J
 **Names with no kept tag (3).** พิซซ่ามาร์เกอริต้า (ถาดเล็ก) and (ถาดใหญ่), and พิซซ่าฮาวายเอี้ยน (ถาดเล็ก). The reviewer left Hawaiian empty on purpose: ham and pineapple were too ambiguous as หมู and หวาน. ข้าวหน้าปลาไหล was first left empty; on a check, the reviewer kept ปลา for it (eel counts as fish meat). These are R-precision's empty cases: a name with no kept tag adds nothing to ticket 05's pooled score.
 
 Size variants of the same dish (ไก่ทอดหาดใหญ่, พิซซ่ามาร์เกอริต้า) were ticked the same.
+
+**Fixed after review (2026-12-04).** Three ticks had landed one column to the left of the tag the name says, and were moved: ไก่ทอดสมุนไพร ผัด to ทอด, ก๋วยเตี๋ยวเรือเนื้อ ไก่ to เนื้อ, ปีกไก่ทอด 6 ชิ้น หมู to ไก่. These are slips, not judgments, so the review stays blind. The counts are unchanged.
