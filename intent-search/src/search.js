@@ -3,8 +3,10 @@
 // tokenizerUrl is the tokenizer server's address, default 127.0.0.1:8765. The search throws when the tokenizer fails.
 // result = {
 //   split: { outside, inside }: the text outside every negation scope and the text inside them (split.js).
-//   answers: Regex: { type, unwanted }; Jev: { type } only. Each { chosen: [key], probabilities: { key: P } }, no confidence.
-//     type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS (Thai labels in constants.js).
+//   answers: Regex: { type, unwanted, wantedTags, unwantedTags }; Jev: { type } only. Each { chosen: [key], probabilities: { key: P } },
+//     no confidence. type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS, tag keys: TAG_OPTIONS (constants.js).
+//     Regex finds tags by substring in what is left of the text once every food type keyword in it is taken out:
+//     wantedTags from split.outside, unwantedTags from split.inside; none is chosen when it finds no tag.
 //     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere. It reads type from split.outside
 //     and unwanted from split.inside. Jev reads type from split.outside; split.inside goes to the unwanted question instead.
 //     Jev's P is each food type's noul probability; every food type over MIN_NOUL_PROBABILITY is chosen. unspecified and none are not
@@ -13,13 +15,14 @@
 //     or null when split.outside is empty. Regex: { request, response }: { query } and the answers.
 //   relatednessAndUnwantedRaw: { request, response } of the relatedness call after the Jev parser, which also carries the unwanted
 //     question when split.inside is not empty; null after the Regex parser, or when no menu item is left to ask about.
-//   menuItems: [{ id, name, price, foodTypes: [key], restaurant: { id, name, categories: [key] }, distanceKm, deliveryMinutes, ... }]
-//     After the Regex parser, also factors: { type, exclusion } and confidence:
+//   menuItems: [{ id, name, price, foodTypes: [key], tags: [tag], restaurant: { id, name, categories: [key] }, distanceKm, deliveryMinutes, ... }]
+//     After the Regex parser, also factors: { type, tag, exclusion } and confidence:
 //       type is 1 when the menu item has a chosen wanted food type or unspecified is chosen, else 0.
-//       exclusion is 0 when the menu item has a chosen unwanted food type, else 1.
-//       confidence = type × exclusion (0 or 1), only ≥ MIN_MATCH_CONFIDENCE and within the filters, highest first, then cheapest, then fastest.
-//     After the Jev parser, also relatedness, and unwantedProbability when split.inside is not empty: P(yes) of its name's
-//       relatednessQuestion and unwantedQuestion. Only menu items with a wanted food type (any when unspecified is chosen),
+//       tag is 1 when the menu item has every wanted tag or none is wanted, 0.5 when it has some, 0 when it has none.
+//       exclusion is 0 when the menu item has a chosen unwanted food type or unwanted tag, else 1.
+//       confidence = type × tag × exclusion (0, 0.5 or 1), only ≥ MIN_MATCH_CONFIDENCE and within the filters, highest first, then cheapest, then fastest.
+//     After the Jev parser, also relatedness, and unwantedProbability when split.inside is not empty: P(yes) of the
+//       relatednessQuestion and unwantedQuestion about its name with its tags beside it (nameWithTags). Only menu items with a wanted food type (any when unspecified is chosen),
 //       within the filters and with unwantedProbability not over MAX_UNWANTED_PROBABILITY; highest relatedness first,
 //       then cheapest, then fastest. No factors and no confidence.
 //   hiddenMenuItems: every menu item not in menuItems, with the same fields and the same sort; after the Jev parser one
@@ -35,7 +38,10 @@ import {
   MAX_UNWANTED_PROBABILITY,
   MIN_MATCH_CONFIDENCE,
   MINUTES_PER_KM,
+  nameWithTags,
   PARSERS,
+  TAG_OPTIONS,
+  TAGS,
   TOKENIZER_PORT,
   tokenizerAddress,
   TYPE_OPTIONS,
@@ -66,11 +72,11 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
     all = readMenuItems(db).map(toMenuItem);
     shown = all.filter((m) => hasWantedFoodType(m, answers) && passesFilters(m));
     if (shown.length) {
-      const call = await askRelatednessAndUnwanted(query, split.inside, [...new Set(shown.map((m) => m.name))], apiKey);
+      const call = await askRelatednessAndUnwanted(query, split.inside, [...new Set(shown.map(nameWithTags))], apiKey);
       relatednessAndUnwantedRaw = call.raw;
       for (const m of shown) {
-        m.relatedness = call.relatedness[m.name];
-        if (call.unwanted) m.unwantedProbability = call.unwanted[m.name];
+        m.relatedness = call.relatedness[nameWithTags(m)];
+        if (call.unwanted) m.unwantedProbability = call.unwanted[nameWithTags(m)];
       }
       shown = shown.filter((m) => !(m.unwantedProbability > MAX_UNWANTED_PROBABILITY));
     }
@@ -116,10 +122,27 @@ function parseRegex({ outside, inside }) {
     const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => text.includes(w)));
     return oneHot(options, types.length ? types : [noFoodTypeKey]);
   };
+  const tagAnswer = (text) => {
+    const rest = withoutFoodTypeKeywords(text);
+    const tags = TAGS.filter((t) => rest.includes(t));
+    return oneHot(TAG_OPTIONS, tags.length ? tags : ['none']);
+  };
   return {
     type: answer(TYPE_OPTIONS, outside, 'unspecified'),
     unwanted: answer(UNWANTED_OPTIONS, inside, 'none'),
+    wantedTags: tagAnswer(outside),
+    unwantedTags: tagAnswer(inside),
   };
+}
+
+// text with every food type keyword in it cut out, overlapping ones too ("ข้าวมันไก่ทอด" leaves nothing); the pieces
+// left are joined by a space so that no tag is found across a cut.
+export function withoutFoodTypeKeywords(text) {
+  const cut = new Array(text.length).fill(false);
+  for (const w of Object.values(FOOD_TYPE_KEYWORDS).flat()) {
+    for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + 1)) cut.fill(true, i, i + w.length);
+  }
+  return [...text].map((c, i) => (cut[i] ? ' ' : c)).join('');
 }
 
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -130,18 +153,22 @@ function distanceKm(lat, lng) {
   return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
-// Every restaurant's menu items with their food types, ordered by id, which is not seed order.
+// Every restaurant's menu items with their food types and tags, ordered by id, which is not seed order.
 export function readMenuItems(db) {
   return db
     .prepare(
       `SELECT m.id, m.name, m.price, r.id AS restaurant_id, r.name AS restaurant_name, r.lat, r.lng, r.prep_minutes,
         (SELECT json_group_array(food_type_id) FROM menu_item_food_type WHERE menu_item_id = m.id) AS food_types,
+        (SELECT json_group_array(tag) FROM menu_item_tag WHERE menu_item_id = m.id) AS tags,
         (SELECT json_group_array(category_id) FROM restaurant_category WHERE restaurant_id = r.id) AS categories
       FROM menu_item m JOIN restaurant r ON r.id = m.restaurant_id ORDER BY m.id`,
     )
     .all()
-    .map((row) => ({ ...row, foodTypes: JSON.parse(row.food_types), categories: JSON.parse(row.categories) }));
+    .map((row) => ({ ...row, foodTypes: JSON.parse(row.food_types), tags: tagListOrder(JSON.parse(row.tags)), categories: JSON.parse(row.categories) }));
 }
+
+// Tags in tag list order, whatever order SQLite gives them in.
+const tagListOrder = (tags) => TAGS.filter((t) => tags.includes(t));
 
 const hasWantedFoodType = ({ foodTypes }, { type }) => type.chosen.includes('unspecified') || foodTypes.some((t) => type.chosen.includes(t));
 
@@ -152,6 +179,7 @@ function toMenuItem(item) {
     name: item.name,
     price: item.price,
     foodTypes: item.foodTypes,
+    tags: item.tags,
     restaurant: { id: item.restaurant_id, name: item.restaurant_name, categories: item.categories },
     distanceKm: km,
     deliveryMinutes: item.prep_minutes + MINUTES_PER_KM * km,
@@ -159,11 +187,17 @@ function toMenuItem(item) {
 }
 
 function matchMenuItems(items, answers) {
+  const wanted = answers.wantedTags.chosen.filter((t) => t !== 'none');
   return items.map((item) => {
+    const had = wanted.filter((t) => item.tags.includes(t)).length;
     const factors = {
       type: hasWantedFoodType(item, answers) ? 1 : 0,
-      exclusion: item.foodTypes.some((t) => answers.unwanted.chosen.includes(t)) ? 0 : 1,
+      tag: had === wanted.length ? 1 : had ? 0.5 : 0,
+      exclusion: hasUnwanted(item, answers.unwanted.chosen, answers.unwantedTags.chosen) ? 0 : 1,
     };
-    return { ...toMenuItem(item), factors, confidence: factors.type * factors.exclusion };
+    return { ...toMenuItem(item), factors, confidence: factors.type * factors.tag * factors.exclusion };
   });
 }
+
+export const hasUnwanted = ({ foodTypes, tags }, unwantedFoodTypes, unwantedTags) =>
+  foodTypes.some((t) => unwantedFoodTypes.includes(t)) || tags.some((t) => unwantedTags.includes(t));

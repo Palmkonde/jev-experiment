@@ -162,6 +162,19 @@ describe('top-up request', () => {
   });
 });
 
+describe('top-up request with unwanted tags', () => {
+  it('hides the menu items with an unwanted tag, after the Regex parser', async () => {
+    const reply = await topUps(db, { restaurantId: 'near-fried-chicken', parser: 'regex', basket: [], unwanted: [], unwantedTags: ['ไก่'] });
+    expect(reply.hiddenMenuItemIds).toEqual(['fried-chicken-65', 'fried-chicken-95', 'fried-chicken-139', 'garlic-fried-chicken-rice-70', 'fried-chicken-with-rice-60']);
+  });
+
+  it('rejects an unknown tag', async () => {
+    await expect(topUps(db, { restaurantId: 'near-fried-chicken', parser: 'regex', basket: [], unwanted: [], unwantedTags: ['ไก่ทอด'] })).rejects.toThrow(
+      'Unknown tag "ไก่ทอด"',
+    );
+  });
+});
+
 describe('top-up request with the Jev parser (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -220,7 +233,7 @@ describe('top-up request with the Jev parser (canned responses)', () => {
       },
     });
 
-    it('sends one unwanted noul per candidate beside its goes-with noul, with the text in the state', async () => {
+    it('sends one unwanted noul per candidate, tags beside its name, beside its goes-with noul, with the text in the state', async () => {
       const { raw, unwantedProbabilities } = await ask({ inside: 'ไก่ ทอด' });
       expect(sent).toHaveLength(1);
       expect(raw.request).toEqual({
@@ -228,15 +241,15 @@ describe('top-up request with the Jev parser (canned responses)', () => {
         state: { basket: ['ส้มตำไทย'], unwanted: 'ไก่ ทอด' },
         questions: {
           'fried-chicken-65': goesWith('ไก่ทอดหาดใหญ่ (เล็ก)'),
-          'unwanted-fried-chicken-65': unwantedNoul('ไก่ทอดหาดใหญ่ (เล็ก)'),
+          'unwanted-fried-chicken-65': unwantedNoul('ไก่ทอดหาดใหญ่ (เล็ก) (ทอด, ไก่)'),
           'fried-chicken-95': goesWith('ไก่ทอดหาดใหญ่ (ใหญ่)'),
-          'unwanted-fried-chicken-95': unwantedNoul('ไก่ทอดหาดใหญ่ (ใหญ่)'),
+          'unwanted-fried-chicken-95': unwantedNoul('ไก่ทอดหาดใหญ่ (ใหญ่) (ทอด, ไก่)'),
           'fried-chicken-139': goesWith('ไก่ทอดหาดใหญ่ (ครอบครัว)'),
-          'unwanted-fried-chicken-139': unwantedNoul('ไก่ทอดหาดใหญ่ (ครอบครัว)'),
+          'unwanted-fried-chicken-139': unwantedNoul('ไก่ทอดหาดใหญ่ (ครอบครัว) (ทอด, ไก่)'),
           'garlic-fried-chicken-rice-70': goesWith('ข้าวไก่ทอดกระเทียม'),
-          'unwanted-garlic-fried-chicken-rice-70': unwantedNoul('ข้าวไก่ทอดกระเทียม'),
+          'unwanted-garlic-fried-chicken-rice-70': unwantedNoul('ข้าวไก่ทอดกระเทียม (ทอด, ไก่)'),
           'fried-chicken-with-rice-60': goesWith('ไก่ทอดกับข้าวสวย'),
-          'unwanted-fried-chicken-with-rice-60': unwantedNoul('ไก่ทอดกับข้าวสวย'),
+          'unwanted-fried-chicken-with-rice-60': unwantedNoul('ไก่ทอดกับข้าวสวย (ทอด, ไก่)'),
         },
       });
       expect(unwantedProbabilities).toMatchObject({ 'fried-chicken-65': 0.1, 'fried-chicken-with-rice-60': 0.1 });

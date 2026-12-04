@@ -25,7 +25,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
   const inBasket = new Set(basket.items.map((m) => m.id));
   const total = basket.items.reduce((sum, m) => sum + m.price, 0);
   const result = status.result;
-  // The Regex parser gives unwanted food types; the Jev parser has none and asks about the text inside negation instead.
+  // The Regex parser gives unwanted food types and tags; the Jev parser has none and asks about the text inside negation instead.
   const topUpParams = result
     ? String(
         new URLSearchParams({
@@ -33,6 +33,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
           parser,
           basket: [...inBasket].join(),
           unwanted: (result.answers.unwanted?.chosen.filter((k) => k !== 'none') ?? []).join(),
+          unwantedTags: (result.answers.unwantedTags?.chosen.filter((k) => k !== 'none') ?? []).join(),
           inside: result.split.inside,
         }),
       )

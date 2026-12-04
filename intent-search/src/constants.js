@@ -31,9 +31,13 @@ export const CATEGORIES = {
   shabu_mookata: 'ชาบู/หมูกระทะ',
 };
 
+// The tag list: the 15 starter tags, then the tags added after them. A tag is its own word.
+export const TAGS = ['ทอด', 'ผัด', 'ต้ม', 'ดิบ', 'หมู', 'ไก่', 'เนื้อ', 'เป็ด', 'กุ้ง', 'ปลา', 'ปู', 'ไข่', 'เผ็ด', 'หวาน', 'เย็น', 'ทะเล'];
+
 export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
 export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
-export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS };
+export const TAG_OPTIONS = { ...Object.fromEntries(TAGS.map((t) => [t, t])), none: 'ไม่มี' };
+export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS, wantedTags: TAG_OPTIONS, unwantedTags: TAG_OPTIONS };
 
 export const FOOD_TYPE_KEYWORDS = {
   fried_chicken: ['ไก่ทอด', 'ไก่ป๊อป'],
@@ -50,7 +54,7 @@ export const FOOD_TYPE_KEYWORDS = {
   burger_pizza: ['เบอร์เกอร์', 'พิซซ่า'],
   tom_yum: ['ต้มยำ', 'ต้มแซ่บ'],
   dessert: ['ของหวาน', 'ขนม', 'บิงซู', 'ไอศกรีม', 'บัวลอย'],
-  drink: ['เครื่องดื่ม', 'กาแฟ', 'ชานม', 'ชาเย็น', 'ชาไทย', 'น้ำปั่น'],
+  drink: ['เครื่องดื่ม', 'กาแฟ', 'ชานม', 'ชาเย็น', 'ชาไทย', 'น้ำปั่น', 'ไข่มุก'],
 };
 
 export const NEGATION_WORDS = ['ไม่เอา', 'ไม่ใช่', 'ไม่อยากกิน', 'ไม่กิน', 'ยกเว้น'];
@@ -71,6 +75,9 @@ export const MIN_SPEND = 80;
 export const MAX_TOP_UPS = 3;
 
 export const JEV_MODEL = 'jev-latest';
+
+// A menu item as Jev's relatedness and unwanted questions name it: its kept tags beside its name, no tag meanings.
+export const nameWithTags = ({ name, tags }) => (tags.length ? `${name} (${tags.join(', ')})` : name);
 
 export const relatednessQuestion = (name) => ({
   type: 'noul',

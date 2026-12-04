@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rebuildDb } from './db.js';
-import { CATEGORIES, FOOD_TYPES } from './constants.js';
+import { CATEGORIES, FOOD_TYPES, TAGS } from './constants.js';
 
 const db = rebuildDb(':memory:');
 const all = (sql) => db.prepare(sql).all();
@@ -39,6 +39,19 @@ describe('seed data loaded from restaurants.jsonl', () => {
     const used = all('SELECT DISTINCT food_type_id AS id FROM menu_item_food_type').map((r) => r.id);
     expect(Object.keys(FOOD_TYPES)).toEqual(expect.arrayContaining(used));
     expect(Object.keys(FOOD_TYPES)).toHaveLength(15);
+  });
+
+  it('gives menu items 178 tags from the tag list, the same tags to every menu item with the same name', () => {
+    expect(all('SELECT COUNT(*) AS n FROM menu_item_tag')[0].n).toBe(178);
+    const used = all('SELECT DISTINCT tag FROM menu_item_tag').map((r) => r.tag);
+    expect(TAGS).toEqual(expect.arrayContaining(used));
+    const byName = all(`SELECT m.name, (SELECT group_concat(tag) FROM (SELECT tag FROM menu_item_tag WHERE menu_item_id = m.id ORDER BY tag)) AS tags
+      FROM menu_item m`);
+    const seen = new Map();
+    for (const { name, tags } of byName) {
+      if (seen.has(name)) expect(tags, name).toBe(seen.get(name));
+      seen.set(name, tags);
+    }
   });
 
   it('keeps prep minutes between 5 and 15', () => {

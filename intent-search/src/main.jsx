@@ -7,6 +7,8 @@ import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from
 const QUESTIONS = {
   type: { label: 'ประเภท', text: 'ผู้ค้นหาอยากกินอาหารประเภทใด?' },
   unwanted: { label: 'ไม่เอา', text: 'ผู้ค้นหาไม่อยากกินอาหารประเภทใด?' },
+  wantedTags: { label: 'แท็ก', text: 'ผู้ค้นหาอยากได้เมนูที่มีแท็กใด?' },
+  unwantedTags: { label: 'ไม่เอาแท็ก', text: 'ผู้ค้นหาไม่อยากได้เมนูที่มีแท็กใด?' },
 };
 const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 const PRICE_CHOICES = [null, 50, 100, 200];
@@ -211,11 +213,12 @@ function MenuItemCard({ m, muted, onOpen }) {
         <span className="price">{m.price} บาท</span>
       </h3>
       <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
+      {m.tags.length > 0 && <p className="calc">แท็ก: {m.tags.join(', ')}</p>}
       {muted && <p className="calc">{m.foodTypes.map((t) => FOOD_TYPES[t]).join(', ')}</p>}
       {m.factors && (
         <p className="calc">
-          มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.unwanted.label}{' '}
-          {m.factors.exclusion.toFixed(2)}
+          มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.wantedTags.label}{' '}
+          {m.factors.tag.toFixed(2)} × {QUESTIONS.unwanted.label} {m.factors.exclusion.toFixed(2)}
         </p>
       )}
       {relatednessLine(m.relatedness)}

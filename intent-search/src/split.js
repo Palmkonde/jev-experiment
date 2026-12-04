@@ -1,4 +1,4 @@
-import { NEGATION_WORDS, SCOPE_ENDING_WORDS } from './constants.js';
+import { NEGATION_WORDS, SCOPE_ENDING_WORDS, TAGS } from './constants.js';
 
 const TIMEOUT_MS = 10_000;
 
@@ -50,6 +50,13 @@ function splitWords(words) {
       side = 'inside';
       stretches.inside.push('');
       i += n;
+      continue;
+    }
+    // ไม่ directly before a tag is a negation scope of that one word (ADR 0004); the side it was on goes on after it.
+    if (words[i] === 'ไม่' && TAGS.includes(words[i + 1])) {
+      stretches.inside.push(words[i + 1], '');
+      stretches[side].push('');
+      i += 2;
       continue;
     }
     if (side === 'inside' && SCOPE_ENDING_WORDS.includes(words[i])) {

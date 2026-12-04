@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
-import { TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
+import { TAGS, TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
 import { rebuildDb } from './db.js';
 import { search } from './search.js';
 
@@ -34,14 +34,15 @@ describe('Regex parser search', () => {
     expect(result.menuItems).toHaveLength(14);
     expect(ids(result.menuItems)).toEqual(expect.arrayContaining(['fried-chicken-139', 'fried-chicken-far-85']));
     for (const m of result.menuItems) {
-      expect(m.factors).toEqual({ type: 1, exclusion: 1 });
+      expect(m.factors).toEqual({ type: 1, tag: 1, exclusion: 1 });
       expect(m.confidence).toBe(1);
     }
   });
 
   it('reads no price or speed words from the query: only the filters limit price and delivery time', async () => {
     const result = await regex('อยากกินไก่ทอดเร็วๆ ราคาไม่แพง ไม่เกิน 90 บาท');
-    expect(Object.keys(result.answers)).toEqual(['type', 'unwanted']);
+    expect(Object.keys(result.answers)).toEqual(['type', 'unwanted', 'wantedTags', 'unwantedTags']);
+    expect(result.answers.wantedTags.chosen).toEqual(['none']);
     expect(result.menuItems).toHaveLength(14);
   });
 
@@ -126,7 +127,7 @@ describe('Regex parser search', () => {
     const { menuItems } = await regex('อยากกินอะไรก็ได้');
     expect(menuItems).toHaveLength(95);
     for (const m of menuItems) {
-      expect(m.factors).toEqual({ type: 1, exclusion: 1 });
+      expect(m.factors).toEqual({ type: 1, tag: 1, exclusion: 1 });
       expect(m.confidence).toBe(1);
     }
   });
@@ -263,6 +264,69 @@ describe('negation scopes, with the Regex parser', () => {
   });
 });
 
+describe('tags, with the Regex parser', () => {
+  const shrimp = ['krua-pa-nid-4', 'krua-pa-nid-5', 'krua-pa-nid-6', 'tam-sang-lung-wang-2', 'shabu-mor-diew-2', 'boat-noodle-3'];
+
+  it.each([
+    { query: 'ไก่ทอดไม่เผ็ด', outside: 'ไก่ทอด', inside: 'เผ็ด', wantedTags: ['none'], unwantedTags: ['เผ็ด'] },
+    { query: 'ไม่เผ็ดไม่หวาน', outside: '', inside: 'เผ็ด หวาน', wantedTags: ['none'], unwantedTags: ['เผ็ด', 'หวาน'] },
+    { query: 'ไม่เอาหมูไม่เผ็ด', outside: '', inside: 'หมู เผ็ด', wantedTags: ['none'], unwantedTags: ['หมู', 'เผ็ด'] },
+    { query: 'ไก่ทอดไม่รีบ', outside: 'ไก่ทอดไม่รีบ', inside: '', wantedTags: ['none'], unwantedTags: ['none'] },
+    { query: 'ข้าวผัดกุ้ง', outside: 'ข้าวผัดกุ้ง', inside: '', wantedTags: ['กุ้ง'], unwantedTags: ['none'] },
+    { query: 'ของหวานเย็นๆ', outside: 'ของหวานเย็นๆ', inside: '', wantedTags: ['เย็น'], unwantedTags: ['none'] },
+    { query: 'ชานมไข่มุก', outside: 'ชานมไข่มุก', inside: '', wantedTags: ['none'], unwantedTags: ['none'] },
+    { query: 'ข้าวมันไก่ทอด', outside: 'ข้าวมันไก่ทอด', inside: '', wantedTags: ['none'], unwantedTags: ['none'] },
+    { query: 'อะไรก็ได้ที่ไม่ใช่ของทอด', outside: 'อะไรก็ได้ที่', inside: 'ของทอด', wantedTags: ['none'], unwantedTags: ['ทอด'] },
+  ])('"$query" splits and reads tags outside food type keywords', async ({ query, outside, inside, wantedTags, unwantedTags }) => {
+    const { split, answers } = await regex(query);
+    expect(split).toEqual({ outside, inside });
+    expect(answers.wantedTags.chosen).toEqual(wantedTags);
+    expect(answers.unwantedTags.chosen).toEqual(unwantedTags);
+  });
+
+  it('"ชานมไข่มุก" wants เครื่องดื่ม: ไข่มุก is a เครื่องดื่ม keyword', async () => {
+    expect((await regex('ชานมไข่มุก')).answers.type.chosen).toEqual(['drink']);
+  });
+
+  it('"อยากกินกุ้ง" shows only the กุ้ง menu items, of every food type', async () => {
+    const { menuItems } = await regex('อยากกินกุ้ง');
+    expect(ids(menuItems).sort()).toEqual([...shrimp].sort());
+    for (const m of menuItems) expect(m.factors).toEqual({ type: 1, tag: 1, exclusion: 1 });
+  });
+
+  it('"อยากกินกุ้งทอด" shows กุ้ง menu items and ทอด menu items at 0.5, those with both first', async () => {
+    const { menuItems, hiddenMenuItems } = await regex('อยากกินกุ้งทอด');
+    expect(menuItems.every((m) => m.confidence === 0.5)).toBe(true);
+    expect(ids(menuItems)).toEqual(expect.arrayContaining([...shrimp, 'fried-chicken-65']));
+    expect(hiddenMenuItems.find((m) => m.id === 'krua-pa-nid-3')).toMatchObject({ confidence: 0, factors: { type: 1, tag: 0, exclusion: 1 } });
+  });
+
+  it('"ข้าวผัดกุ้ง" shows ข้าวผัดกุ้ง and hides ข้าวผัด without กุ้ง by its tag factor', async () => {
+    const { menuItems, hiddenMenuItems } = await regex('ข้าวผัดกุ้ง');
+    expect(ids(menuItems)).toEqual(['krua-pa-nid-4']);
+    expect(hiddenMenuItems.find((m) => m.id === 'krua-pa-nid-3').factors).toEqual({ type: 1, tag: 0, exclusion: 1 });
+  });
+
+  it('"ไก่ทอดไม่เผ็ด" hides no ไก่ทอด menu item, since none has เผ็ด, and hides ส้มตำไทย', async () => {
+    const { menuItems, hiddenMenuItems } = await regex('ไก่ทอดไม่เผ็ด');
+    expect(menuItems).toHaveLength(14);
+    expect(hiddenMenuItems.find((m) => m.id === 'near-fried-chicken-6').factors.type).toBe(0);
+  });
+
+  it('"อะไรก็ได้ที่ไม่ใช่ของทอด" hides every ทอด menu item by the exclusion factor', async () => {
+    const { menuItems, hiddenMenuItems } = await regex('อะไรก็ได้ที่ไม่ใช่ของทอด');
+    for (const m of menuItems) expect(m.tags).not.toContain('ทอด');
+    expect(hiddenMenuItems.length).toBeGreaterThan(0);
+    for (const m of hiddenMenuItems) expect(m).toMatchObject({ tags: expect.arrayContaining(['ทอด']), factors: { exclusion: 0 } });
+  });
+
+  it('gives every menu item its tags in tag list order', async () => {
+    const { menuItems } = await regex('อยากกินอะไรก็ได้');
+    expect(menuItems.find((m) => m.id === 'krua-pa-nid-6').tags).toEqual(['ต้ม', 'กุ้ง', 'ปลา', 'ปู', 'ทะเล']);
+    expect(menuItems.find((m) => m.id === 'pizza-tao-tan-1').tags).toEqual([]);
+  });
+});
+
 describe('a failing tokenizer server', () => {
   let server;
   afterEach(() => server?.close());
@@ -296,6 +360,9 @@ describe('Jev parser search (canned responses)', () => {
 
   const DESSERT_NAMES = ['บัวลอยไข่หวาน', 'ทับทิมกรอบ', 'ลอดช่องสิงคโปร์', 'บิงซูมะม่วง', 'โทสต์เนยน้ำตาล', 'ครัวซองต์', 'ไอศกรีมกะทิ', 'ไอศกรีมวานิลลา', 'โมจิ'];
   const given = (values, key) => (Object.hasOwn(values, key) ? values[key] : 0.1);
+  // A menu item name as asked, with its tags beside it, back to the bare name.
+  const tagList = `(?:${TAGS.join('|')})`;
+  const bare = (asked) => asked.replace(new RegExp(` \\(${tagList}(?:, ${tagList})*\\)$`), '');
   let sent;
   // wanted: { food type: P }, related and unwanted: { menu item name: P }; anything not given answers 0.1.
   const jev = ({ query = 'ของหวานไม่เอาบิงซู', wanted = { dessert: 0.9 }, related = {}, unwanted = {}, ...filters } = {}) => {
@@ -307,8 +374,8 @@ describe('Jev parser search (canned responses)', () => {
       const answers = Object.fromEntries(
         Object.entries(request.questions).map(([key, q]) => {
           if (key.startsWith('type_')) return [key, { noul: given(wanted, key.slice('type_'.length)) }];
-          if (/^u\d+$/.test(key)) return [key, { noul: given(unwanted, q.instructions.candidate) }];
-          if (/^m\d+$/.test(key)) return [key, { noul: given(related, q.instructions.match(/"(.+)"/)[1]) }];
+          if (/^u\d+$/.test(key)) return [key, { noul: given(unwanted, bare(q.instructions.candidate)) }];
+          if (/^m\d+$/.test(key)) return [key, { noul: given(related, bare(q.instructions.match(/"(.+)"/)[1])) }];
           throw new Error(`The stub does not know the question key "${key}"`);
         }),
       );
@@ -319,7 +386,7 @@ describe('Jev parser search (canned responses)', () => {
   const askedNames = (request, prefix) =>
     Object.entries(request.questions)
       .filter(([key]) => key.startsWith(prefix))
-      .map(([, q]) => q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]);
+      .map(([, q]) => bare(q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]));
 
   it('sends one parser request, the 15 wanted nouls about the text outside negation, and gives no unwanted answer', async () => {
     const { answers, raw } = await jev();
@@ -384,6 +451,8 @@ describe('Jev parser search (canned responses)', () => {
       expect(askedNames(request, 'm').sort()).toEqual([...DESSERT_NAMES].sort());
       expect(askedNames(request, 'u').sort()).toEqual([...DESSERT_NAMES].sort());
       expect(Object.keys(request.questions)).toHaveLength(18);
+      const candidates = Object.values(request.questions).map((q) => q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]);
+      expect(candidates.filter((c) => c === 'บิงซูมะม่วง (หวาน, เย็น)')).toHaveLength(2);
       const name = request.questions.u0.instructions.candidate;
       expect(request.questions.m0.instructions).toContain(`"${name}"`);
       expect(request.questions.u0).toEqual({
@@ -437,7 +506,7 @@ describe('Jev parser search (canned responses)', () => {
     });
 
     it.each([undefined, '0.9'])('makes the search throw, naming the menu item, when its answer is %s', async (bad) => {
-      await expect(jev({ unwanted: { โมจิ: bad } })).rejects.toThrow('unwanted probability for "โมจิ"');
+      await expect(jev({ unwanted: { โมจิ: bad } })).rejects.toThrow('unwanted probability for "โมจิ (หวาน, เย็น)"');
     });
   });
 
