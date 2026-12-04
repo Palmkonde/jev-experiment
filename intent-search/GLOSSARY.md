@@ -28,6 +28,10 @@ _Avoid_: label, attribute, keyword
 Every tag that exists. It starts as the starter tags, and a tag an owner adds for the first time stays in it from then on.
 _Avoid_: tag vocabulary, taxonomy
 
+**Tag meaning**:
+A few words beside a tag whose word alone is ambiguous, such as เนื้อวัว for เนื้อ, sent to Jev with the tag so it reads the tag as meant. Most tags have none.
+_Avoid_: tag description, tag hint, gloss
+
 **Starter tag**:
 A tag that is in the tag list from the start, before any owner adds one.
 _Avoid_: default tag, seed tag
