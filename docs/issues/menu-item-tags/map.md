@@ -31,11 +31,12 @@ A decision, backed by measured results, on two questions: do tags make the searc
 <!-- the index: one line per closed ticket, enough to judge relevance, then zoom the link for the detail the ticket holds -->
 
 - [What does Jev ask to give a tag probability?](issues/01-tag-noul.md): one wording for every kind of tag, with a short meaning beside ambiguous tags (เนื้อ, ไข่, ดิบ, ปลา); one request per tag, about 344k input tokens for all 85 names × 15 tags, 22k for one new tag.
+- [How does the search use tags?](issues/03-search-uses-tags.md): Regex parser reads wanted and unwanted tags after food type keywords and hides by them (tag factor 1 / 0.5 / 0, unwanted tag in the exclusion factor); Jev parser only sends kept tags beside the name in its relatedness and unwanted questions; ไม่ before a tag word negates it (ADR 0004); no tags-off switch.
 
 ## Not yet specified
 
-- **Running the test and the go/no-go.** Once tags are kept, the search uses them and the criteria are set: run the planted queries with and without tags on both parsers, score suggested tags against the criteria, and write the decision. Its shape depends on how the search uses tags and on which queries count.
-- **How tags are stored.** The seed and `intent.db` shape (a menu item to tag table, whether tag probabilities are kept beside kept tags, where the tag list and its tag meanings live), and how a rebuild treats them. The tag noul returns one tag probability per menu item name and tag; the rest depends on what the search needs.
+- **Running the test and the go/no-go.** Once [Make the search use tags](issues/07-search-uses-tags-build.md) is done and the criteria are set: run the planted queries with and without tags on both parsers, score suggested tags against the criteria, and write the decision. Its shape depends on which queries count.
+- **How tags are stored.** The seed and `intent.db` shape (a menu item to tag table, whether tag probabilities are kept beside kept tags, where the tag list and its tag meanings live), and how a rebuild treats them. The tag noul returns one tag probability per menu item name and tag. The search needs only each menu item's kept tags and the tag words, not tag probabilities or tag meanings; the build ticket picks the smallest shape that serves it.
 - **A growing tag list over time.** Near-duplicate tags (กุ้ง and กุ้งสด), cost growing with the list, and whether an owner sees the whole list. Who writes the tag meaning for a tag an owner adds, and what happens when it is missing. Likely sharpens after ทะเล is added.
 - **The tag design write-up.** If the answer is yes: what goes into `PIPELINE.md`, new adjust points, and whether any choice earns an ADR.
 

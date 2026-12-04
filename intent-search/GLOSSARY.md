@@ -64,7 +64,7 @@ The raw text a person types into the search bar.
 _Avoid_: keyword, search term, prompt
 
 **Intent**:
-What the search understood from a query: the wanted food types, and what the person does not want. The Regex parser reads that as unwanted food types; the Jev parser keeps it as the text inside negation and asks an unwanted question about each menu item.
+What the search understood from a query: the wanted food types, and what the person does not want. The Regex parser also reads wanted tags, and reads what is not wanted as unwanted food types and unwanted tags; the Jev parser keeps it as the text inside negation and asks an unwanted question about each menu item.
 _Avoid_: filters, parsed query, slots
 
 **Wanted food type**:
@@ -75,6 +75,14 @@ _Avoid_: target type, positive filter
 A food type the query says the person does not want, such as ไก่ทอด in "อะไรก็ได้ที่ไม่ใช่ไก่ทอด". A menu item with an unwanted food type is hidden, even when its other food types are wanted. Only the Regex parser reads unwanted food types, so it cannot reject part of a food type: "ของหวานไม่เอาบิงซู" both wants and rejects ของหวาน.
 _Avoid_: excluded type, exception, negative filter
 
+**Wanted tag**:
+A tag named in the text outside negation, such as กุ้ง in "ข้าวผัดกุ้ง". A tag word that is part of a food type named in the same text does not count: "ไก่ทอด" wants the food type ไก่ทอด, not the tags ไก่ and ทอด.
+_Avoid_: tag filter, positive tag
+
+**Unwanted tag**:
+A tag named in the text inside negation, such as ทอด in "อะไรก็ได้ที่ไม่ใช่ของทอด". A menu item with an unwanted tag is rejected, as one with an unwanted food type is.
+_Avoid_: excluded tag, negative tag
+
 **Unwanted question**:
 A Jev yes/no question asking whether a menu item, given by its name only, is a food that the text inside negation names, such as บิงซูมะม่วง for "ของหวานไม่เอาบิงซู". Asked only after the Jev parser, and only when the query has text inside negation. Menu items with the same name share one unwanted question.
 _Avoid_: exclusion question, negative question
@@ -84,7 +92,7 @@ Jev's probability, from 0 to 1, from the unwanted question, that a menu item is 
 _Avoid_: exclusion score, P(unwanted)
 
 **Negation word**:
-A word in a query, such as ไม่เอา or ไม่ใช่, that marks the foods named after it as unwanted food types. ไม่ on its own is not one: ไม่รีบ and ไม่ซ่า reject no food.
+A word in a query, such as ไม่เอา or ไม่ใช่, that marks the foods named after it as unwanted food types. ไม่ on its own is not one: ไม่รีบ and ไม่ซ่า reject no food. ไม่ directly before a tag is one, and its negation scope is that tag alone: "ไก่ทอดไม่เผ็ด" does not want เผ็ด.
 _Avoid_: negator, cue, negative word
 
 **Negation scope**:
@@ -124,11 +132,11 @@ A parser's reply to a question about a query: the chosen option or options, and 
 _Avoid_: prediction, output, slot
 
 **Match confidence**:
-After the Regex parser, whether a menu item fits the intent: 1 when it does, 0 when it does not. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown. The Jev parser has none: a menu item is shown when it has a wanted food type and its unwanted probability is not over the cut.
+After the Regex parser, how well a menu item fits the intent: 1 when it fits, 0.5 when it has only some of the wanted tags, 0 when it does not fit. A restaurant's match confidence is that of its best menu item. Anything below 0.5 is not shown. The Jev parser has none: a menu item is shown when it has a wanted food type and its unwanted probability is not over the cut.
 _Avoid_: score, relevance, probability
 
 **Factor**:
-One of the two parts of a menu item's match confidence after the Regex parser, 0 or 1: the type factor and the exclusion factor. Match confidence is their product.
+One of the three parts of a menu item's match confidence after the Regex parser: the type factor (0 or 1), the tag factor (1 with every wanted tag, 0.5 with some, 0 with none, 1 when no tag is wanted) and the exclusion factor (0 with an unwanted food type or tag, else 1). Match confidence is their product.
 _Avoid_: weight, sub-score
 
 **Relatedness question**:

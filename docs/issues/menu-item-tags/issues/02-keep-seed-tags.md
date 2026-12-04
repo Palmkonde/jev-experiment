@@ -2,7 +2,7 @@
 
 Type: task
 Status: open
-Blocked by: 01
+Blocked by: 01, 04, 05
 
 Map: [Menu item tags](../map.md). Terms follow `intent-search/GLOSSARY.md`.
 
