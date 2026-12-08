@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ComparisonPage } from './comparisonPage.jsx';
 import { FOOD_TYPES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 import { RestaurantPage } from './restaurantPage.jsx';
 import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.jsx';
@@ -260,4 +261,4 @@ function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidd
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(location.pathname === '/bge-m3-vs-jev' ? <ComparisonPage /> : <App />);

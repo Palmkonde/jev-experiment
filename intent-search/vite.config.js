@@ -61,8 +61,8 @@ function api({ TYPESAFE_API_KEY: apiKey, TOKENIZER_PORT }) {
 // Vitest also starts a Vite server (mode 'test'); skip the API there so tests don't rebuild intent.db.
 export default defineConfig(({ mode }) => ({
   plugins: [react(), mode !== 'test' && api(loadEnv(mode, import.meta.dirname, ''))],
-  // The tokenizer's Python environment is no part of the page: keep Vite from watching it or scanning its HTML files.
-  server: { watch: { ignored: ['**/tokenizer/.venv/**'] } },
+  // The Python environments are no part of the page: keep Vite from watching them or scanning their HTML files.
+  server: { watch: { ignored: ['**/tokenizer/.venv/**', '**/bge-m3-vs-jev/.venv/**'] } },
   optimizeDeps: { entries: ['index.html'] },
   test: { globalSetup: './src/tokenizer.globalSetup.js' },
 }));

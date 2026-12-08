@@ -1,0 +1,16 @@
+[project]
+name = "bge-m3-vs-jev"
+version = "0.0.0"
+description = "The BM25 and BGE-M3 arms of the BGE-M3 vs Jev comparison"
+# 3.12 and these pins: the same AttaCut as the tokenizer server, so BM25 splits words as the app does.
+requires-python = "==3.12.*"
+dependencies = [
+    "attacut==1.0.6",
+    "numpy==1.26.4",
+    "pythainlp==5.4.0",
+    "sentence-transformers>=5,<6",
+    "torch>=2.15,<2.16",
+]
+
+[tool.uv]
+no-build-package = ["numpy"]
