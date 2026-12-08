@@ -1,6 +1,7 @@
 """The arms of the comparison that run on this Mac. Run from this folder:
 
-uv run python arms.py          BM25 and BGE-M3 order names.json for every query in base-queries.json, into scores.json
+uv run python arms.py          BM25 and BGE-M3 order names.json for every query in base-queries.json and its query
+                               variants in query-variants.json, into scores.json
 uv run python arms.py bge-m3   checks that BGE-M3 runs here, into bge-m3-check.json
 uv run python arms.py tags     BGE-M3 scores every tag in tags.json for every name, into tag-scores.json
 uv run python arms.py growth   times BM25 and BGE-M3 searches on larger menus (generated-names.json), into growth-local.json
@@ -99,7 +100,9 @@ def run_base_queries():
     """Both arms get the whole query as typed and the same name-with-tags text. Only the scores are saved."""
     self_check()
     names = read("names.json")
+    # Base queries, then the query variants of each: every row of query-variants.json holds its base query and 4 variants.
     queries = [q["query"] for q in read("base-queries.json")]
+    queries += [text for row in read("query-variants.json") for kind, text in row.items() if kind != "query"]
     search = bm25_index([words(n) for n in names])
     folder, _, embed, _ = load_bge_m3()
     # The vectors are normalized, so their dot product is the cosine similarity.

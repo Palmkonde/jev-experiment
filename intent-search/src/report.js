@@ -7,8 +7,13 @@
 // Overall numbers and differences leave negation out; types holds it on its own.
 // `jev` adds the arm of that name from its saved calls, and report.jev: { models, runs, calls, inputTokens, outputTokens, cost }.
 // Optional `tags` and `growth` add report.tags and report.growth: see tagSuggestion and menuGrowth.
-// Every name that is neither must show nor either is must hide. Throws on a missing score or run, or a key that cannot be scored.
+// `variants`: [{ query: base query, typo, english, romanized, chatty }], one per base query, scored with its answer key. Adds
+//   report.variants: { kinds: [{ kind, arms: { arm: measured and drop }, negation?: like arms }] } and, on each query,
+//   variants: [{ kind, query, arms: like the query's }]. drop is the base queries minus the variants, like a difference.
+// Every name that is neither must show nor either is must hide. Throws on a missing score or run, a key that cannot be
+// scored, a missing variant, or a text used twice.
 const MEASURES = ['rPrecision', 'averagePrecision'];
+const VARIANT_KINDS = ['typo', 'english', 'romanized', 'chatty'];
 const NEGATION = 'negation';
 const TOP_PLACES = 10;
 const RESAMPLES = 10_000;
@@ -17,14 +22,14 @@ const SEED = 1;
 const average = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 const eachMeasure = (value) => Object.fromEntries(MEASURES.map((m) => [m, value(m)]));
 
-export function buildReport({ names, queries, scores, jev, compare = [], tags, growth }) {
+export function buildReport({ names, queries, variants, scores, jev, compare = [], tags, growth }) {
   const arms = { ...scores };
   if (jev) {
     arms.jev = Object.fromEntries(Object.entries(jev.runs).map(([query, calls]) => [query, calls.map((c) => c.relatedness)]));
   }
   const runCount = {};
-  const rows = queries.map(({ type, query, mustShow, either }) => {
-    checkKey(names, query, mustShow, either);
+  // Every arm's runs on one text, against one answer key.
+  const scoreText = (query, mustShow, either) => {
     const judged = names.filter((n) => !either.includes(n));
     const perArm = Object.entries(arms).map(([arm, byQuery]) => {
       const runs = [byQuery[query] ?? {}].flat();
@@ -40,7 +45,21 @@ export function buildReport({ names, queries, scores, jev, compare = [], tags, g
       const mean = Object.fromEntries(names.map((n) => [n, average(runs.map((r) => r[n]))]));
       return [arm, { measuredRuns: runs.map((score) => measures(judged, mustShow, score)), ...topNames(names, mustShow, either, mean) }];
     });
-    return { type, query, mustShow: mustShow.length, either: either.length, arms: Object.fromEntries(perArm) };
+    return Object.fromEntries(perArm);
+  };
+  const texts = variants && variantTexts(queries, variants);
+  const rows = queries.map(({ type, query, mustShow, either }) => {
+    checkKey(names, query, mustShow, either);
+    return {
+      type,
+      query,
+      mustShow: mustShow.length,
+      either: either.length,
+      arms: scoreText(query, mustShow, either),
+      ...(texts && {
+        variants: VARIANT_KINDS.map((kind) => ({ kind, query: texts[query][kind], arms: scoreText(texts[query][kind], mustShow, either) })),
+      }),
+    };
   });
 
   // Each run's mean over the queries, then the mean of those, and their min and max.
@@ -61,11 +80,26 @@ export function buildReport({ names, queries, scores, jev, compare = [], tags, g
   });
   // Runs are averaged per query first: the interval resamples base queries, not runs.
   const perQuery = counted.map((row) => summary([row]));
+  // One variant of each kind per base query, so these intervals resample base queries too.
+  const ofKind = (over, kind) => {
+    const asVariant = over.map((row) => row.variants.find((v) => v.kind === kind));
+    const measured = summary(asVariant);
+    const drops = over.map((row, i) => [summary([row]), summary([asVariant[i]])]);
+    return Object.fromEntries(
+      Object.entries(measured).map(([arm, m]) => [arm, { ...m, drop: eachMeasure((x) => bootstrap(drops.map(([base, variant]) => base[arm][x] - variant[arm][x]))) }]),
+    );
+  };
+  const negated = rows.filter((row) => row.type === NEGATION);
   const differences = compare.map(([arm, minus]) => ({
     arm,
     minus,
     ...eachMeasure((m) => bootstrap(perQuery.map((q) => q[arm][m] - q[minus][m]))),
   }));
+
+  const withMeasures = (byArm) => {
+    const measured = summary([{ arms: byArm }]);
+    return Object.fromEntries(Object.entries(byArm).map(([arm, { top, tied }]) => [arm, { ...measured[arm], top, tied }]));
+  };
 
   return {
     names: names.length,
@@ -73,17 +107,38 @@ export function buildReport({ names, queries, scores, jev, compare = [], tags, g
     overallQueries: counted.length,
     types,
     differences,
-    queries: rows.map(({ arms: byArm, ...row }) => {
-      const measured = summary([{ arms: byArm }]);
-      return {
-        ...row,
-        arms: Object.fromEntries(Object.entries(byArm).map(([arm, { top, tied }]) => [arm, { ...measured[arm], top, tied }])),
-      };
+    queries: rows.map(({ arms: byArm, variants: ofQuery, ...row }) => ({
+      ...row,
+      arms: withMeasures(byArm),
+      ...(ofQuery && { variants: ofQuery.map((v) => ({ ...v, arms: withMeasures(v.arms) })) }),
+    })),
+    ...(texts && {
+      variants: {
+        kinds: VARIANT_KINDS.map((kind) => ({ kind, arms: ofKind(counted, kind), ...(negated.length && { negation: ofKind(negated, kind) }) })),
+      },
     }),
     ...(jev && { jev: jevUse(jev, runCount.jev) }),
     ...(tags && { tags: tagSuggestion(tags) }),
     ...(growth && { growth: menuGrowth(growth) }),
   };
+}
+
+// -> { base query: its variants }. Scores are saved by text, so no text may stand for two queries.
+function variantTexts(queries, variants) {
+  const byQuery = Object.fromEntries(variants.map((v) => [v.query, v]));
+  const bases = queries.map((q) => q.query);
+  const extra = variants.find((v) => !bases.includes(v.query));
+  if (extra) throw new Error(`"${extra.query}" has variants but is not a base query`);
+  const used = [...bases];
+  for (const query of bases) {
+    for (const kind of VARIANT_KINDS) {
+      const text = byQuery[query]?.[kind];
+      if (!text) throw new Error(`"${query}" has no ${kind} variant`);
+      if (used.includes(text)) throw new Error(`"${text}" is typed twice`);
+      used.push(text);
+    }
+  }
+  return byQuery;
 }
 
 // The names in score order until they fill the first max(10, R) places. Either names take no place, as they are not scored.

@@ -1,10 +1,12 @@
 // The BGE-M3 vs Jev results at /bge-m3-vs-jev. It reads saved files only: no API call, no model.
+import { Fragment } from 'react';
 import baseQueries from '../bge-m3-vs-jev/base-queries.json';
 import jevBase from '../bge-m3-vs-jev/jev-base.json';
 import jevGrowth from '../bge-m3-vs-jev/growth-jev.json';
 import localGrowth from '../bge-m3-vs-jev/growth-local.json';
 import names from '../bge-m3-vs-jev/names.json';
 import throwawayQueries from '../bge-m3-vs-jev/queries.json';
+import queryVariants from '../bge-m3-vs-jev/query-variants.json';
 import localScores from '../bge-m3-vs-jev/scores.json';
 import tagScores from '../bge-m3-vs-jev/tag-scores.json';
 import tags from '../bge-m3-vs-jev/tags.json';
@@ -19,6 +21,7 @@ const REFERENCE_MS = 1000;
 // Written down before any arm ran on the base queries: a reference, not a pass mark.
 const REFERENCE_DIFFERENCE = -0.05;
 const COMPARE = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25']];
+const KINDS = { typo: 'Typo', english: 'English', romanized: 'Romanized Thai', chatty: 'Long chatty sentence' };
 const MARKS = { mustShow: '✓ must show', mustHide: '✕ must hide', either: '~ either' };
 // The base queries Claude suggested and the person picked (the spec's further notes). Every answer key is the person's.
 const SUGGESTED = [
@@ -33,6 +36,8 @@ const bytes = (b) => (b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB` : `${
 const usd = (v) => (v === null ? '–' : v === 0 ? '$0' : `$${v.toFixed(v < 1 ? 3 : 2)}`);
 const twoPlaces = (v) => v.toFixed(2);
 const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+// The mean, with the lowest and highest run in brackets when there are several.
+const measure = (measured, m) => `${twoPlaces(measured[m])}${measured.range ? ` (${measured.range[m].map(twoPlaces).join('–')})` : ''}`;
 const interval = ({ mean, low, high }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
 const failures = (failed) =>
   Object.entries(failed).map(([why, n]) => `${why === '429' ? '429 rate limit' : why} × ${n}`).join(', ') || 'none';
@@ -42,6 +47,7 @@ export function ComparisonPage() {
   const report = buildReport({
     names,
     queries: baseQueries,
+    variants: queryVariants,
     scores: localScores.scores,
     jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
     compare: COMPARE,
@@ -58,7 +64,7 @@ export function ComparisonPage() {
     <main lang="en">
       <header>
         <h1>BGE-M3 vs Jev</h1>
-        <p>Search quality on the base queries, menu growth and tag suggestion. Query variants and the combined arm are not run yet. There is no pass or fail.</p>
+        <p>Search quality on the base queries and their query variants, menu growth and tag suggestion. The combined arm is not run yet. There is no pass or fail.</p>
       </header>
 
       <Quality {...report} />
@@ -72,12 +78,13 @@ export function ComparisonPage() {
         <li>The Jev parser's wanted food type and unwanted question, and the goes-with question, are not tested.</li>
         <li>Quality at 1,000 and 10,000 names was not measured: only latency and cost were.</li>
         <li>{report.overallQueries} base queries give wide intervals. A small gap is not settled by this test.</li>
+        <li>Each base query has one query variant of each kind: other typos or wordings may do better or worse.</li>
       </ul>
     </main>
   );
 }
 
-function Quality({ names: nameCount, overall, overallQueries, types, differences, queries: rows, jev }) {
+function Quality({ names: nameCount, overall, overallQueries, types, differences, variants, queries: rows, jev }) {
   const negation = types.find((t) => t.type === 'negation');
   const armRows = (arms, before = [], key = '') =>
     Object.entries(arms).map(([arm, measures]) => ({ key: `${key} ${arm}`, cells: [...before, ARMS[arm]], measures }));
@@ -86,7 +93,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <h2>Search quality</h2>
       <p>
         Each arm orders all {nameCount} menu item names, with their tags beside them, for the whole query as typed. {rows.length} base queries, each
-        with an answer key written by hand before any arm ran on it, except for the change below. Jev ran {jev.runs} times per query: its number is the mean across runs, with
+        with an answer key written by hand before any arm ran on it, except for the change below. Jev ran {jev.runs} times per query and per query variant: its number is the mean across runs, with
         the lowest and highest run in brackets.
       </p>
       <p>
@@ -138,6 +145,17 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       </p>
       <Scores first="Arm" rows={armRows(negation.arms)} />
 
+      <h3>Query variants: the same want typed another way</h3>
+      <p>
+        Each base query has {Object.keys(KINDS).length} query variants, scored with its answer key. Claude drafted them after the base query
+        results existed, and the person confirmed them before any arm ran on them. Drop is the base queries' number minus the variants': a
+        positive drop means the arm did worse on the variants. Its 95% interval resamples base queries.
+      </p>
+      <h4>Same {overallQueries} base queries as overall, negation left out</h4>
+      <VariantScores base={overall} kinds={variants.kinds} of="arms" />
+      <h4>Negation, on its own: {negation.queries} base queries</h4>
+      <VariantScores base={negation.arms} kinds={variants.kinds} of="negation" />
+
       <h3>How to read the numbers</h3>
       <ul>
         <li>R is the number of must-show names. R-precision is the share of the first R names that are must show.</li>
@@ -149,7 +167,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <h3>Each query: the top names</h3>
       <p>
         Open a query to see what each arm put first: its first 10 places, or R places when R is larger, with a line after place R. Either names take
-        no place. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
+        no place. Its query variants open below the base query's lists. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
         A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
         relatedness of its runs, so Jev's list is not the order of any one run.
       </p>
@@ -159,7 +177,10 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <p>
         {count(jev.calls)} answered calls: {count(jev.inputTokens)} input tokens and {count(jev.outputTokens)} output tokens, {usd(jev.cost)} at $
         {JEV_PRICE} per million input tokens; output is free. Jev answered as {jev.models.join(', ')}.{' '}
-        {jev.models.length > 1 && <strong>The version changed during the runs, so Jev's numbers mix models.</strong>} BGE-M3 is {localScores.bgeM3.model},
+        {jev.models.length > 1 && (
+          <strong>The version changed during the runs, so Jev's numbers mix models, and a drop to a query variant may come from the version.</strong>
+        )}{' '}
+        BGE-M3 is {localScores.bgeM3.model},
         revision {localScores.bgeM3.revision.slice(0, 8)}, dense vectors and cosine similarity.
       </p>
     </>
@@ -205,45 +226,87 @@ function DifferenceChart({ differences }) {
   );
 }
 
-function QueryView({ type, query, mustShow, either, arms }) {
+// The base queries' numbers, then each variant kind's with its drop from them. `of` picks a kind's counted or negation numbers.
+function VariantScores({ base, kinds, of }) {
+  const groups = [['base', 'Base query', base], ...kinds.map((k) => [k.kind, KINDS[k.kind], k[of]])];
+  return (
+    <div className="scores">
+      <table>
+        <Head columns={['Typed as', 'Arm', ...Object.values(MEASURES).flatMap((label) => [label, `${label} drop`])]} />
+        <tbody>
+          {groups.flatMap(([key, label, arms]) =>
+            Object.entries(arms).map(([arm, measured]) => (
+              <tr key={`${key} ${arm}`}>
+                <th scope="row">{label}</th>
+                <td>{ARMS[arm]}</td>
+                {Object.keys(MEASURES).map((m) => (
+                  <Fragment key={m}>
+                    <td>{measure(measured, m)}</td>
+                    <td>{measured.drop ? interval(measured.drop[m]) : '–'}</td>
+                  </Fragment>
+                ))}
+              </tr>
+            )),
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const rPrecisions = (arms) => `R-precision: ${Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
+
+function QueryView({ type, query, mustShow, either, arms, variants }) {
   return (
     <details className="card query">
       <summary>
         <strong lang="th">{query}</strong> · {type} · {mustShow} must show, {either} either
         {SUGGESTED.includes(query) && ' · suggested by Claude'}
-        <span className="calc">
-          R-precision: {Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}
-        </span>
+        <span className="calc">{rPrecisions(arms)}</span>
       </summary>
-      <div className="tops">
-        {Object.entries(arms).map(([arm, { rPrecision, averagePrecision, range, top, tied }]) => (
-          <section key={arm}>
-            <h4>{ARMS[arm]}</h4>
-            <p className="calc">
-              R-precision {twoPlaces(rPrecision)}{range && ` (${range.rPrecision.map(twoPlaces).join('–')})`}, average precision {twoPlaces(averagePrecision)}
-              {range && ` (${range.averagePrecision.map(twoPlaces).join('–')})`}
-            </p>
-            <ol>
-              {top.map((t, i) => (
-                <li
-                  key={t.name}
-                  className={[
-                    t.mark,
-                    top[i + 1]?.score !== t.score && top.some((o) => o.score === t.score && o.lastPlace === mustShow) && 'cut',
-                    t.place <= mustShow && mustShow < t.lastPlace && 'across',
-                  ].filter(Boolean).join(' ')}
-                >
-                  <span>{t.place === null ? '–' : t.place === t.lastPlace ? t.place : `${t.place}–${t.lastPlace}`}</span>
-                  <span lang="th">{t.name}</span>
-                  <span>{MARKS[t.mark]} · {t.score.toFixed(3)}</span>
-                </li>
-              ))}
-            </ol>
-            {tied && <p className="calc">Then {tied.names} names tied at {tied.score.toFixed(3)}, {tied.mustShow} of them must show.</p>}
-          </section>
-        ))}
-      </div>
+      <TopNames arms={arms} mustShow={mustShow} />
+      {variants.map((v) => (
+        <details className="variant" key={v.kind}>
+          <summary>
+            {KINDS[v.kind]}: <strong lang="th">{v.query}</strong>
+            <span className="calc">{rPrecisions(v.arms)}</span>
+          </summary>
+          <TopNames arms={v.arms} mustShow={mustShow} />
+        </details>
+      ))}
     </details>
+  );
+}
+
+function TopNames({ arms, mustShow }) {
+  return (
+    <div className="tops">
+      {Object.entries(arms).map(([arm, { top, tied, ...measured }]) => (
+        <section key={arm}>
+          <h4>{ARMS[arm]}</h4>
+          <p className="calc">
+            R-precision {measure(measured, 'rPrecision')}, average precision {measure(measured, 'averagePrecision')}
+          </p>
+          <ol>
+            {top.map((t, i) => (
+              <li
+                key={t.name}
+                className={[
+                  t.mark,
+                  top[i + 1]?.score !== t.score && top.some((o) => o.score === t.score && o.lastPlace === mustShow) && 'cut',
+                  t.place <= mustShow && mustShow < t.lastPlace && 'across',
+                ].filter(Boolean).join(' ')}
+              >
+                <span>{t.place === null ? '–' : t.place === t.lastPlace ? t.place : `${t.place}–${t.lastPlace}`}</span>
+                <span lang="th">{t.name}</span>
+                <span>{MARKS[t.mark]} · {t.score.toFixed(3)}</span>
+              </li>
+            ))}
+          </ol>
+          {tied && <p className="calc">Then {tied.names} names tied at {tied.score.toFixed(3)}, {tied.mustShow} of them must show.</p>}
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -432,9 +495,7 @@ function Scores({ first, extra = [], rows }) {
           {rows.map(({ key, cells, measures }) => (
             <tr key={key}>
               {cells.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}
-              {Object.keys(MEASURES).map((m) => (
-                <td key={m}>{twoPlaces(measures[m])}{measures.range && ` (${measures.range[m].map(twoPlaces).join('–')})`}</td>
-              ))}
+              {Object.keys(MEASURES).map((m) => <td key={m}>{measure(measures, m)}</td>)}
             </tr>
           ))}
         </tbody>

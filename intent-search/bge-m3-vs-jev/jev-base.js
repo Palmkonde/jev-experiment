@@ -1,5 +1,5 @@
-// Jev's relatedness for every base query, on live calls: node bge-m3-vs-jev/jev-base.js (from intent-search).
-// Needs TYPESAFE_API_KEY in intent-search/.env and base-queries.json. Writes jev-base.json after every call; run again
+// Jev's relatedness for every base query and query variant, on live calls: node bge-m3-vs-jev/jev-base.js (from intent-search).
+// Needs TYPESAFE_API_KEY in intent-search/.env, base-queries.json and query-variants.json. Writes jev-base.json after every call; run again
 // to continue, finished calls are not asked again. A failed or incomplete answer stops the run and is not saved.
 //
 // Each call is the product's own: the whole query as typed, one relatedness question per name, no unwanted question.
@@ -17,7 +17,10 @@ process.loadEnvFile(here('../.env'));
 const apiKey = process.env.TYPESAFE_API_KEY?.trim();
 if (!apiKey) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
 const names = read('names.json');
-const queries = read('base-queries.json').map((q) => q.query);
+const queries = [
+  ...read('base-queries.json').map((q) => q.query),
+  ...read('query-variants.json').flatMap(({ query, ...variants }) => Object.values(variants)),
+];
 
 const saved = existsSync(here('jev-base.json')) ? read('jev-base.json') : { modelAsked: JEV_MODEL, runs: {} };
 const models = new Set(Object.values(saved.runs).flat().map((c) => c.model));

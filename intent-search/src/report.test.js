@@ -266,3 +266,55 @@ describe('buildReport Jev calls', () => {
     expect(() => build({})).toThrow('jev has no score for "a" on "q"');
   });
 });
+
+describe('buildReport query variants', () => {
+  const right = { a: 1, b: 0 };
+  const wrong = { a: 0, b: 1 };
+  const query = (name, type) => ({ query: name, type, mustShow: ['a'], either: [] });
+  const queries = [query('one', 'ingredient'), query('two', 'situation'), query('not', 'negation')];
+  const variant = (name) => ({ query: name, typo: `${name} typo`, english: `${name} english`, romanized: `${name} romanized`, chatty: `${name} chatty` });
+  const variants = queries.map((q) => variant(q.query));
+  // The arm is right everywhere except on the texts in `misses`.
+  const scores = (...misses) => {
+    const texts = [...queries.map((q) => q.query), ...variants.flatMap((v) => Object.values(v).slice(1))];
+    return Object.fromEntries(texts.map((t) => [t, misses.includes(t) ? wrong : right]));
+  };
+  const build = (arm, given = variants) => buildReport({ names: ['a', 'b'], queries, variants: given, scores: { arm } });
+
+  it('gives each variant kind its quality and its drop from the base queries, negation on its own', () => {
+    // typo misses one of the 2 counted queries, english misses the negation query only, and `two` itself is missed.
+    const { overall, variants: { kinds } } = build(scores('two', 'one typo', 'two typo', 'not english'));
+    expect(overall.arm.rPrecision).toBe(0.5); // the base queries alone
+    expect(kinds.map((k) => [k.kind, k.arms.arm.rPrecision, k.arms.arm.drop.rPrecision.mean, k.negation.arm.rPrecision, k.negation.arm.drop.rPrecision.mean])).toEqual([
+      ['typo', 0, 0.5, 1, 0],
+      ['english', 1, -0.5, 0, 1],
+      ['romanized', 1, -0.5, 1, 0],
+      ['chatty', 1, -0.5, 1, 0],
+    ]);
+  });
+
+  it('gives the drop an interval that resamples base queries, not variants or runs', () => {
+    // Of 2 base queries one drops by 1 and one by 0: a resample's mean is 0 or 1 a quarter of the time each.
+    const arm = Object.fromEntries(Object.entries(scores('one typo')).map(([t, s]) => [t, [s, s, s]]));
+    expect(build(arm).variants.kinds[0].arms.arm.drop.rPrecision).toEqual({ mean: 0.5, low: 0, high: 1 });
+  });
+
+  it('scores each variant with its base query\'s answer key, and lists it under that query', () => {
+    const [one] = build(scores('one english')).queries;
+    expect(one.variants.map((v) => [v.kind, v.query, v.arms.arm.rPrecision, v.arms.arm.top[0].mark])).toEqual([
+      ['typo', 'one typo', 1, 'mustShow'],
+      ['english', 'one english', 0, 'mustHide'],
+      ['romanized', 'one romanized', 1, 'mustShow'],
+      ['chatty', 'one chatty', 1, 'mustShow'],
+    ]);
+  });
+
+  it('throws on a missing variant or score, or a text used twice', () => {
+    expect(() => build(scores(), variants.slice(1))).toThrow('"one" has no typo variant');
+    expect(() => build(scores(), [...variants, variant('three')])).toThrow('"three" has variants but is not a base query');
+    const { 'two chatty': _, ...unrun } = scores();
+    expect(() => build(unrun)).toThrow('arm has no score for "a" on "two chatty"');
+    // Scores are saved by text: a variant typed like another query would silently take its scores.
+    expect(() => build(scores(), [{ ...variants[0], typo: 'two' }, ...variants.slice(1)])).toThrow('"two" is typed twice');
+  });
+});

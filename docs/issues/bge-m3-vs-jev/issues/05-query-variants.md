@@ -6,13 +6,13 @@ See [the spec](../spec.md). Terms follow `intent-search/GLOSSARY.md`.
 
 **Blocked by:** 04.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The agent drafts the 120 variants; the person confirms or fixes each one before any runs (stop and wait for this)
-- [ ] A variant of a negation query keeps the negation
-- [ ] Each variant shares its base query's answer key
-- [ ] Jev runs 5 times per variant, on the same version as the base queries or the difference is flagged
-- [ ] Quality per variant kind per arm, and the drop from base query
-- [ ] Intervals still resample base queries, not variants
-- [ ] The drop is tested in the report builder
-- [ ] The per-query view also opens each variant
+- [x] The agent drafts the 120 variants; the person confirms or fixes each one before any runs (stop and wait for this). Confirmed as drafted
+- [x] A variant of a negation query keeps the negation
+- [x] Each variant shares its base query's answer key
+- [x] Jev runs 5 times per variant, on the same version as the base queries or the difference is flagged
+- [x] Quality per variant kind per arm, and the drop from base query
+- [x] Intervals still resample base queries, not variants
+- [x] The drop is tested in the report builder
+- [x] The per-query view also opens each variant
