@@ -165,12 +165,15 @@ def order(names, scores):
     return sorted(range(len(names)), key=scores.__getitem__, reverse=True)
 
 
-def measure_size(size):
-    """One menu size, in its own process so that its peak memory is its own. Prints JSON."""
+def menu_of(size):
     names = read("generated-names.json")[:size]
     assert len(names) == size, "run names.js first"
-    index, index_seconds = timed(lambda: bm25_index([words(n) for n in names]))
-    bm25_ms = search_times(lambda q: order(names, index(words(q))))
+    return names
+
+
+def measure_bge_m3(size):
+    """BGE-M3 on one menu size, in a process of its own: its peak memory holds neither BM25 nor another size. Prints JSON."""
+    names = menu_of(size)
     folder, model, embed, seconds = load_bge_m3()
     embed([names[0]])  # the first call on a device is slower than the rest
     vectors, embed_seconds = timed(lambda: embed(names))
@@ -178,9 +181,7 @@ def measure_size(size):
     print(
         json.dumps(
             {
-                "names": size,
-                "searches": {"bm25": bm25_ms, "bge-m3": bge_ms},
-                "bm25IndexSeconds": index_seconds,
+                "searches": bge_ms,
                 "bgeM3": {
                     "device": str(model.device),
                     "revision": folder.name,
@@ -198,14 +199,25 @@ def run_growth():
     self_check()
     sizes = []
     for size in SIZES:
-        # The last line of its output is the JSON; libraries may print above it.
-        out = subprocess.run([sys.executable, __file__, "size", str(size)], check=True, capture_output=True, text=True).stdout
-        sizes.append(json.loads(out.strip().splitlines()[-1]))
-        print(size, sizes[-1]["bgeM3"]["embedSeconds"])
+        names = menu_of(size)
+        index, index_seconds = timed(lambda: bm25_index([words(n) for n in names]))
+        bm25_ms = search_times(lambda q: order(names, index(words(q))))
+        # The last line of its output is the JSON; libraries may print above it. Its errors are not captured, so they show.
+        out = subprocess.run([sys.executable, __file__, "bge-m3-size", str(size)], check=True, stdout=subprocess.PIPE, text=True).stdout
+        bge = json.loads(out.strip().splitlines()[-1])
+        sizes.append(
+            {
+                "names": size,
+                "searches": {"bm25": bm25_ms, "bge-m3": bge["searches"]},
+                "bm25IndexSeconds": index_seconds,
+                "bgeM3": bge["bgeM3"],
+            }
+        )
+        print(size, bge["bgeM3"]["embedSeconds"])
     write("growth-local.json", {"runDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sizes": sizes})
 
 
 if __name__ == "__main__":
     mode, *rest = sys.argv[1:] or [""]
-    modes = {"": run_bm25, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "size": measure_size}
+    modes = {"": run_bm25, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3}
     modes[mode](*map(int, rest))

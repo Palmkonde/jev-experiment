@@ -27,14 +27,14 @@ Run on 2026-12-08, on an Apple M2 with 16 GB. Code and saved results are in `int
 
 | Names | BM25 p50 / p95 | BGE-M3 p50 / p95 | Jev p50 / p95 | Jev per 1,000 searches |
 |---|---|---|---|---|
-| 85 | 0.5 / 0.6 ms | 42 / 56 ms | 677 ms / 1.3 s | $0.44 |
-| 1,000 | 1.2 / 1.8 ms | 41 / 43 ms | 1.0 / 1.8 s | $5.42 |
-| 10,000 | 8.7 / 15 ms | 44 / 52 ms | 1.2 / 1.7 s | $54.79 |
+| 85 | 0.5 / 0.6 ms | 45 / 58 ms | 677 ms / 1.3 s | $0.44 |
+| 1,000 | 1.2 / 1.9 ms | 40 / 47 ms | 1.0 / 1.8 s | $5.42 |
+| 10,000 | 8.4 / 15 ms | 42 / 47 ms | 1.2 / 1.7 s | $54.79 |
 
-- BGE-M3 embeds the menu once in 0.5 s, 5.5 s and 54 s. The model is 2.30 GB on disk; the 10,000 vectors are 41 MB.
+- BGE-M3 embeds the menu once in 0.6 s, 5.1 s and 51 s. The model is 2.30 GB on disk; the 10,000 vectors are 41 MB. Its own process peaks at 0.94 to 1.00 GB resident, with 3.20 GB allocated by the GPU driver.
 - Jev splits into 1, 3 and 23 requests (450 names each, at most 59,192 input tokens). No request got a rate-limit error. 2 of the 460 requests at 10,000 names failed with `ENOTFOUND` (this Mac's name lookup), so that row has 18 complete searches.
 - Searches were 10 s apart, so this says nothing about rate limits under a steady stream of searches.
-- Larger menus are the 85 names copied and numbered.
+- Larger menus are the 85 names copied and numbered. The number costs a few tokens (about 130 a question against 122), so cost at the larger sizes is likely about 6% high.
 - Spend: 28.8M input tokens, $1.21.
 
 **Tag suggestion** (156 kept tags; 3 names keep none): Jev 145 hits, 0.929, the same as the earlier result. BGE-M3 87, 0.558. The name contains the tag word: 70, 0.449.

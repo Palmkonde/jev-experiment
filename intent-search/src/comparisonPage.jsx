@@ -99,13 +99,7 @@ function Growth({ sizes, models }) {
       <LatencyChart sizes={sizes} />
       <div className="scores">
         <table>
-          <thead>
-            <tr>
-              {['Names', 'Arm', 'Complete searches', 'p50', 'p95', 'Cost per 1,000 searches', 'Requests per search', 'Failed requests'].map((h) => (
-                <th key={h} scope="col">{h}</th>
-              ))}
-            </tr>
-          </thead>
+          <Head columns={['Names', 'Arm', 'Complete searches', 'p50', 'p95', 'Cost per 1,000 searches', 'Requests per search', 'Failed requests']} />
           <tbody>
             {rows.map((r) => (
               <tr key={`${r.names} ${r.arm}`}>
@@ -124,18 +118,24 @@ function Growth({ sizes, models }) {
       </div>
       <ul>
         <li>Measured on an Apple M2 Mac with 16 GB. p95 from 20 searches is rough: it is the second slowest of 20, or the slowest of fewer.</li>
-        <li>The 20 searches cycle {queries.length} throwaway queries, after one untimed call to warm up.</li>
+        <li>The 20 searches cycle {queries.length} throwaway queries. BM25 and BGE-M3 get one untimed search first; Jev's times may include opening
+          connections again after the pause between searches.</li>
         <li>
           A Jev search is split into requests of up to {jevGrowth.questionsPerRequest} names, to stay under the 64k-token limit, sent in parallel and
           timed until the last one answers. Searches were {jevGrowth.pauseMs / 1000} s apart, with no retries. A search with a failed request is not
           complete, and counts in neither latency nor cost.
         </li>
         <li>
+          The number added to each copied name costs a few tokens (about 130 input tokens a question, against 122 for the real names), so Jev's cost
+          at the larger sizes is likely about 6% high for names like today's.
+        </li>
+        <li>
           Jev's cost is the input tokens it reported, at ${JEV_PRICE} per million; output is free. BM25 and BGE-M3 send no request, so $0 here: the
           Mac or a server that would run them is not priced.
         </li>
         <li>
-          {rows.some((r) => r.failedRequests['429']) ? 'Rate-limit errors are in the table.' : 'No request got a rate-limit error.'}
+          {rows.some((r) => r.failedRequests['429']) ? 'Rate-limit errors are in the table.' : 'No request got a rate-limit error.'} With searches
+          apart like this, that says nothing about a steady stream of searches.
           {rows.some((r) => r.failedRequests.ENOTFOUND) && " ENOTFOUND means this Mac could not look up Jev's address: a network fault, not an answer from Jev."}
         </li>
         <li>
@@ -147,13 +147,7 @@ function Growth({ sizes, models }) {
       <h3>BGE-M3: what it needs before the first search</h3>
       <div className="scores">
         <table>
-          <thead>
-            <tr>
-              {['Names', 'Embed the menu once', 'Load the model', 'Peak resident memory', 'GPU memory', 'Model on disk', 'Menu vectors'].map((h) => (
-                <th key={h} scope="col">{h}</th>
-              ))}
-            </tr>
-          </thead>
+          <Head columns={['Names', 'Embed the menu once', 'Load the model', 'Peak resident memory', 'GPU memory', 'Model on disk', 'Menu vectors']} />
           <tbody>
             {sizes.map(({ names: size, bgeM3 }) => (
               <tr key={size}>
@@ -169,7 +163,7 @@ function Growth({ sizes, models }) {
           </tbody>
         </table>
       </div>
-      <p>The menu is embedded after one warm-up call. Memory is shared on this chip, and the resident and GPU figures may overlap: do not add them.</p>
+      <p>The menu is embedded after one warm-up call. GPU memory is read after the searches, not at its peak. Memory is shared on this chip, and the resident and GPU figures may overlap: do not add them.</p>
     </>
   );
 }
@@ -229,11 +223,7 @@ function TagSuggestion({ names: nameCount, withoutKeptTag, tags: tagCount, kept,
       </p>
       <div className="scores">
         <table>
-          <thead>
-            <tr>
-              {['Method', 'Hits', 'Kept tags', 'Pooled R-precision'].map((h) => <th key={h} scope="col">{h}</th>)}
-            </tr>
-          </thead>
+          <Head columns={['Method', 'Hits', 'Kept tags', 'Pooled R-precision']} />
           <tbody>
             {Object.entries(TAG_METHODS).map(([arm, label]) => (
               <tr key={arm}>
@@ -262,16 +252,22 @@ function TagSuggestion({ names: nameCount, withoutKeptTag, tags: tagCount, kept,
   );
 }
 
+function Head({ columns }) {
+  return (
+    <thead>
+      <tr>
+        {columns.map((c) => <th key={c} scope="col">{c}</th>)}
+      </tr>
+    </thead>
+  );
+}
+
 // rows: [{ key, cells: [one per first and extra column], measures }]
 function Scores({ first, extra = [], rows }) {
   return (
     <div className="scores">
       <table>
-        <thead>
-          <tr>
-            {[first, ...extra, ...Object.values(MEASURES)].map((h) => <th key={h} scope="col">{h}</th>)}
-          </tr>
-        </thead>
+        <Head columns={[first, ...extra, ...Object.values(MEASURES)]} />
         <tbody>
           {rows.map(({ key, cells, measures }) => (
             <tr key={key}>

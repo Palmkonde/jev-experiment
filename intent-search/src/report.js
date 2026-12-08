@@ -1,5 +1,6 @@
 // buildReport({ names, queries: [{ query, mustShow: [name], either: [name] }], scores: { arm: { query: { name: score } } } })
 // -> { names (the count), overall: { arm: { rPrecision, averagePrecision } }, queries: [{ query, mustShow, either (both counts), arms: like overall }] }
+// Optional `tags` and `growth` add report.tags and report.growth: see tagSuggestion and menuGrowth.
 // Every name that is neither must show nor either is must hide. Throws on a missing score or a key that cannot be scored.
 export function buildReport({ names, queries, scores, tags, growth }) {
   const rows = queries.map(({ query, mustShow, either }) => {
