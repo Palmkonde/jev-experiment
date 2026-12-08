@@ -2,11 +2,14 @@
 
 uv run python arms.py          BM25 orders names.json for every query in queries.json, into scores.json
 uv run python arms.py bge-m3   checks that BGE-M3 runs here, into bge-m3-check.json
+uv run python arms.py tags     BGE-M3 scores every tag in tags.json for every name, into tag-scores.json
+uv run python arms.py growth   times BM25 and BGE-M3 searches on larger menus (generated-names.json), into growth-local.json
 """
 import json
 import math
 import resource
 import statistics
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -15,6 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).parent
 BGE_M3 = "BAAI/bge-m3"
 K1, B = 1.2, 0.75
+SIZES = (85, 1000, 10_000)
+SEARCHES = 20
 
 
 def read(file):
@@ -32,27 +37,27 @@ def words(text):
     return [w.lower() for w in word_tokenize(text, engine="attacut") if any(c.isalnum() for c in w)]
 
 
-def bm25(query_words, documents):
-    """One score per document (a list of words), in the documents' order."""
+def bm25_index(documents):
+    """From documents (lists of words), a search: query words -> one score per document, in the documents' order."""
     mean_length = sum(map(len, documents)) / len(documents)
     in_documents = Counter(w for d in documents for w in set(d))
-    scores = []
-    for document in documents:
-        count = Counter(document)
-        scale = K1 * (1 - B + B * len(document) / mean_length)
-        scores.append(
-            sum(
-                math.log(1 + (len(documents) - in_documents[w] + 0.5) / (in_documents[w] + 0.5))
-                * count[w] * (K1 + 1) / (count[w] + scale)
-                for w in query_words
-            )
-        )
-    return scores
+    counts = [Counter(d) for d in documents]
+    scales = [K1 * (1 - B + B * len(d) / mean_length) for d in documents]
+
+    def search(query_words):
+        weights = [(w, math.log(1 + (len(documents) - in_documents[w] + 0.5) / (in_documents[w] + 0.5))) for w in query_words]
+        return [
+            sum(weight * count[w] * (K1 + 1) / (count[w] + scale) for w, weight in weights)
+            for count, scale in zip(counts, scales)
+        ]
+
+    return search
 
 
 def self_check():
     documents = [["a", "rare"], ["a", "x"], ["a", "x", "y", "z"], ["q"]]
-    common, rare, none = (bm25([w], documents) for w in ("a", "rare", "missing"))
+    search = bm25_index(documents)
+    common, rare, none = (search([w]) for w in ("a", "rare", "missing"))
     assert common[0] == common[1] > common[2] > common[3] == 0, "shorter ranks higher; no match scores 0"
     assert rare[0] > common[0], "a rarer word weighs more"
     assert none == [0, 0, 0, 0]
@@ -63,30 +68,45 @@ def self_check():
 def run_bm25():
     self_check()
     names = read("names.json")
-    documents = [words(n) for n in names]
-    scores = {q["query"]: dict(zip(names, bm25(words(q["query"]), documents))) for q in read("queries.json")}
+    search = bm25_index([words(n) for n in names])
+    scores = {q["query"]: dict(zip(names, search(words(q["query"])))) for q in read("queries.json")}
     write("scores.json", {"bm25": scores})
 
 
-def check_bge_m3():
-    import torch
+def timed(work):
+    start = time.perf_counter()
+    result = work()
+    return result, time.perf_counter() - start
+
+
+def load_bge_m3():
     from huggingface_hub import snapshot_download
     from sentence_transformers import SentenceTransformer
 
-    names = read("names.json")
-    queries = [q["query"] for q in read("queries.json")]
     # Only the files the dense vectors need: the repository also holds an ONNX copy of the weights.
-    start = time.perf_counter()
-    folder = Path(snapshot_download(BGE_M3, ignore_patterns=["onnx/*", "imgs/*", "*.jpg"]))
-    download_seconds = time.perf_counter() - start
-
-    def timed(work):
-        start = time.perf_counter()
-        result = work()
-        return result, time.perf_counter() - start
-
+    folder, download_seconds = timed(
+        lambda: Path(snapshot_download(BGE_M3, ignore_patterns=["onnx/*", "imgs/*", "*.jpg"]))
+    )
     model, load_seconds = timed(lambda: SentenceTransformer(str(folder)))
     embed = lambda texts: model.encode(texts, normalize_embeddings=True)
+    return folder, model, embed, {"downloadOrCacheCheck": download_seconds, "load": load_seconds}
+
+
+def memory_and_disk(model, folder):
+    import torch
+
+    # ru_maxrss is bytes on macOS (KiB on Linux). The GPU's share of unified memory is not in it.
+    return {
+        "peakResidentMemory": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "gpuMemory": torch.mps.driver_allocated_memory() if str(model.device).startswith("mps") else 0,
+        "disk": sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()),
+    }
+
+
+def check_bge_m3():
+    names = read("names.json")
+    queries = [q["query"] for q in read("queries.json")]
+    folder, model, embed, seconds = load_bge_m3()
     name_vectors, names_seconds = timed(lambda: embed(names))
     embed([queries[0]])  # the first call on a device is slower than the rest
     query_seconds = [timed(lambda: embed([queries[0]]))[1] for _ in range(20)]
@@ -105,21 +125,87 @@ def check_bge_m3():
             "dimensions": int(name_vectors.shape[1]),
             "names": len(names),
             "seconds": {
-                "downloadOrCacheCheck": download_seconds,
-                "load": load_seconds,
+                **seconds,
                 "embedNames": names_seconds,
                 "embedQueryMedianOf20": statistics.median(query_seconds),
             },
-            # ru_maxrss is bytes on macOS (KiB on Linux). The GPU's share of unified memory is not in it.
-            "bytes": {
-                "peakResidentMemory": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                "gpuMemory": torch.mps.driver_allocated_memory() if device.startswith("mps") else 0,
-                "disk": sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()),
-            },
+            "bytes": memory_and_disk(model, folder),
             "top20": top,
         },
     )
 
 
+def run_tags():
+    data = read("tags.json")
+    names, tags = list(data["kept"]), data["tags"]
+    folder, _, embed, _ = load_bge_m3()
+    # BGE-M3 reads the name only, and each tag with its tag meaning, as Jev's tag question was given them.
+    texts = [f"{t} ({data['meanings'][t]})" if t in data["meanings"] else t for t in tags]
+    similarity = embed(names) @ embed(texts).T
+    write(
+        "tag-scores.json",
+        {
+            "runDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "model": BGE_M3,
+            "revision": folder.name,
+            "tagTexts": texts,
+            "scores": {n: {t: float(s) for t, s in zip(tags, row)} for n, row in zip(names, similarity)},
+        },
+    )
+
+
+def search_times(search):
+    """The milliseconds of SEARCHES searches, cycling the throwaway queries, after one untimed search."""
+    queries = [q["query"] for q in read("queries.json")]
+    search(queries[0])
+    return [{"ms": timed(lambda: search(queries[i % len(queries)]))[1] * 1000} for i in range(SEARCHES)]
+
+
+def order(names, scores):
+    return sorted(range(len(names)), key=scores.__getitem__, reverse=True)
+
+
+def measure_size(size):
+    """One menu size, in its own process so that its peak memory is its own. Prints JSON."""
+    names = read("generated-names.json")[:size]
+    assert len(names) == size, "run names.js first"
+    index, index_seconds = timed(lambda: bm25_index([words(n) for n in names]))
+    bm25_ms = search_times(lambda q: order(names, index(words(q))))
+    folder, model, embed, seconds = load_bge_m3()
+    embed([names[0]])  # the first call on a device is slower than the rest
+    vectors, embed_seconds = timed(lambda: embed(names))
+    bge_ms = search_times(lambda q: (vectors @ embed([q])[0]).argsort()[::-1])
+    print(
+        json.dumps(
+            {
+                "names": size,
+                "searches": {"bm25": bm25_ms, "bge-m3": bge_ms},
+                "bm25IndexSeconds": index_seconds,
+                "bgeM3": {
+                    "device": str(model.device),
+                    "revision": folder.name,
+                    "loadSeconds": seconds["load"],
+                    "embedSeconds": embed_seconds,
+                    "vectorBytes": int(vectors.nbytes),
+                    **memory_and_disk(model, folder),
+                },
+            }
+        )
+    )
+
+
+def run_growth():
+    self_check()
+    sizes = []
+    for size in SIZES:
+        # The last line of its output is the JSON; libraries may print above it.
+        out = subprocess.run([sys.executable, __file__, "size", str(size)], check=True, capture_output=True, text=True).stdout
+        sizes.append(json.loads(out.strip().splitlines()[-1]))
+        print(size, sizes[-1]["bgeM3"]["embedSeconds"])
+    write("growth-local.json", {"runDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sizes": sizes})
+
+
 if __name__ == "__main__":
-    {"": run_bm25, "bge-m3": check_bge_m3}["".join(sys.argv[1:])]()
+    mode, *rest = sys.argv[1:] or [""]
+    modes = {"": run_bm25, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "size": measure_size}
+    modes[mode](*map(int, rest))

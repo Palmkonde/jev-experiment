@@ -62,6 +62,19 @@
   .scores { overflow-x: auto; margin-bottom: 16px; }
   .scores table { border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }
   .scores th, .scores td { border: 1px solid #ddd; padding: 6px 12px; text-align: left; }
+  .latency { margin: 0 0 16px; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .latency h3 { margin: 8px 0 2px; font-size: 0.9rem; }
+  .latency .row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 9.5em; gap: 10px; align-items: center; }
+  .latency .row > span:last-child { text-align: right; }
+  .latency .track { position: relative; height: 22px; margin: 0 6px; }
+  .latency .grid, .latency .reference { position: absolute; top: 0; bottom: 0; border-left: 1px solid #eee; }
+  .latency .reference { border-left: 2px dashed #1d1d1b; }
+  .latency .range { position: absolute; top: 10px; height: 2px; background: #2a78d6; }
+  .latency .dot { position: absolute; top: 6px; width: 10px; height: 10px; box-sizing: border-box; margin-left: -5px; border-radius: 50%; background: #2a78d6; box-shadow: 0 0 0 2px #fff; }
+  .latency .dot.p95 { background: #fff; border: 2px solid #2a78d6; }
+  .latency .tick { position: absolute; transform: translateX(-50%); white-space: nowrap; color: #666; }
+  .latency .key .dot { position: static; display: inline-block; margin: 0 4px 0 12px; }
+  @media (max-width: 700px) { .latency .tick:nth-child(even) { display: none; } }
   pre { background: #fff; border: 1px solid #ddd; padding: 10px; overflow: auto; font-size: 0.8rem; }
 </style>
 </head>

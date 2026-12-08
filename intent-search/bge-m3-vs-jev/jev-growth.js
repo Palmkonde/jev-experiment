@@ -1,0 +1,86 @@
+// Jev's latency and token use as the menu grows, on live calls: node bge-m3-vs-jev/jev-growth.js (from intent-search).
+// Needs TYPESAFE_API_KEY in intent-search/.env and generated-names.json (node bge-m3-vs-jev/names.js). Writes
+// growth-jev.json after every search; run again to continue, finished searches are not asked again.
+//
+// A search asks the product's relatedness question about every name, split into requests under the 64k-token limit and
+// sent in parallel; it takes until the last one answers. No retries: a rate-limit error is part of the result.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { JEV_MODEL, relatednessQuestion } from '../src/constants.js';
+
+const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
+const SIZES = [85, 1000, 10_000];
+const SEARCHES = 20;
+// About 130 input tokens a question, so about 58k a request.
+const QUESTIONS_PER_REQUEST = 450;
+// Between searches, so that one search's tokens do not count against the next one's rate limit.
+const PAUSE_MS = 10_000;
+
+const here = (f) => new URL(f, import.meta.url);
+const read = (f) => JSON.parse(readFileSync(here(f), 'utf8'));
+
+process.loadEnvFile(here('../.env'));
+const apiKey = process.env.TYPESAFE_API_KEY?.trim();
+if (!apiKey) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
+const generated = read('generated-names.json');
+const queries = read('queries.json').map((q) => q.query);
+
+// Not askRelatednessAndUnwanted: an error status is a result here, and a large request may take longer than its 10 s.
+async function ask(query, names) {
+  const body = JSON.stringify({ state: { query }, model: JEV_MODEL, questions: Object.fromEntries(names.map((n, i) => [`m${i}`, relatednessQuestion(n)])) });
+  const asked = { questions: names.length, answered: 0 };
+  let res, text;
+  try {
+    res = await fetch(JEV_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body,
+      signal: AbortSignal.timeout(120_000),
+    });
+    text = await res.text();
+  } catch (err) {
+    return { ...asked, error: err.cause?.code ?? err.name };
+  }
+  // A refused request is this script's or the key's fault, not a measurement: stop.
+  if ([400, 401, 403, 404, 422].includes(res.status)) throw new Error(`Jev ${res.status}: ${text.slice(0, 500)}`);
+  if (!res.ok) return { ...asked, status: res.status, body: text.slice(0, 300) };
+  const response = JSON.parse(text);
+  return {
+    ...asked,
+    status: res.status,
+    answered: names.filter((_, i) => typeof response.answers?.[`m${i}`]?.noul === 'number').length,
+    inputTokens: response.usage.input_tokens,
+    outputTokens: response.usage.output_tokens,
+    model: response.model,
+  };
+}
+
+async function search(query, names) {
+  const start = performance.now();
+  const parts = [];
+  for (let i = 0; i < names.length; i += QUESTIONS_PER_REQUEST) parts.push(names.slice(i, i + QUESTIONS_PER_REQUEST));
+  const requests = await Promise.all(parts.map((part) => ask(query, part)));
+  return { ms: performance.now() - start, requests };
+}
+
+const saved = existsSync(here('growth-jev.json'))
+  ? read('growth-jev.json')
+  : { modelAsked: JEV_MODEL, questionsPerRequest: QUESTIONS_PER_REQUEST, pauseMs: PAUSE_MS, sizes: SIZES.map((names) => ({ names, searches: [] })) };
+if (saved.questionsPerRequest !== QUESTIONS_PER_REQUEST) throw new Error('growth-jev.json was split differently: delete it to start over');
+
+for (const size of saved.sizes) {
+  const names = generated.slice(0, size.names);
+  if (names.length !== size.names) throw new Error('generated-names.json is short: run names.js');
+  if (size.searches.length >= SEARCHES) continue;
+  await ask(queries[0], names.slice(0, 1)); // untimed: opens the connection, as the local arms warm up
+  while (size.searches.length < SEARCHES) {
+    await sleep(PAUSE_MS);
+    const done = await search(queries[size.searches.length % queries.length], names);
+    size.searches.push(done);
+    saved.runDate = new Date().toISOString();
+    writeFileSync(here('growth-jev.json'), JSON.stringify(saved, null, 1) + '\n');
+    const failed = done.requests.filter((r) => r.answered !== r.questions).map((r) => r.status ?? r.error);
+    console.log(size.names, size.searches.length, `${Math.round(done.ms)} ms`, failed.length ? `failed: ${failed}` : '');
+  }
+}
