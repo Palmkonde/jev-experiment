@@ -96,7 +96,7 @@ def memory_and_disk(model, folder):
     }
 
 
-def run_base_queries():
+def run_queries():
     """Both arms get the whole query as typed and the same name-with-tags text. Only the scores are saved."""
     self_check()
     names = read("names.json")
@@ -236,5 +236,5 @@ def run_growth():
 
 if __name__ == "__main__":
     mode, *rest = sys.argv[1:] or [""]
-    modes = {"": run_base_queries, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3}
+    modes = {"": run_queries, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3}
     modes[mode](*map(int, rest))

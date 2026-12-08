@@ -154,6 +154,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <h4>Same {overallQueries} base queries as overall, negation left out</h4>
       <VariantScores base={overall} kinds={variants.kinds} of="arms" />
       <h4>Negation, on its own: {negation.queries} base queries</h4>
+      <p>{negation.queries} base queries are very few: read these drops and intervals as rough, even where an interval stays clear of zero.</p>
       <VariantScores base={negation.arms} kinds={variants.kinds} of="negation" />
 
       <h3>How to read the numbers</h3>
