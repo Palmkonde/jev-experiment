@@ -3,17 +3,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "next dev -H localhost -p 5173",
+    "build": "next build",
+    "start": "next start -H localhost -p 5173",
     "test": "vitest run",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "generate": "node seed/generate.js"
   },
   "dependencies": {
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.0",
-    "vite": "^8.3.8",
+    "@types/node": "22",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

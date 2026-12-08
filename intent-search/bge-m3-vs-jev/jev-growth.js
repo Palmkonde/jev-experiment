@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { JEV_MODEL, relatednessQuestion } from '../src/constants.js';
+import { JEV_MODEL, relatednessQuestion } from '../src/lib/constants.ts';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const SIZES = [85, 1000, 10_000];

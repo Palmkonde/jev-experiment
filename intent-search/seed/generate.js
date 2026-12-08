@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { USER_LOCATION } from '../src/constants.js';
+import { USER_LOCATION } from '../src/lib/constants.ts';
 
 // Each menu item name's tags, kept by hand from Jev's suggested tags, blind to Jev's order.
 // Size variants of a dish share a name's tags. A name with no kept tag has [].

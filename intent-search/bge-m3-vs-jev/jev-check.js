@@ -9,8 +9,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { JEV_MODEL, relatednessQuestion } from '../src/constants.js';
-import { askRelatednessAndUnwanted } from '../src/jev.js';
+import { JEV_MODEL, relatednessQuestion } from '../src/lib/constants.ts';
+import { askRelatednessAndUnwanted } from '../src/lib/jev.ts';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TOKEN_LIMIT = 64_000;

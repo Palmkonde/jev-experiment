@@ -1,0 +1,46 @@
+// The shapes the search, the API routes and the page share. Terms follow GLOSSARY.md.
+
+export type Split = { outside: string; inside: string };
+export type Answer = { chosen: string[]; probabilities: Record<string, number> };
+// The Regex parser answers all four; the Jev parser answers type only.
+export type Answers = { type: Answer; unwanted?: Answer; wantedTags?: Answer; unwantedTags?: Answer };
+
+export type Question = { type: string; instructions: string | { candidate: string; question: string }; criteria: { true: string; false: string } };
+export type JevRequest = { state: { query?: string; unwanted?: string; basket?: string[] }; model: string; questions: Record<string, Question> };
+export type JevResponse = { answers?: Record<string, { noul?: number } | undefined>; model?: string; usage?: { input_tokens: number; output_tokens: number } };
+export type JevCall = { request: JevRequest; response: JevResponse };
+
+export type Restaurant = { id: string; name: string; categories: string[] };
+export type Delivery = { distanceKm: number; deliveryMinutes: number };
+export type MenuEntry = { id: string; name: string; price: number };
+export type MenuItem = MenuEntry &
+  Delivery & {
+    foodTypes: string[];
+    tags: string[];
+    restaurant: Restaurant;
+    factors?: { type: number; tag: number; exclusion: number };
+    confidence?: number;
+    relatedness?: number;
+    unwantedProbability?: number;
+  };
+export type RecommendedRestaurant = Restaurant & Delivery & { confidence?: number; relatedness?: number };
+
+export type SearchResult = {
+  split: Split;
+  answers: Answers;
+  // After the Jev parser: { wanted }. After the Regex parser: { request, response }.
+  raw: { wanted?: JevCall | null; request?: { query: string }; response?: Answers };
+  relatednessAndUnwantedRaw: JevCall | null;
+  menuItems: MenuItem[];
+  hiddenMenuItems: MenuItem[];
+  restaurants: RecommendedRestaurant[];
+};
+
+export type TopUp = { menuItemIds: string[]; total: number };
+export type TopUpsReply = {
+  probabilities: Record<string, number> | null;
+  unwantedProbabilities: Record<string, number> | null;
+  topUps: TopUp[];
+  hiddenMenuItemIds: string[];
+  raw: JevCall | null;
+};

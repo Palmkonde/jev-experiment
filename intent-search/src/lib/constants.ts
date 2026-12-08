@@ -1,8 +1,10 @@
+import type { Question } from './types.ts';
+
 export const USER_LOCATION = { label: 'BTS อารีย์ (จำลอง)', lat: 13.7797, lng: 100.5447 };
 
-export const PARSERS = { regex: 'Regex', jev: 'Jev' };
+export const PARSERS: Record<string, string> = { regex: 'Regex', jev: 'Jev' };
 
-export const FOOD_TYPES = {
+export const FOOD_TYPES: Record<string, string> = {
   fried_chicken: 'ไก่ทอด',
   chicken_rice: 'ข้าวมันไก่',
   kaphrao: 'กะเพรา',
@@ -20,7 +22,7 @@ export const FOOD_TYPES = {
   drink: 'เครื่องดื่ม',
 };
 
-export const CATEGORIES = {
+export const CATEGORIES: Record<string, string> = {
   chicken_rice_fried_chicken: 'ข้าวมันไก่/ไก่ทอด',
   made_to_order: 'อาหารตามสั่ง',
   noodles: 'ก๋วยเตี๋ยว',
@@ -34,12 +36,12 @@ export const CATEGORIES = {
 // The tag list: the 15 starter tags, then the tags added after them. A tag is its own word.
 export const TAGS = ['ทอด', 'ผัด', 'ต้ม', 'ดิบ', 'หมู', 'ไก่', 'เนื้อ', 'เป็ด', 'กุ้ง', 'ปลา', 'ปู', 'ไข่', 'เผ็ด', 'หวาน', 'เย็น', 'ทะเล'];
 
-export const TYPE_OPTIONS = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
-export const UNWANTED_OPTIONS = { ...FOOD_TYPES, none: 'ไม่มี' };
-export const TAG_OPTIONS = { ...Object.fromEntries(TAGS.map((t) => [t, t])), none: 'ไม่มี' };
-export const QUESTION_OPTIONS = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS, wantedTags: TAG_OPTIONS, unwantedTags: TAG_OPTIONS };
+export const TYPE_OPTIONS: Record<string, string> = { ...FOOD_TYPES, unspecified: 'ไม่ระบุ' };
+export const UNWANTED_OPTIONS: Record<string, string> = { ...FOOD_TYPES, none: 'ไม่มี' };
+export const TAG_OPTIONS: Record<string, string> = { ...Object.fromEntries(TAGS.map((t) => [t, t])), none: 'ไม่มี' };
+export const QUESTION_OPTIONS: Record<string, Record<string, string>> = { type: TYPE_OPTIONS, unwanted: UNWANTED_OPTIONS, wantedTags: TAG_OPTIONS, unwantedTags: TAG_OPTIONS };
 
-export const FOOD_TYPE_KEYWORDS = {
+export const FOOD_TYPE_KEYWORDS: Record<string, string[]> = {
   fried_chicken: ['ไก่ทอด', 'ไก่ป๊อป'],
   chicken_rice: ['ข้าวมันไก่'],
   kaphrao: ['กะเพรา', 'กระเพรา'],
@@ -62,7 +64,7 @@ export const NEGATION_WORDS = ['ไม่เอา', 'ไม่ใช่', 'ไ�
 export const SCOPE_ENDING_WORDS = ['เอา', 'อยาก', 'ขอ', 'แต่'];
 
 export const TOKENIZER_PORT = 8765;
-export const tokenizerAddress = (port) => `http://127.0.0.1:${port}`;
+export const tokenizerAddress = (port: number | string) => `http://127.0.0.1:${port}`;
 
 export const MINUTES_PER_KM = 3;
 
@@ -77,15 +79,15 @@ export const MAX_TOP_UPS = 3;
 export const JEV_MODEL = 'jev-latest';
 
 // A menu item as Jev's relatedness and unwanted questions name it: its kept tags beside its name, no tag meanings.
-export const nameWithTags = ({ name, tags }) => (tags.length ? `${name} (${tags.join(', ')})` : name);
+export const nameWithTags = ({ name, tags }: { name: string; tags: string[] }) => (tags.length ? `${name} (${tags.join(', ')})` : name);
 
-export const relatednessQuestion = (name) => ({
+export const relatednessQuestion = (name: string): Question => ({
   type: 'noul',
   instructions: `เมนู "${name}" กับคำค้นหาเกี่ยวข้องกันไหม`,
   criteria: { true: 'เกี่ยวข้องกันมากที่สุด', false: 'ไม่เกี่ยวข้องกันเลย' },
 });
 
-export const goesWithQuestion = (name) => ({
+export const goesWithQuestion = (name: string): Question => ({
   type: 'noul',
   instructions: { candidate: name, question: 'คนที่สั่งอาหารใน `basket` แล้ว น่าจะสั่ง `candidate` เพิ่มเพื่อกินด้วยกันไหม' },
   criteria: {
@@ -98,7 +100,7 @@ export const MIN_NOUL_PROBABILITY = 0.5;
 
 export const MAX_UNWANTED_PROBABILITY = 0.5;
 
-export const unwantedQuestion = (name) => ({
+export const unwantedQuestion = (name: string): Question => ({
   type: 'noul',
   instructions: { candidate: name, question: 'เมนู `candidate` เป็นอาหารที่ `unwanted` เอ่ยถึงไหม' },
   criteria: {
@@ -107,7 +109,7 @@ export const unwantedQuestion = (name) => ({
   },
 });
 
-const foodNoul = (label) => ({
+const foodNoul = (label: string): Question => ({
   type: 'noul',
   instructions: `ข้อความค้นหาบอกชื่ออาหารที่จัดอยู่ในประเภท "${label}" ใช่ไหม? จะเอ่ยชื่อประเภทเอง หรือชื่ออาหารอย่างใดอย่างหนึ่งในประเภทนี้ก็นับ ชื่ออาหารในข้อความค้นหาอาจเขียนติดกันโดยไม่เว้นวรรค`,
   criteria: {

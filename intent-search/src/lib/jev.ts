@@ -8,17 +8,21 @@ import {
   relatednessQuestion,
   TYPE_OPTIONS,
   unwantedQuestion,
-} from './constants.js';
+} from './constants.ts';
+import type { Answer, JevCall, JevRequest, JevResponse, Question, Split } from './types.ts';
+
+// A kind of noul asked once per name.
+type Kind = { key: (i: number) => string; question: (name: string, i: number) => Question; what: string };
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 const TIMEOUT_MS = 10_000;
 
-export async function parseJev({ outside }, apiKey) {
+export async function parseJev({ outside }: Split, apiKey: string | undefined) {
   const wanted = await askPart(outside, JEV_QUESTIONS.type, apiKey);
   return { answers: { type: noulAnswer(wanted, 'type', TYPE_OPTIONS, 'unspecified') }, raw: { wanted } };
 }
 
-async function askPart(text, questions, apiKey) {
+async function askPart(text: string, questions: Record<string, Question>, apiKey: string | undefined): Promise<JevCall | null> {
   if (!text) return null;
   const request = { state: { query: text }, model: JEV_MODEL, questions };
   return { request, response: await askJev(request, apiKey) };
@@ -26,37 +30,37 @@ async function askPart(text, questions, apiKey) {
 
 // Asks relatedness, and the unwanted question when the text inside negation is not empty, in one request.
 // names are menu item names with their tags beside them (nameWithTags); both questions ask about them as given.
-export async function askRelatednessAndUnwanted(query, inside, names, apiKey) {
-  const relatedness = { key: (i) => `m${i}`, question: relatednessQuestion, what: 'relatedness' };
-  const { state, kinds } = withUnwanted({ query }, relatedness, inside, (i) => `u${i}`, (i) => names[i]);
+export async function askRelatednessAndUnwanted(query: string, inside: string, names: string[], apiKey: string | undefined) {
+  const relatedness: Kind = { key: (i) => `m${i}`, question: relatednessQuestion, what: 'relatedness' };
+  const { state, kinds } = withUnwanted({ query }, relatedness, inside, (i) => `u${i}`, (i) => names[i]!);
   const { nouls, raw } = await askNouls({ state, model: JEV_MODEL }, names, kinds, apiKey);
-  const byName = (list) => list && Object.fromEntries(names.map((name, i) => [name, list[i]]));
-  return { relatedness: byName(nouls[0]), unwanted: byName(nouls[1]), raw };
+  const byName = (list: number[]) => Object.fromEntries(names.map((name, i) => [name, list[i]!]));
+  return { relatedness: byName(nouls[0]!), unwanted: nouls[1] && byName(nouls[1]), raw };
 }
 
 // Asks goes-with, and the unwanted question when the text inside negation is not empty, in one request.
 // candidates: [{ id, name, tags }]. The goes-with question names a candidate by name only, the unwanted question with its tags.
-export async function askGoesWith(basketNames, candidates, inside, apiKey) {
-  const goesWith = { key: (i) => candidates[i].id, question: goesWithQuestion, what: 'goes-with probability' };
-  const { state, kinds } = withUnwanted({ basket: basketNames }, goesWith, inside, (i) => `unwanted-${candidates[i].id}`, (i) =>
-    nameWithTags(candidates[i]),
+export async function askGoesWith(basketNames: string[], candidates: { id: string; name: string; tags: string[] }[], inside: string, apiKey: string | undefined) {
+  const goesWith: Kind = { key: (i) => candidates[i]!.id, question: goesWithQuestion, what: 'goes-with probability' };
+  const { state, kinds } = withUnwanted({ basket: basketNames }, goesWith, inside, (i) => `unwanted-${candidates[i]!.id}`, (i) =>
+    nameWithTags(candidates[i]!),
   );
   const { nouls, raw } = await askNouls({ model: JEV_MODEL, state }, candidates.map((m) => m.name), kinds, apiKey);
-  const byId = (list) => (list ? Object.fromEntries(candidates.map((m, i) => [m.id, list[i]])) : null);
+  const byId = (list: number[] | undefined) => (list ? Object.fromEntries(candidates.map((m, i) => [m.id, list[i]!])) : null);
   return { probabilities: byId(nouls[0]), unwantedProbabilities: byId(nouls[1]), raw };
 }
 
 // The state and kinds of a call asking kind, plus the unwanted question (keys from unwantedKey, about the menu item
 // unwantedName(i) gives) and the text inside negation in the state when that text is not empty.
-function withUnwanted(state, kind, inside, unwantedKey, unwantedName) {
+function withUnwanted(state: JevRequest['state'], kind: Kind, inside: string, unwantedKey: Kind['key'], unwantedName: (i: number) => string) {
   if (!inside) return { state, kinds: [kind] };
-  const unwanted = { key: unwantedKey, question: (_, i) => unwantedQuestion(unwantedName(i)), what: 'unwanted probability' };
+  const unwanted: Kind = { key: unwantedKey, question: (_, i) => unwantedQuestion(unwantedName(i)), what: 'unwanted probability' };
   return { state: { ...state, unwanted: inside }, kinds: [kind, unwanted] };
 }
 
 // One request with a noul per name for each kind ({ key: (i) => question key, question: (name, i) => noul, what }),
 // a name's nouls side by side. Returns one list of probabilities per kind, in names' order.
-async function askNouls(requestWithoutQuestions, names, kinds, apiKey) {
+async function askNouls(requestWithoutQuestions: Omit<JevRequest, 'questions'>, names: string[], kinds: Kind[], apiKey: string | undefined) {
   const questions = Object.fromEntries(names.flatMap((name, i) => kinds.map(({ key, question }) => [key(i), question(name, i)])));
   const request = { ...requestWithoutQuestions, questions };
   const response = await askJev(request, apiKey);
@@ -70,10 +74,11 @@ async function askNouls(requestWithoutQuestions, names, kinds, apiKey) {
   return { nouls, raw: { request, response } };
 }
 
-async function askJev(request, apiKey) {
+async function askJev(request: JevRequest, apiKey: string | undefined): Promise<JevResponse> {
   const key = apiKey?.trim();
   if (!key) throw new Error('The Jev parser needs an API key: set TYPESAFE_API_KEY in intent-search/.env');
-  let res, text;
+  let res: Response;
+  let text: string;
   try {
     res = await fetch(JEV_URL, {
       method: 'POST',
@@ -82,11 +87,13 @@ async function askJev(request, apiKey) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     text = await res.text();
-  } catch (err) {
+  } catch (e) {
+    const err = e as Error & { cause?: Error };
     if (err.name === 'TimeoutError') throw new Error(`Jev did not answer within ${TIMEOUT_MS / 1000} s`);
     throw new Error(`Could not reach Jev: ${err.cause?.message ?? err.message}`);
   }
-  let response = null;
+  // An answer that is not JSON stays text: errorMessage shows it, and a reader of answers finds none.
+  let response: any = null;
   try {
     response = text ? JSON.parse(text) : null;
   } catch {
@@ -100,11 +107,11 @@ async function askJev(request, apiKey) {
   return response;
 }
 
-export function makeAnswer(options, probabilityOf, chosen) {
+export function makeAnswer(options: Record<string, string>, probabilityOf: (key: string) => number, chosen: string[]): Answer {
   return { chosen, probabilities: Object.fromEntries(Object.keys(options).map((k) => [k, probabilityOf(k)])) };
 }
 
-function noulAnswer(part, prefix, options, noFoodTypeKey) {
+function noulAnswer(part: JevCall | null, prefix: string, options: Record<string, string>, noFoodTypeKey: string) {
   const probabilityByType = Object.fromEntries(
     Object.keys(FOOD_TYPES).map((t) => {
       const p = part ? part.response?.answers?.[`${prefix}_${t}`]?.noul : 0;
@@ -112,16 +119,17 @@ function noulAnswer(part, prefix, options, noFoodTypeKey) {
       return [t, p];
     }),
   );
-  const chosen = Object.keys(FOOD_TYPES).filter((t) => probabilityByType[t] > MIN_NOUL_PROBABILITY);
+  const chosen = Object.keys(FOOD_TYPES).filter((t) => probabilityByType[t]! > MIN_NOUL_PROBABILITY);
   const noFoodTypeP = Number(!chosen.length);
-  const probabilityOf = (k) => (k === noFoodTypeKey ? noFoodTypeP : probabilityByType[k]);
+  const probabilityOf = (k: string) => (k === noFoodTypeKey ? noFoodTypeP : probabilityByType[k]!);
   return makeAnswer(options, probabilityOf, noFoodTypeP ? [noFoodTypeKey] : chosen);
 }
 
 // The TypeSafe SDK's order for finding a message in an error body; the raw body (cut to 200 chars) otherwise.
-function errorMessage(body) {
+// `body` is whatever came back: every field of it may be anything.
+function errorMessage(body: any): string {
   const d = body?.detail;
-  const list = Array.isArray(d) && d.map((e) => `${(e.loc ?? []).filter((l) => l !== 'body').join('.')}: ${e.msg}`).join('; ');
+  const list = Array.isArray(d) && d.map((e: { loc?: string[]; msg?: string }) => `${(e.loc ?? []).filter((l) => l !== 'body').join('.')}: ${e.msg}`).join('; ');
   const found = [body?.error, body?.error?.message, body?.message, d, d?.message, list].find((m) => typeof m === 'string' && m);
   return found ?? (body == null ? 'no body' : (typeof body === 'string' ? body : JSON.stringify(body)).slice(0, 200));
 }

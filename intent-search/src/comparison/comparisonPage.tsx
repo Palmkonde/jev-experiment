@@ -1,28 +1,34 @@
 // The BGE-M3 vs Jev results at /bge-m3-vs-jev. It reads saved files only: no API call, no model.
-import { Fragment } from 'react';
-import baseQueries from '../bge-m3-vs-jev/base-queries.json';
-import jevBase from '../bge-m3-vs-jev/jev-base.json';
-import jevGrowth from '../bge-m3-vs-jev/growth-jev.json';
-import localGrowth from '../bge-m3-vs-jev/growth-local.json';
-import names from '../bge-m3-vs-jev/names.json';
-import throwawayQueries from '../bge-m3-vs-jev/queries.json';
-import queryVariants from '../bge-m3-vs-jev/query-variants.json';
-import localScores from '../bge-m3-vs-jev/scores.json';
-import tagScores from '../bge-m3-vs-jev/tag-scores.json';
-import tags from '../bge-m3-vs-jev/tags.json';
-import { buildReport } from './report.js';
+import { Fragment, type ReactNode } from 'react';
+import baseQueries from '../../bge-m3-vs-jev/base-queries.json';
+import jevBase from '../../bge-m3-vs-jev/jev-base.json';
+import jevGrowth from '../../bge-m3-vs-jev/growth-jev.json';
+import localGrowth from '../../bge-m3-vs-jev/growth-local.json';
+import names from '../../bge-m3-vs-jev/names.json';
+import throwawayQueries from '../../bge-m3-vs-jev/queries.json';
+import queryVariants from '../../bge-m3-vs-jev/query-variants.json';
+import localScores from '../../bge-m3-vs-jev/scores.json';
+import tagScores from '../../bge-m3-vs-jev/tag-scores.json';
+import tags from '../../bge-m3-vs-jev/tags.json';
+import { buildReport } from './report.ts';
 
-const ARMS = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev' };
-const TAG_METHODS = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
+type Report = ReturnType<typeof build>;
+type Measured = Record<'rPrecision' | 'averagePrecision', number> & { range?: Record<'rPrecision' | 'averagePrecision', number[]> };
+type Row = { key: string; cells: ReactNode[]; measures: Measured };
+
+const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev' };
+const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
+type Measure = keyof typeof MEASURES;
+const MEASURE_KEYS = Object.keys(MEASURES) as Measure[];
 // USD per million input tokens; output tokens are free (https://docs.typesafe.ai/models.md).
 const JEV_PRICE = 0.042;
 const REFERENCE_MS = 1000;
 // Written down before any arm ran on the base queries: a reference, not a pass mark.
 const REFERENCE_DIFFERENCE = -0.05;
-const COMPARE = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25']];
-const KINDS = { typo: 'Typo', english: 'English', romanized: 'Romanized Thai', chatty: 'Long chatty sentence' };
-const MARKS = { mustShow: '✓ must show', mustHide: '✕ must hide', either: '~ either' };
+const COMPARE: [string, string][] = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25']];
+const KINDS: Record<string, string> = { typo: 'Typo', english: 'English', romanized: 'Romanized Thai', chatty: 'Long chatty sentence' };
+const MARKS: Record<string, string> = { mustShow: '✓ must show', mustHide: '✕ must hide', either: '~ either' };
 // The base queries Claude suggested and the person picked (the spec's further notes).
 const SUGGESTED = [
   'ซีฟู้ด',
@@ -30,21 +36,21 @@ const SUGGESTED = [
   'ไม่กินเนื้อ', 'แพ้อาหารทะเล', 'เบื่อข้าวแล้ว ขออย่างอื่น', 'อยากดื่มอะไรเย็นๆ แต่ไม่เอากาแฟ', 'ช่วงนี้งดน้ำตาล',
 ];
 
-const count = (n) => n.toLocaleString('en-US');
-const time = (ms) => (ms === null ? '–' : ms < 10 ? `${ms.toFixed(1)} ms` : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
-const bytes = (b) => (b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB` : `${(b / 1e9).toFixed(2)} GB`);
-const usd = (v) => (v === null ? '–' : v === 0 ? '$0' : `$${v.toFixed(v < 1 ? 3 : 2)}`);
-const twoPlaces = (v) => v.toFixed(2);
-const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+const count = (n: number) => n.toLocaleString('en-US');
+const time = (ms: number | null) => (ms === null ? '–' : ms < 10 ? `${ms.toFixed(1)} ms` : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+const bytes = (b: number) => (b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB` : `${(b / 1e9).toFixed(2)} GB`);
+const usd = (v: number | null) => (v === null ? '–' : v === 0 ? '$0' : `$${v.toFixed(v < 1 ? 3 : 2)}`);
+const twoPlaces = (v: number) => v.toFixed(2);
+const signed = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
 // The mean, with the lowest and highest run in brackets when there are several.
-const measure = (measured, m) => `${twoPlaces(measured[m])}${measured.range ? ` (${measured.range[m].map(twoPlaces).join('–')})` : ''}`;
-const interval = ({ mean, low, high }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
-const failures = (failed) =>
+const measure = (measured: Measured, m: Measure) => `${twoPlaces(measured[m])}${measured.range ? ` (${measured.range[m].map(twoPlaces).join('–')})` : ''}`;
+const interval = ({ mean, low, high }: { mean: number; low: number; high: number }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
+const failures = (failed: Record<string, number>) =>
   Object.entries(failed).map(([why, n]) => `${why === '429' ? '429 rate limit' : why} × ${n}`).join(', ') || 'none';
 
-export function ComparisonPage() {
-  // Built here, not at import: bad saved data must not take the search page down with it.
-  const report = buildReport({
+// Built here, not at import: bad saved data must not take the search page down with it.
+const build = () =>
+  buildReport({
     names,
     queries: baseQueries,
     variants: queryVariants,
@@ -56,10 +62,13 @@ export function ComparisonPage() {
       pricePerMillionInputTokens: JEV_PRICE,
       sizes: localGrowth.sizes.map((size) => ({
         ...size,
-        searches: { ...size.searches, jev: jevGrowth.sizes.find((j) => j.names === size.names).searches },
+        searches: { ...size.searches, jev: jevGrowth.sizes.find((j) => j.names === size.names)!.searches },
       })),
     },
   });
+
+export function ComparisonPage() {
+  const report = build();
   return (
     <main lang="en">
       <header>
@@ -67,9 +76,9 @@ export function ComparisonPage() {
         <p>Search quality on the base queries and their query variants, menu growth and tag suggestion. The combined arm is not run yet. There is no pass or fail.</p>
       </header>
 
-      <Quality {...report} />
-      <Growth {...report.growth} />
-      <TagSuggestion {...report.tags} />
+      <Quality {...report} variants={report.variants!} jev={report.jev!} />
+      <Growth {...report.growth!} />
+      <TagSuggestion {...report.tags!} />
 
       <h2>Limits of this test</h2>
       <ul>
@@ -84,9 +93,11 @@ export function ComparisonPage() {
   );
 }
 
-function Quality({ names: nameCount, overall, overallQueries, types, differences, variants, queries: rows, jev }) {
-  const negation = types.find((t) => t.type === 'negation');
-  const armRows = (arms, before = [], key = '') =>
+type QualityProps = Omit<Report, 'variants' | 'jev' | 'tags' | 'growth'> & { variants: NonNullable<Report['variants']>; jev: NonNullable<Report['jev']> };
+
+function Quality({ names: nameCount, overall, overallQueries, types, differences, variants, queries: rows, jev }: QualityProps) {
+  const negation = types.find((t) => t.type === 'negation')!;
+  const armRows = (arms: Record<string, Measured>, before: ReactNode[] = [], key: string | undefined = ''): Row[] =>
     Object.entries(arms).map(([arm, measures]) => ({ key: `${key} ${arm}`, cells: [...before, ARMS[arm]], measures }));
   return (
     <>
@@ -125,7 +136,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
             {differences.map((d) => (
               <tr key={`${d.arm} ${d.minus}`}>
                 <th scope="row">{ARMS[d.arm]} − {ARMS[d.minus]}</th>
-                {Object.keys(MEASURES).map((m) => <td key={m}>{interval(d[m])}</td>)}
+                {MEASURE_KEYS.map((m) => <td key={m}>{interval(d[m])}</td>)}
               </tr>
             ))}
           </tbody>
@@ -194,18 +205,18 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
 }
 
 // Each difference with its interval on one linear scale, with zero and, for Jev − BGE-M3, the reference line.
-function DifferenceChart({ differences }) {
-  const ends = differences.flatMap((d) => Object.keys(MEASURES).flatMap((m) => [d[m].low, d[m].high]));
+function DifferenceChart({ differences }: { differences: Report['differences'] }) {
+  const ends = differences.flatMap((d) => MEASURE_KEYS.flatMap((m) => [d[m].low, d[m].high]));
   const low = Math.floor(Math.min(-0.1, ...ends) * 10);
   const high = Math.ceil(Math.max(0.1, ...ends) * 10);
-  const at = (v) => `${((v * 10 - low) / (high - low)) * 100}%`;
+  const at = (v: number) => `${((v * 10 - low) / (high - low)) * 100}%`;
   const ticks = Array.from({ length: high - low + 1 }, (_, i) => (low + i) / 10);
   return (
     <figure className="latency differences" aria-label="Differences between arms; the table below holds the same numbers">
       <figcaption className="key">Dot: mean difference. Bar: 95% interval. Solid line: no difference. Dashed line: {signed(REFERENCE_DIFFERENCE)}, a reference.</figcaption>
-      {Object.entries(MEASURES).map(([m, label]) => (
+      {MEASURE_KEYS.map((m) => (
         <div key={m}>
-          <h3>{label}</h3>
+          <h3>{MEASURES[m]}</h3>
           {differences.map((d) => (
             <div className="row" key={`${d.arm} ${d.minus}`} title={`${ARMS[d.arm]} − ${ARMS[d.minus]}: ${interval(d[m])}`}>
               <span>{ARMS[d.arm]} − {ARMS[d.minus]}</span>
@@ -233,8 +244,8 @@ function DifferenceChart({ differences }) {
 }
 
 // The base queries' numbers, then each variant kind's with its drop from them. `of` picks a kind's counted or negation numbers.
-function VariantScores({ base, kinds, of }) {
-  const groups = [['base', 'Base query', base], ...kinds.map((k) => [k.kind, KINDS[k.kind], k[of]])];
+function VariantScores({ base, kinds, of }: { base: Record<string, Measured>; kinds: NonNullable<Report['variants']>['kinds']; of: 'arms' | 'negation' }) {
+  const groups: [string, string | undefined, Record<string, Measured & { drop?: Record<Measure, { mean: number; low: number; high: number }> }>][] = [['base', 'Base query', base], ...kinds.map((k) => [k.kind, KINDS[k.kind], k[of]!] as (typeof groups)[number])];
   return (
     <div className="scores">
       <table>
@@ -245,7 +256,7 @@ function VariantScores({ base, kinds, of }) {
               <tr key={`${key} ${arm}`}>
                 <th scope="row">{label}</th>
                 <td>{ARMS[arm]}</td>
-                {Object.keys(MEASURES).map((m) => (
+                {MEASURE_KEYS.map((m) => (
                   <Fragment key={m}>
                     <td>{measure(measured, m)}</td>
                     <td>{measured.drop ? interval(measured.drop[m]) : '–'}</td>
@@ -260,9 +271,9 @@ function VariantScores({ base, kinds, of }) {
   );
 }
 
-const rPrecisions = (arms) => `R-precision: ${Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
+const rPrecisions = (arms: Record<string, Measured>) => `R-precision: ${Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
 
-function QueryView({ type, query, mustShow, either, arms, variants }) {
+function QueryView({ type, query, mustShow, either, arms, variants }: Report['queries'][number]) {
   return (
     <details className="card query">
       <summary>
@@ -271,7 +282,7 @@ function QueryView({ type, query, mustShow, either, arms, variants }) {
         <span className="calc">{rPrecisions(arms)}</span>
       </summary>
       <TopNames arms={arms} mustShow={mustShow} />
-      {variants.map((v) => (
+      {variants!.map((v) => (
         <details className="variant" key={v.kind}>
           <summary>
             {KINDS[v.kind]}: <strong lang="th">{v.query}</strong>
@@ -284,7 +295,7 @@ function QueryView({ type, query, mustShow, either, arms, variants }) {
   );
 }
 
-function TopNames({ arms, mustShow }) {
+function TopNames({ arms, mustShow }: { arms: Report['queries'][number]['arms']; mustShow: number }) {
   return (
     <div className="tops">
       {Object.entries(arms).map(([arm, { top, tied, ...measured }]) => (
@@ -300,7 +311,7 @@ function TopNames({ arms, mustShow }) {
                 className={[
                   t.mark,
                   top[i + 1]?.score !== t.score && top.some((o) => o.score === t.score && o.lastPlace === mustShow) && 'cut',
-                  t.place <= mustShow && mustShow < t.lastPlace && 'across',
+                  t.place! <= mustShow && mustShow < t.lastPlace! && 'across',
                 ].filter(Boolean).join(' ')}
               >
                 <span>{t.place === null ? '–' : t.place === t.lastPlace ? t.place : `${t.place}–${t.lastPlace}`}</span>
@@ -316,13 +327,13 @@ function TopNames({ arms, mustShow }) {
   );
 }
 
-function Growth({ sizes, models }) {
+function Growth({ sizes, models }: NonNullable<Report['growth']>) {
   const rows = sizes.flatMap((size) => Object.entries(size.arms).map(([arm, measured]) => ({ names: size.names, arm, ...measured })));
   return (
     <>
       <h2>As the menu grows</h2>
       <p>
-        Quality at 1,000 and 10,000 names was not measured. The larger menus are the {count(sizes[0].names)} real names copied and numbered, used only
+        Quality at 1,000 and 10,000 names was not measured. The larger menus are the {count(sizes[0]!.names)} real names copied and numbered, used only
         for latency and cost.
       </p>
       <LatencyChart sizes={sizes} />
@@ -398,13 +409,13 @@ function Growth({ sizes, models }) {
 }
 
 // p50 and p95 per arm and size on one log scale, with the 1 second reference line. The table below holds the same numbers.
-function LatencyChart({ sizes }) {
+function LatencyChart({ sizes }: { sizes: NonNullable<Report['growth']>['sizes'] }) {
   const all = sizes.flatMap((s) => Object.values(s.arms).flatMap((a) => [a.p50, a.p95])).filter((v) => v !== null);
   const low = Math.floor(Math.log10(Math.min(REFERENCE_MS, ...all)));
   const high = Math.ceil(Math.log10(Math.max(REFERENCE_MS * 10, ...all)));
-  const at = (ms) => `${((Math.log10(ms) - low) / (high - low)) * 100}%`;
+  const at = (ms: number) => `${((Math.log10(ms) - low) / (high - low)) * 100}%`;
   const ticks = Array.from({ length: high - low + 1 }, (_, i) => 10 ** (low + i));
-  const tickName = (ms) => (ms < 1000 ? `${ms} ms` : `${ms / 1000} s`);
+  const tickName = (ms: number) => (ms < 1000 ? `${ms} ms` : `${ms / 1000} s`);
   return (
     <figure className="latency" aria-label="Latency per arm and menu size; the table below holds the same numbers">
       <figcaption className="key">
@@ -443,7 +454,7 @@ function LatencyChart({ sizes }) {
   );
 }
 
-function TagSuggestion({ names: nameCount, withoutKeptTag, tags: tagCount, kept, arms }) {
+function TagSuggestion({ names: nameCount, withoutKeptTag, tags: tagCount, kept, arms }: NonNullable<Report['tags']>) {
   return (
     <>
       <h2>Tag suggestion</h2>
@@ -457,9 +468,9 @@ function TagSuggestion({ names: nameCount, withoutKeptTag, tags: tagCount, kept,
             {Object.entries(TAG_METHODS).map(([arm, label]) => (
               <tr key={arm}>
                 <th scope="row">{label}</th>
-                <td>{arms[arm].hits}</td>
+                <td>{arms[arm]!.hits}</td>
                 <td>{kept}</td>
-                <td>{arms[arm].rPrecision.toFixed(3)}</td>
+                <td>{arms[arm]!.rPrecision.toFixed(3)}</td>
               </tr>
             ))}
           </tbody>
@@ -481,7 +492,7 @@ function TagSuggestion({ names: nameCount, withoutKeptTag, tags: tagCount, kept,
   );
 }
 
-function Head({ columns }) {
+function Head({ columns }: { columns: string[] }) {
   return (
     <thead>
       <tr>
@@ -492,7 +503,7 @@ function Head({ columns }) {
 }
 
 // rows: [{ key, cells: [one per first and extra column], measures }]
-function Scores({ first, extra = [], rows }) {
+function Scores({ first, extra = [], rows }: { first: string; extra?: string[]; rows: Row[] }) {
   return (
     <div className="scores">
       <table>
@@ -501,7 +512,7 @@ function Scores({ first, extra = [], rows }) {
           {rows.map(({ key, cells, measures }) => (
             <tr key={key}>
               {cells.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}
-              {Object.keys(MEASURES).map((m) => <td key={m}>{measure(measures, m)}</td>)}
+              {MEASURE_KEYS.map((m) => <td key={m}>{measure(measures, m)}</td>)}
             </tr>
           ))}
         </tbody>

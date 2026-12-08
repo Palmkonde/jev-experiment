@@ -5,8 +5,8 @@
 // Each call is the product's own: the whole query as typed, one relatedness question per name, no unwanted question.
 // 5 rounds over all queries, so that a change during the run does not fall on a few queries only.
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { JEV_MODEL } from '../src/constants.js';
-import { askRelatednessAndUnwanted } from '../src/jev.js';
+import { JEV_MODEL } from '../src/lib/constants.ts';
+import { askRelatednessAndUnwanted } from '../src/lib/jev.ts';
 
 const RUNS = 5;
 

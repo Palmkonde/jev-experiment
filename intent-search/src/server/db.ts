@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { CATEGORIES, FOOD_TYPES, TAGS } from './constants.js';
+import { CATEGORIES, FOOD_TYPES, TAGS } from '../lib/constants.ts';
 
-const SEED = new URL('../seed/restaurants.jsonl', import.meta.url);
+// From the working directory, intent-search: a bundled server file's own address says nothing about where the seed is.
+const SEED = resolve(process.cwd(), 'seed/restaurants.jsonl');
 
 const SCHEMA = `
 DROP TABLE IF EXISTS menu_item_tag;
@@ -40,7 +42,7 @@ CREATE TABLE menu_item_tag (
   PRIMARY KEY (menu_item_id, tag)
 );`;
 
-export function rebuildDb(path) {
+export function rebuildDb(path: string) {
   const db = new DatabaseSync(path, { enableForeignKeyConstraints: true });
   db.exec('BEGIN');
   try {

@@ -207,6 +207,8 @@ Why the score and no cut:
 
 ## 7. Where each step runs
 
+The app is Next.js in TypeScript. In `src/`: `app/` holds the routes only, `components/` the search and restaurant pages, `lib/` the search itself, `server/` what runs only on the server (intent.db, the tokenizer server, the API reply), and `comparison/` the BGE-M3 vs Jev report and its page. Tests sit beside the file they test. Run it from `intent-search/` (the server reads `seed/` and `tokenizer/` from the working directory): `bun run dev` serves http://localhost:5173, `bun run build` then `bun run start` serves the built app, `bun run test` and `bun run typecheck` check it. All of them listen on localhost only, since the API spends the Jev key. Node 22.18 or later is needed: the scripts in `bge-m3-vs-jev/` and `seed/` import the `.ts` files directly.
+
 The regex parser skips every Jev call. The Jev key never leaves the dev server. The tokenizer server is a small Python server (`tokenizer/`) on 127.0.0.1 only, port `TOKENIZER_PORT` in `.env` (default 8765). The dev server and the test run start it and wait up to 60 s for `/health`, or reuse one whose `/health` already answers; one they started exits when they do.
 
 ### 7a. A search, with the Jev parser
@@ -214,7 +216,7 @@ The regex parser skips every Jev call. The Jev key never leaves the dev server. 
 ```mermaid
 sequenceDiagram
     participant B as Browser (React)
-    participant S as Vite dev server middleware
+    participant S as Next.js API route
     participant W as Tokenizer server (Python, AttaCut)
     participant D as SQLite intent.db
     participant J as Jev API
@@ -240,7 +242,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant B as Browser (React)
-    participant S as Vite dev server middleware
+    participant S as Next.js API route
     participant D as SQLite intent.db
     B->>S: GET /api/menu?restaurant=...
     S->>D: load the restaurant's menu items in seed order
@@ -253,7 +255,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant B as Browser (React)
-    participant S as Vite dev server middleware
+    participant S as Next.js API route
     participant D as SQLite intent.db
     participant J as Jev API
     B->>S: GET /api/top-ups?restaurant=...&parser=jev&basket=...&unwanted=...&inside=...
@@ -312,26 +314,26 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 
 | # | What it controls | Starting value |
 |---|---|---|
-| A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ; keywords in `FOOD_TYPE_KEYWORDS`, `src/constants.js` |
-| A2 | Thai wording of the noul per food type and its criteria, for the Jev parser's wanted request about the text outside negation: whether the text names a food of that food type. Unwanted food types come from the regex keywords (A1) after the Regex parser; the Jev parser uses A19 and A20 instead | `foodNoul` in `src/constants.js` |
+| A1 | Food type list, and the regex keywords for each | 15 food types + ไม่ระบุ; keywords in `FOOD_TYPE_KEYWORDS`, `src/lib/constants.ts` |
+| A2 | Thai wording of the noul per food type and its criteria, for the Jev parser's wanted request about the text outside negation: whether the text names a food of that food type. Unwanted food types come from the regex keywords (A1) after the Regex parser; the Jev parser uses A19 and A20 instead | `foodNoul` in `src/lib/constants.ts` |
 | A5 | Delivery time formula | prep minutes + 3 min per km |
 | A6 | Lowest match confidence that is shown, after the Regex parser | 0.5 |
 | A7 | Recommended restaurants shown | 5 |
-| A8 | Jev model, for every Jev call. `jev-latest` is an alias that moves on its own, so only the live tests catch a regression | `jev-latest`, `JEV_MODEL` in `src/constants.js` |
-| A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/constants.js` |
-| A13 | The Jev parser chooses a wanted food type when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/constants.js` |
-| A14 | Negation words: each starts a negation scope | ไม่เอา, ไม่ใช่, ไม่อยากกิน, ไม่กิน, ยกเว้น; `NEGATION_WORDS` in `src/constants.js` |
-| A15 | Scope-ending words: each ends a negation scope, matched as a whole word | เอา, อยาก, ขอ, แต่; `SCOPE_ENDING_WORDS` in `src/constants.js` |
-| A16 | Minimum spend, the same for every restaurant | 80 บาท, `MIN_SPEND` in `src/constants.js` |
-| A17 | Thai wording of the goes-with question and its criteria, with the menu item's name only | `goesWithQuestion` in `src/constants.js` |
-| A18 | Top-ups shown on the restaurant page | 3, `MAX_TOP_UPS` in `src/constants.js` |
-| A19 | The unwanted cut: after the Jev parser, a menu item whose unwanted probability is strictly greater than this is hidden, and a top-up candidate over it is in no top-up | 0.5, `MAX_UNWANTED_PROBABILITY` in `src/constants.js` |
-| A20 | Thai wording of the unwanted question and its criteria, with the menu item's name only; the text inside negation is in the state as `unwanted` | `unwantedQuestion` in `src/constants.js` |
+| A8 | Jev model, for every Jev call. `jev-latest` is an alias that moves on its own, so only the live tests catch a regression | `jev-latest`, `JEV_MODEL` in `src/lib/constants.ts` |
+| A12 | Thai wording of the relatedness question and its criteria, with the menu item's name only | `relatednessQuestion` in `src/lib/constants.ts` |
+| A13 | The Jev parser chooses a wanted food type when its noul probability is strictly greater than this | 0.5, `MIN_NOUL_PROBABILITY` in `src/lib/constants.ts` |
+| A14 | Negation words: each starts a negation scope | ไม่เอา, ไม่ใช่, ไม่อยากกิน, ไม่กิน, ยกเว้น; `NEGATION_WORDS` in `src/lib/constants.ts` |
+| A15 | Scope-ending words: each ends a negation scope, matched as a whole word | เอา, อยาก, ขอ, แต่; `SCOPE_ENDING_WORDS` in `src/lib/constants.ts` |
+| A16 | Minimum spend, the same for every restaurant | 80 บาท, `MIN_SPEND` in `src/lib/constants.ts` |
+| A17 | Thai wording of the goes-with question and its criteria, with the menu item's name only | `goesWithQuestion` in `src/lib/constants.ts` |
+| A18 | Top-ups shown on the restaurant page | 3, `MAX_TOP_UPS` in `src/lib/constants.ts` |
+| A19 | The unwanted cut: after the Jev parser, a menu item whose unwanted probability is strictly greater than this is hidden, and a top-up candidate over it is in no top-up | 0.5, `MAX_UNWANTED_PROBABILITY` in `src/lib/constants.ts` |
+| A20 | Thai wording of the unwanted question and its criteria, with the menu item's name only; the text inside negation is in the state as `unwanted` | `unwantedQuestion` in `src/lib/constants.ts` |
 
 ## Data rules
 
 - The planted test cases sit in the seed data and in a Vitest file, run only by `bun run test`. Live Jev cases are skipped without `TYPESAFE_API_KEY`. The canned Jev response cases stub only Jev's URL and always run; they check the A13 rule on the wanted question, the A19 rule on the unwanted question, the error that names a missing noul or one that is not a number, the nouls and state of the parser request and of the relatedness and unwanted request, and the sort after the Jev parser.
-- Planted top-up cases, from the seed as it is, in `src/topUps.test.js`:
+- Planted top-up cases, from the seed as it is, in `src/lib/topUps.test.ts`:
 
 | Basket | Restaurant | Expected top-ups | What it shows |
 |---|---|---|---|

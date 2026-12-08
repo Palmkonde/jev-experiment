@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { rebuildDb } from './db.js';
-import { menu } from './menu.js';
+import { rebuildDb } from '../server/db.ts';
+import { menu } from './menu.ts';
 
 const db = rebuildDb(':memory:');
 

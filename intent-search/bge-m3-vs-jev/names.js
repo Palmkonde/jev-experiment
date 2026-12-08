@@ -3,9 +3,9 @@
 // n names are the menu of size n: the real names, then copies of them marked as further sets, as jev-check.js made them.
 // Run: node bge-m3-vs-jev/names.js (from intent-search).
 import { writeFileSync } from 'node:fs';
-import { nameWithTags } from '../src/constants.js';
-import { rebuildDb } from '../src/db.js';
-import { readMenuItems } from '../src/search.js';
+import { nameWithTags } from '../src/lib/constants.ts';
+import { rebuildDb } from '../src/server/db.ts';
+import { readMenuItems } from '../src/lib/search.ts';
 
 const names = [...new Set(readMenuItems(rebuildDb(':memory:')).map(nameWithTags))];
 writeFileSync(new URL('names.json', import.meta.url), JSON.stringify(names, null, 1) + '\n');

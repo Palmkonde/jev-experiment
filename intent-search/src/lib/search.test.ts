@@ -1,13 +1,13 @@
 import { createServer } from 'node:http';
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
-import { TAGS, TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.js';
-import { rebuildDb } from './db.js';
-import { search } from './search.js';
+import { TAGS, TYPE_OPTIONS, UNWANTED_OPTIONS } from './constants.ts';
+import { rebuildDb } from '../server/db.ts';
+import { search } from './search.ts';
 
 const db = rebuildDb(':memory:');
 const realFetch = fetch;
 const tokenizerUrl = inject('tokenizerUrl');
-const regex = (query, filters) => search(db, query, 'regex', { tokenizerUrl, ...filters });
+const regex = (query, filters?: object) => search(db, query, 'regex', { tokenizerUrl, ...filters });
 const ids = (items) => items.map((m) => m.id);
 const shownTypes = (menuItems) => menuItems.flatMap((m) => m.foodTypes);
 const WANTED_KEYS = [
@@ -365,14 +365,16 @@ describe('Jev parser search (canned responses)', () => {
   const bare = (asked) => asked.replace(new RegExp(` \\(${tagList}(?:, ${tagList})*\\)$`), '');
   let sent;
   // wanted: { food type: P }, related and unwanted: { menu item name: P }; anything not given answers 0.1.
-  const jev = ({ query = 'ของหวานไม่เอาบิงซู', wanted = { dessert: 0.9 }, related = {}, unwanted = {}, ...filters } = {}) => {
+  type Canned = Record<string, unknown>;
+  type Given = { query?: string; wanted?: Canned; related?: Canned; unwanted?: Canned; maxPrice?: number; maxMinutes?: number };
+  const jev = ({ query = 'ของหวานไม่เอาบิงซู', wanted = { dessert: 0.9 }, related = {}, unwanted = {}, ...filters }: Given = {}) => {
     sent = [];
     vi.stubGlobal('fetch', async (url, init) => {
       if (url !== 'https://api.typesafe.ai/v1/systemone') return realFetch(url, init);
       const request = JSON.parse(init.body);
       sent.push(request);
       const answers = Object.fromEntries(
-        Object.entries(request.questions).map(([key, q]) => {
+        Object.entries(request.questions).map(([key, q]: [string, any]) => {
           if (key.startsWith('type_')) return [key, { noul: given(wanted, key.slice('type_'.length)) }];
           if (/^u\d+$/.test(key)) return [key, { noul: given(unwanted, bare(q.instructions.candidate)) }];
           if (/^m\d+$/.test(key)) return [key, { noul: given(related, bare(q.instructions.match(/"(.+)"/)[1])) }];
@@ -386,7 +388,7 @@ describe('Jev parser search (canned responses)', () => {
   const askedNames = (request, prefix) =>
     Object.entries(request.questions)
       .filter(([key]) => key.startsWith(prefix))
-      .map(([, q]) => bare(q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]));
+      .map(([, q]: [string, any]) => bare(q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]));
 
   it('sends one parser request, the 15 wanted nouls about the text outside negation, and gives no unwanted answer', async () => {
     const { answers, raw } = await jev();
@@ -451,9 +453,9 @@ describe('Jev parser search (canned responses)', () => {
       expect(askedNames(request, 'm').sort()).toEqual([...DESSERT_NAMES].sort());
       expect(askedNames(request, 'u').sort()).toEqual([...DESSERT_NAMES].sort());
       expect(Object.keys(request.questions)).toHaveLength(18);
-      const candidates = Object.values(request.questions).map((q) => q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]);
+      const candidates = Object.values(request.questions).map((q: any) => q.instructions.candidate ?? q.instructions.match(/"(.+)"/)[1]);
       expect(candidates.filter((c) => c === 'บิงซูมะม่วง (หวาน, เย็น)')).toHaveLength(2);
-      const name = request.questions.u0.instructions.candidate;
+      const name = (request.questions.u0.instructions as any).candidate;
       expect(request.questions.m0.instructions).toContain(`"${name}"`);
       expect(request.questions.u0).toEqual({
         type: 'noul',

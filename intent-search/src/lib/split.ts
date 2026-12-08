@@ -1,14 +1,16 @@
-import { NEGATION_WORDS, SCOPE_ENDING_WORDS, TAGS } from './constants.js';
+import { NEGATION_WORDS, SCOPE_ENDING_WORDS, TAGS } from './constants.ts';
+import type { Split } from './types.ts';
 
 const TIMEOUT_MS = 10_000;
 
-export async function splitQuery(query, tokenizerUrl) {
+export async function splitQuery(query: string, tokenizerUrl: string): Promise<Split> {
   return splitWords(await tokenize(query, tokenizerUrl));
 }
 
-async function tokenize(text, url) {
-  const fail = (why) => new Error(`The word tokenizer at ${url} ${why}`);
-  let res, body;
+async function tokenize(text: string, url: string): Promise<string[]> {
+  const fail = (why: string) => new Error(`The word tokenizer at ${url} ${why}`);
+  let res: Response;
+  let body: string;
   try {
     res = await fetch(`${url}/tokenize`, {
       method: 'POST',
@@ -17,21 +19,22 @@ async function tokenize(text, url) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     body = await res.text();
-  } catch (err) {
+  } catch (e) {
+    const err = e as Error & { cause?: Error };
     if (err.name === 'TimeoutError') throw fail(`did not answer within ${TIMEOUT_MS / 1000} s`);
     throw fail(`could not be reached: ${err.cause?.message ?? err.message}`);
   }
   if (!res.ok) throw fail(`answered with error ${res.status}`);
-  let words;
+  let words: unknown;
   try {
     words = JSON.parse(body)?.words;
   } catch {}
-  if (!Array.isArray(words) || !words.every((w) => typeof w === 'string')) throw fail('sent a malformed answer');
+  if (!Array.isArray(words) || !words.every((w: unknown) => typeof w === 'string')) throw fail('sent a malformed answer');
   return words;
 }
 
 // How many words from words[i] join to exactly a negation word, or 0: tokenizers cut ไม่ใช่ differently.
-function negationWordAt(words, i) {
+function negationWordAt(words: string[], i: number) {
   let joined = '';
   for (let j = i; j < words.length; j++) {
     joined += words[j];
@@ -41,9 +44,9 @@ function negationWordAt(words, i) {
   return 0;
 }
 
-function splitWords(words) {
+function splitWords(words: string[]): Split {
   const stretches = { outside: [''], inside: [''] };
-  let side = 'outside';
+  let side: keyof Split = 'outside';
   for (let i = 0; i < words.length; ) {
     const n = negationWordAt(words, i);
     if (n) {
@@ -66,6 +69,6 @@ function splitWords(words) {
     stretches[side][stretches[side].length - 1] += words[i];
     i++;
   }
-  const join = (list) => list.map((s) => s.trim()).filter(Boolean).join(' ');
+  const join = (list: string[]) => list.map((s) => s.trim()).filter(Boolean).join(' ');
   return { outside: join(stretches.outside), inside: join(stretches.inside) };
 }

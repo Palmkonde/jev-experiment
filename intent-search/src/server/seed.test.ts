@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { rebuildDb } from './db.js';
-import { CATEGORIES, FOOD_TYPES, TAGS } from './constants.js';
+import { rebuildDb } from './db.ts';
+import { CATEGORIES, FOOD_TYPES, TAGS } from '../lib/constants.ts';
 
 const db = rebuildDb(':memory:');
-const all = (sql) => db.prepare(sql).all();
+const all = (sql: string): any[] => db.prepare(sql).all();
 
 describe('seed data loaded from restaurants.jsonl', () => {
   it('has about 20 restaurants with 4 to 6 menu items each', () => {

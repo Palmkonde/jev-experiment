@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
-import { rebuildDb } from './db.js';
-import { menu } from './menu.js';
-import { search } from './search.js';
-import { pickTopUps, topUps } from './topUps.js';
+import { rebuildDb } from '../server/db.ts';
+import { menu } from './menu.ts';
+import { search } from './search.ts';
+import { pickTopUps, topUps } from './topUps.ts';
 
 const db = rebuildDb(':memory:');
 
@@ -94,7 +94,7 @@ describe('top-up picker', () => {
 });
 
 describe('top-up request', () => {
-  const ask = (params) =>
+  const ask = (params?: object) =>
     topUps(db, { restaurantId: 'near-fried-chicken', parser: 'regex', basket: ['near-fried-chicken-6'], unwanted: [], ...params });
 
   it('gives the Regex parser the cheapest top-ups, with no probabilities and no raw call', async () => {
@@ -179,7 +179,7 @@ describe('top-up request with the Jev parser (canned responses)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   let sent;
-  const ask = (params, { nouls = {}, status = 200, body } = {}) => {
+  const ask = (params, { nouls = {}, status = 200, body }: { nouls?: Record<string, unknown>; status?: number; body?: unknown } = {}) => {
     sent = [];
     vi.stubGlobal('fetch', async (url, init) => {
       const request = JSON.parse(init.body);

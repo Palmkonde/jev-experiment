@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
-import { MIN_SPEND } from './constants.js';
-import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.jsx';
+import { MIN_SPEND } from '../lib/constants.ts';
+import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.tsx';
+import type { Delivery, MenuEntry, Restaurant, SearchResult, TopUpsReply } from '../lib/types.ts';
 
-function useReply(path, params) {
-  const [reply, setReply] = useState(null);
+// The reply to the request with these params, or null while it loads.
+type Reply<T> = Partial<T> & { error?: string; params: string };
+
+function useReply<T>(path: string, params: string | null) {
+  const [reply, setReply] = useState<Reply<T> | null>(null);
   useEffect(() => {
     setReply(null);
     if (params == null) return;
     let current = true;
-    getJson(path, params).then(
-      (body) => current && setReply({ ...body, params }),
-      (err) => current && setReply({ error: err.message, params }),
+    getJson<T>(path, params).then(
+      (body) => current && setReply({ ...body, params } as Reply<T>),
+      (err: Error) => current && setReply({ error: err.message, params } as Reply<T>),
     );
     return () => {
       current = false;
@@ -19,12 +23,28 @@ function useReply(path, params) {
   return reply?.params === params ? reply : null;
 }
 
-export function RestaurantPage({ restaurant, basket, parser, status, showHidden, onToggle, onAdd, onBack }) {
-  const menu = useReply('/api/menu', String(new URLSearchParams({ restaurant: restaurant.id })));
+export type Status = { loading?: boolean; error?: string; parser?: string; result?: SearchResult };
+export type OpenRestaurant = Restaurant & Delivery;
+export type Basket = { restaurantId: string | null; items: MenuEntry[] };
+
+type Props = {
+  restaurant: OpenRestaurant;
+  basket: Basket;
+  parser: string;
+  status: Status | null;
+  showHidden: boolean;
+  onToggle: (item: MenuEntry) => void;
+  onAdd: (items: MenuEntry[]) => void;
+  onBack: () => void;
+};
+
+export function RestaurantPage({ restaurant, basket, parser, status, showHidden, onToggle, onAdd, onBack }: Props) {
+  const menu = useReply<{ menuItems: MenuEntry[] }>('/api/menu', String(new URLSearchParams({ restaurant: restaurant.id })));
 
   const inBasket = new Set(basket.items.map((m) => m.id));
   const total = basket.items.reduce((sum, m) => sum + m.price, 0);
-  const result = status.result;
+  // A restaurant opens from a search result, so there is a status by then.
+  const result = status!.result;
   // The Regex parser gives unwanted food types and tags; the Jev parser has none and asks about the text inside negation instead.
   const topUpParams = result
     ? String(
@@ -38,8 +58,8 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
         }),
       )
     : null;
-  const reply = useReply('/api/top-ups', topUpParams);
-  const toggleButton = (item) => {
+  const reply = useReply<TopUpsReply>('/api/top-ups', topUpParams);
+  const toggleButton = (item: MenuEntry) => {
     const label = inBasket.has(item.id) ? 'เอาออก' : 'เพิ่ม';
     return (
       <button type="button" aria-label={`${label} ${item.name}`} onClick={() => onToggle(item)}>
@@ -49,14 +69,14 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
   };
   // A menu item the query rejects leaves the list whatever the basket total. The last reply's list is kept while the
   // next one loads, so a basket change does not bring hidden menu items back for the length of a Jev call.
-  const [lastHiddenIds, setLastHiddenIds] = useState([]);
+  const [lastHiddenIds, setLastHiddenIds] = useState<string[]>([]);
   useEffect(() => {
     if (reply?.hiddenMenuItemIds) setLastHiddenIds(reply.hiddenMenuItemIds);
   }, [reply]);
   const hiddenIds = new Set(lastHiddenIds.filter((id) => !inBasket.has(id)));
   const shownMenuItems = menu?.menuItems?.filter((m) => !hiddenIds.has(m.id));
   const hiddenMenuItems = menu?.menuItems?.filter((m) => hiddenIds.has(m.id));
-  const menuItemCard = (m, muted = false) => {
+  const menuItemCard = (m: MenuEntry, muted = false) => {
     const goesWith = reply?.probabilities?.[m.id];
     return (
       <article key={m.id} className={muted ? 'card line muted' : 'card line'}>
@@ -87,7 +107,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
           {!menu && <p>กำลังโหลดเมนู…</p>}
           {menu?.error && <p className="error" role="alert">{menu.error}</p>}
           {shownMenuItems?.map((m) => menuItemCard(m))}
-          {showHidden && hiddenMenuItems?.length > 0 && (
+          {showHidden && !!hiddenMenuItems?.length && (
             <section aria-label="เมนูที่ซ่อน">
               <h3>ที่ซ่อน ({hiddenMenuItems.length})</h3>
               {hiddenMenuItems.map((m) => menuItemCard(m, true))}
@@ -115,7 +135,7 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
             {basket.items.length === 0 ? (
               <p>เลือกเมนูใส่ตะกร้าก่อน</p>
             ) : (
-              <TopUps status={status} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
+              <TopUps status={status!} parser={parser} reply={reply} total={total} menuItems={menu?.menuItems} onAdd={onAdd} />
             )}
           </section>
         </aside>
@@ -125,17 +145,26 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
   );
 }
 
-function TopUps({ status, parser, reply, total, menuItems, onAdd }) {
+type TopUpsProps = {
+  status: Status;
+  parser: string;
+  reply: Reply<TopUpsReply> | null;
+  total: number;
+  menuItems: MenuEntry[] | undefined;
+  onAdd: (items: MenuEntry[]) => void;
+};
+
+function TopUps({ status, parser, reply, total, menuItems, onAdd }: TopUpsProps) {
   if (status.loading) return <p>กำลังค้นหา…</p>;
   if (status.error) return <p className="error" role="alert">{status.error}</p>;
   if (parser === 'jev' && !reply) return <p>กำลังถาม Jev…</p>;
   if (reply?.error) return <p className="error" role="alert">{reply.error}</p>;
   if (total >= MIN_SPEND) return <p>ถึงยอดขั้นต่ำแล้ว</p>;
   if (!reply) return null;
-  if (!reply.topUps.length) return <p>ไม่มีชุดเมนูที่ถึงยอดขั้นต่ำ</p>;
+  if (!reply.topUps!.length) return <p>ไม่มีชุดเมนูที่ถึงยอดขั้นต่ำ</p>;
   if (!menuItems) return null;
-  return reply.topUps.map((topUp) => {
-    const items = topUp.menuItemIds.map((id) => menuItems.find((m) => m.id === id));
+  return reply.topUps!.map((topUp) => {
+    const items = topUp.menuItemIds.map((id) => menuItems.find((m) => m.id === id)!);
     const label = items.length === 1 ? 'เพิ่ม' : `เพิ่มทั้ง ${items.length} เมนู`;
     return (
       <article key={topUp.menuItemIds.join()} className="card">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReport } from './report.js';
+import { buildReport } from './report.ts';
 
 // One query over `scores` ({ name: score }), scored for one arm.
 const measure = (scores, mustShow, either = []) =>
@@ -89,7 +89,7 @@ describe('buildReport tag suggestion', () => {
 describe('buildReport menu growth', () => {
   const grow = (searches) =>
     buildReport({ names: ['x'], queries: [], scores: {}, growth: { pricePerMillionInputTokens: 0.042, sizes: [{ names: 1000, searches }] } }).growth;
-  const request = (inputTokens, extra) => ({ status: 200, questions: 5, answered: 5, inputTokens, model: 'jev-1', ...extra });
+  const request = (inputTokens, extra?: object) => ({ status: 200, questions: 5, answered: 5, inputTokens, model: 'jev-1', ...extra });
 
   it('gives p50 and p95 of the searches (nearest rank), and no cost for an arm that sends no request', () => {
     // 1..20 ms in any order: the 10th and the 19th smallest.
@@ -247,7 +247,7 @@ describe('buildReport top names of a query', () => {
 });
 
 describe('buildReport Jev calls', () => {
-  const call = (relatedness, extra) => ({ model: 'jev-1', inputTokens: 1_000_000, outputTokens: 5, relatedness, ...extra });
+  const call = (relatedness, extra?: object) => ({ model: 'jev-1', inputTokens: 1_000_000, outputTokens: 5, relatedness, ...extra });
   const build = (runs) =>
     buildReport({ names: ['a', 'b'], queries: [{ query: 'q', mustShow: ['a'], either: [] }], scores: {}, jev: { pricePerMillionInputTokens: 0.042, runs } });
 

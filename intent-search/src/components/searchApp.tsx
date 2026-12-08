@@ -1,8 +1,10 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { FOOD_TYPES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
-import { RestaurantPage } from './restaurantPage.jsx';
-import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.jsx';
+import { FOOD_TYPES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from '../lib/constants.ts';
+import { type Basket, type OpenRestaurant, RestaurantPage, type Status } from './restaurantPage.tsx';
+import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.tsx';
+import type { Answers, MenuEntry, MenuItem, SearchResult, Split } from '../lib/types.ts';
 
 const QUESTIONS = {
   type: { label: 'ประเภท', text: 'ผู้ค้นหาอยากกินอาหารประเภทใด?' },
@@ -10,49 +12,53 @@ const QUESTIONS = {
   wantedTags: { label: 'แท็ก', text: 'ผู้ค้นหาอยากได้เมนูที่มีแท็กใด?' },
   unwantedTags: { label: 'ไม่เอาแท็ก', text: 'ผู้ค้นหาไม่อยากได้เมนูที่มีแท็กใด?' },
 };
-const relatednessLine = (x) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
+const relatednessLine = (x: number | null | undefined) => x != null && <p className="calc">เกี่ยวข้อง {pct(x)}</p>;
 const PRICE_CHOICES = [null, 50, 100, 200];
 const MINUTE_CHOICES = [null, 15, 20, 30];
 
-function App() {
+type Filters = { maxPrice: number | null; maxMinutes: number | null };
+type Submitted = Filters & { q: string };
+type Open = (m: MenuItem, button: HTMLButtonElement) => void;
+
+export function App() {
   const [parser, setParser] = useState('regex');
   const [showHidden, setShowHidden] = useState(false);
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState({ maxPrice: null, maxMinutes: null });
-  const [status, setStatus] = useState(null);
-  const [restaurant, setRestaurant] = useState(null);
-  const [basket, setBasket] = useState({ restaurantId: null, items: [] });
-  const opener = useRef(null);
+  const [filters, setFilters] = useState<Filters>({ maxPrice: null, maxMinutes: null });
+  const [status, setStatus] = useState<Status | null>(null);
+  const [restaurant, setRestaurant] = useState<OpenRestaurant | null>(null);
+  const [basket, setBasket] = useState<Basket>({ restaurantId: null, items: [] });
+  const opener = useRef<{ button: HTMLButtonElement; scrollY: number } | null>(null);
   const latestRun = useRef(0);
-  const lastSubmitted = useRef(null);
+  const lastSubmitted = useRef<Submitted | null>(null);
 
-  async function run(s, p) {
+  async function run(s: Submitted | null, p: string) {
     if (!s?.q.trim()) return;
     lastSubmitted.current = s;
     const n = ++latestRun.current;
     setStatus({ loading: true });
-    let next;
+    let next: Status;
     try {
       const params = { q: s.q, parser: p, ...(s.maxPrice != null && { maxPrice: s.maxPrice }), ...(s.maxMinutes != null && { maxMinutes: s.maxMinutes }) };
-      next = { parser: p, result: await getJson('/api/search', params) };
+      next = { parser: p, result: await getJson<SearchResult>('/api/search', params) };
     } catch (err) {
-      next = { error: err.message };
+      next = { error: (err as Error).message };
     }
     if (n === latestRun.current) setStatus(next);
   }
 
-  function switchParser(p) {
+  function switchParser(p: string) {
     setParser(p);
     run(lastSubmitted.current, p);
   }
 
-  function setFilter(name, value) {
+  function setFilter(name: keyof Filters, value: number | null) {
     const next = { ...filters, [name]: value };
     setFilters(next);
     if (lastSubmitted.current) run({ ...lastSubmitted.current, ...next }, parser);
   }
 
-  function openRestaurant({ id, name, price, restaurant, distanceKm, deliveryMinutes }, button) {
+  function openRestaurant({ id, name, price, restaurant, distanceKm, deliveryMinutes }: MenuItem, button: HTMLButtonElement) {
     opener.current = { button, scrollY: window.scrollY };
     window.scrollTo(0, 0);
     setRestaurant({ ...restaurant, distanceKm, deliveryMinutes });
@@ -63,14 +69,14 @@ function App() {
     });
   }
 
-  function toggleItem(item) {
+  function toggleItem(item: MenuEntry) {
     setBasket((b) => ({
       ...b,
       items: b.items.some((m) => m.id === item.id) ? b.items.filter((m) => m.id !== item.id) : [...b.items, item],
     }));
   }
 
-  const addItems = (items) => setBasket((b) => ({ ...b, items: [...b.items, ...items] }));
+  const addItems = (items: MenuEntry[]) => setBasket((b) => ({ ...b, items: [...b.items, ...items] }));
 
   useEffect(() => {
     if (restaurant || !opener.current) return;
@@ -126,11 +132,11 @@ function App() {
         <FilterChoices legend="ส่งภายใน" unit="นาที" choices={MINUTE_CHOICES} value={filters.maxMinutes} onChange={(v) => setFilter('maxMinutes', v)} />
         <div className="layout">
           <aside aria-label="คำถาม">
-            {status?.result && <Split split={status.result.split} />}
+            {status?.result && <SplitCard split={status.result.split} />}
             <h2>คำถาม</h2>
             {Object.keys(QUESTIONS)
-              .filter((q) => !status?.result || status.result.answers[q])
-              .map((q) => <QuestionCard key={q} q={q} result={status?.result} />)}
+              .filter((q) => !status?.result || status.result.answers[q as keyof Answers])
+              .map((q) => <QuestionCard key={q} q={q as keyof typeof QUESTIONS} result={status?.result} />)}
           </aside>
           <section aria-label="ผลการค้นหา">
             {!status && <p>ยังไม่ได้ค้นหา</p>}
@@ -139,17 +145,19 @@ function App() {
             {status?.result && <Results result={status.result} showHidden={showHidden} onOpen={openRestaurant} />}
           </section>
         </div>
-        {status?.result && <RawPanel pairs={searchCalls(status.parser, status.result)} />}
+        {status?.result && <RawPanel pairs={searchCalls(status.parser!, status.result)} />}
       </div>
     </main>
   );
 }
 
-function searchCalls(parser, { raw, relatednessAndUnwantedRaw }) {
+function searchCalls(parser: string, { raw, relatednessAndUnwantedRaw }: SearchResult): Parameters<typeof RawPanel>[0]['pairs'] {
   return parser === 'jev' ? [['Wanted', raw.wanted], ['Relatedness and unwanted', relatednessAndUnwantedRaw]] : [['Parser', raw]];
 }
 
-function FilterChoices({ legend, unit, choices, value, onChange }) {
+type FilterProps = { legend: string; unit: string; choices: (number | null)[]; value: number | null; onChange: (value: number | null) => void };
+
+function FilterChoices({ legend, unit, choices, value, onChange }: FilterProps) {
   return (
     <fieldset className="toggle chips">
       <legend>{legend}</legend>
@@ -163,7 +171,7 @@ function FilterChoices({ legend, unit, choices, value, onChange }) {
   );
 }
 
-function Split({ split: { outside, inside } }) {
+function SplitCard({ split: { outside, inside } }: { split: Split }) {
   return (
     <dl className="card split">
       <dt>ข้อความนอกคำปฏิเสธ</dt>
@@ -174,8 +182,8 @@ function Split({ split: { outside, inside } }) {
   );
 }
 
-function QuestionCard({ q, result }) {
-  const options = QUESTION_OPTIONS[q];
+function QuestionCard({ q, result }: { q: keyof typeof QUESTIONS; result: SearchResult | undefined }) {
+  const options = QUESTION_OPTIONS[q]!;
   const answer = result?.answers[q];
   const head = (
     <>
@@ -205,11 +213,11 @@ function QuestionCard({ q, result }) {
   );
 }
 
-function MenuItemCard({ m, muted, onOpen }) {
+function MenuItemCard({ m, muted, onOpen }: { m: MenuItem; muted?: boolean; onOpen?: Open }) {
   return (
     <article className={muted ? 'card muted' : 'card'}>
       <h3>
-        {muted ? m.name : <button type="button" className="open" onClick={(e) => onOpen(m, e.currentTarget)}>{m.name}</button>}
+        {muted ? m.name : <button type="button" className="open" onClick={(e) => onOpen!(m, e.currentTarget)}>{m.name}</button>}
         <span className="price">{m.price} บาท</span>
       </h3>
       <p>{m.restaurant.name} · {km(m.distanceKm)} · {minutes(m.deliveryMinutes)}</p>
@@ -217,7 +225,7 @@ function MenuItemCard({ m, muted, onOpen }) {
       {muted && <p className="calc">{m.foodTypes.map((t) => FOOD_TYPES[t]).join(', ')}</p>}
       {m.factors && (
         <p className="calc">
-          มั่นใจ {pct(m.confidence)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.wantedTags.label}{' '}
+          มั่นใจ {pct(m.confidence!)} = {QUESTIONS.type.label} {m.factors.type.toFixed(2)} × {QUESTIONS.wantedTags.label}{' '}
           {m.factors.tag.toFixed(2)} × {QUESTIONS.unwanted.label} {m.factors.exclusion.toFixed(2)}
         </p>
       )}
@@ -227,7 +235,7 @@ function MenuItemCard({ m, muted, onOpen }) {
   );
 }
 
-function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidden, onOpen }) {
+function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidden, onOpen }: { result: SearchResult; showHidden: boolean; onOpen: Open }) {
   return (
     <>
       <h2>เมนู ({menuItems.length})</h2>
@@ -246,7 +254,7 @@ function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidd
             {restaurants.map((r) => (
               <article key={r.id} className="card">
                 <h3>
-                  <button type="button" className="open" onClick={(e) => onOpen(menuItems.find((m) => m.restaurant.id === r.id), e.currentTarget)}>{r.name}</button>
+                  <button type="button" className="open" onClick={(e) => onOpen(menuItems.find((m) => m.restaurant.id === r.id)!, e.currentTarget)}>{r.name}</button>
                 </h3>
                 <p>{categoryNames(r.categories)}</p>
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)}{r.confidence != null && ` · มั่นใจ ${pct(r.confidence)}`}</p>
@@ -259,9 +267,3 @@ function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidd
     </>
   );
 }
-
-const root = createRoot(document.getElementById('root'));
-// Loaded only at its own address: its saved scores are large, and the search page has no use for them.
-if (location.pathname === '/bge-m3-vs-jev') {
-  import('./comparisonPage.jsx').then(({ ComparisonPage }) => root.render(<ComparisonPage />));
-} else root.render(<App />);

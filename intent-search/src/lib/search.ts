@@ -2,9 +2,9 @@
 // maxPrice (บาท) and maxMinutes (delivery time) are the page's filters: a number ≥ 0, or null / undefined for no filter.
 // tokenizerUrl is the tokenizer server's address, default 127.0.0.1:8765. The search throws when the tokenizer fails.
 // result = {
-//   split: { outside, inside }: the text outside every negation scope and the text inside them (split.js).
+//   split: { outside, inside }: the text outside every negation scope and the text inside them (split.ts).
 //   answers: Regex: { type, unwanted, wantedTags, unwantedTags }; Jev: { type } only. Each { chosen: [key], probabilities: { key: P } },
-//     no confidence. type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS, tag keys: TAG_OPTIONS (constants.js).
+//     no confidence. type keys: TYPE_OPTIONS, unwanted keys: UNWANTED_OPTIONS, tag keys: TAG_OPTIONS (constants.ts).
 //     Regex finds tags by substring in what is left of the text once every food type keyword in it is taken out:
 //     wantedTags from split.outside, unwantedTags from split.inside; none is chosen when it finds no tag.
 //     Regex puts P = 1 on every option it found (type may find several) and 0 elsewhere. It reads type from split.outside
@@ -47,27 +47,37 @@ import {
   TYPE_OPTIONS,
   UNWANTED_OPTIONS,
   USER_LOCATION,
-} from './constants.js';
-import { askRelatednessAndUnwanted, makeAnswer, parseJev } from './jev.js';
-import { splitQuery } from './split.js';
+} from './constants.ts';
+import type { DatabaseSync } from 'node:sqlite';
+import type { Answers, MenuItem, RecommendedRestaurant, SearchResult, Split } from './types.ts';
+import { askRelatednessAndUnwanted, makeAnswer, parseJev } from './jev.ts';
+import { splitQuery } from './split.ts';
 
-export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, tokenizerUrl = tokenizerAddress(TOKENIZER_PORT) } = {}) {
+type Options = { apiKey?: string; maxPrice?: number | null; maxMinutes?: number | null; tokenizerUrl?: string };
+
+export async function search(
+  db: DatabaseSync,
+  query: string,
+  parser: string | null,
+  { apiKey, maxPrice, maxMinutes, tokenizerUrl = tokenizerAddress(TOKENIZER_PORT) }: Options = {},
+): Promise<SearchResult> {
   checkParser(parser);
   checkFilter('maxPrice', maxPrice);
   checkFilter('maxMinutes', maxMinutes);
   const split = await splitQuery(query, tokenizerUrl);
-  let answers, raw;
+  let answers: Answers;
+  let raw: SearchResult['raw'];
   if (parser === 'jev') {
     ({ answers, raw } = await parseJev(split, apiKey));
   } else {
     answers = parseRegex(split);
     raw = { request: { query }, response: answers };
   }
-  const within = (value, max) => max == null || value <= max;
-  const passesFilters = (m) => within(m.price, maxPrice) && within(m.deliveryMinutes, maxMinutes);
-  let all;
-  let shown;
-  let relatednessAndUnwantedRaw = null;
+  const within = (value: number, max: number | null | undefined) => max == null || value <= max;
+  const passesFilters = (m: MenuItem) => within(m.price, maxPrice) && within(m.deliveryMinutes, maxMinutes);
+  let all: MenuItem[];
+  let shown: MenuItem[];
+  let relatednessAndUnwantedRaw: SearchResult['relatednessAndUnwantedRaw'] = null;
   if (parser === 'jev') {
     all = readMenuItems(db).map(toMenuItem);
     shown = all.filter((m) => hasWantedFoodType(m, answers) && passesFilters(m));
@@ -78,31 +88,31 @@ export async function search(db, query, parser, { apiKey, maxPrice, maxMinutes, 
         m.relatedness = call.relatedness[nameWithTags(m)];
         if (call.unwanted) m.unwantedProbability = call.unwanted[nameWithTags(m)];
       }
-      shown = shown.filter((m) => !(m.unwantedProbability > MAX_UNWANTED_PROBABILITY));
+      shown = shown.filter((m) => !(m.unwantedProbability! > MAX_UNWANTED_PROBABILITY));
     }
   } else {
     all = matchMenuItems(readMenuItems(db), answers);
-    shown = all.filter((m) => m.confidence >= MIN_MATCH_CONFIDENCE && passesFilters(m));
+    shown = all.filter((m) => m.confidence! >= MIN_MATCH_CONFIDENCE && passesFilters(m));
   }
-  const byRank = (a, b) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes;
+  const byRank = (a: MenuItem, b: MenuItem) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes;
   const menuItems = shown.sort(byRank);
   const hiddenMenuItems = all.filter((m) => !shown.includes(m)).sort(byRank);
   return { split, answers, raw, relatednessAndUnwantedRaw, menuItems, hiddenMenuItems, restaurants: recommend(menuItems, parser) };
 }
 
 // A Jev menu item hidden before the relatedness call has no relatedness; it ranks last.
-const rank = (x) => x.relatedness ?? x.confidence ?? -1;
+const rank = (x: { relatedness?: number; confidence?: number }) => x.relatedness ?? x.confidence ?? -1;
 
-export function checkParser(parser) {
-  if (!Object.hasOwn(PARSERS, parser)) throw new Error(`Unknown parser "${parser}"`);
+export function checkParser(parser: string | null): asserts parser is string {
+  if (!Object.hasOwn(PARSERS, parser as string)) throw new Error(`Unknown parser "${parser}"`);
 }
 
-function checkFilter(name, value) {
+function checkFilter(name: string, value: number | null | undefined) {
   if (value != null && !(Number.isFinite(value) && value >= 0)) throw new Error(`${name} must be a number ≥ 0, got ${value}`);
 }
 
-function recommend(sortedMenuItems, parser) {
-  const best = new Map();
+function recommend(sortedMenuItems: MenuItem[], parser: string): RecommendedRestaurant[] {
+  const best = new Map<string, MenuItem>();
   for (const m of sortedMenuItems) if (!best.has(m.restaurant.id)) best.set(m.restaurant.id, m);
   const restaurants = [...best.values()].map(({ restaurant, distanceKm, deliveryMinutes, confidence, relatedness }) => ({
     ...restaurant,
@@ -115,14 +125,14 @@ function recommend(sortedMenuItems, parser) {
   return restaurants.slice(0, MAX_RECOMMENDED_RESTAURANTS);
 }
 
-const oneHot = (options, chosen) => makeAnswer(options, (k) => Number(chosen.includes(k)), chosen);
+const oneHot = (options: Record<string, string>, chosen: string[]) => makeAnswer(options, (k) => Number(chosen.includes(k)), chosen);
 
-function parseRegex({ outside, inside }) {
-  const answer = (options, text, noFoodTypeKey) => {
-    const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t].some((w) => text.includes(w)));
+function parseRegex({ outside, inside }: Split) {
+  const answer = (options: Record<string, string>, text: string, noFoodTypeKey: string) => {
+    const types = Object.keys(FOOD_TYPE_KEYWORDS).filter((t) => FOOD_TYPE_KEYWORDS[t]!.some((w) => text.includes(w)));
     return oneHot(options, types.length ? types : [noFoodTypeKey]);
   };
-  const tagAnswer = (text) => {
+  const tagAnswer = (text: string) => {
     const rest = withoutFoodTypeKeywords(text);
     const tags = TAGS.filter((t) => rest.includes(t));
     return oneHot(TAG_OPTIONS, tags.length ? tags : ['none']);
@@ -137,25 +147,39 @@ function parseRegex({ outside, inside }) {
 
 // text with every food type keyword in it cut out, overlapping ones too ("ข้าวมันไก่ทอด" leaves nothing); the pieces
 // left are joined by a space so that no tag is found across a cut.
-export function withoutFoodTypeKeywords(text) {
-  const cut = new Array(text.length).fill(false);
+export function withoutFoodTypeKeywords(text: string) {
+  const cut = new Array<boolean>(text.length).fill(false);
   for (const w of Object.values(FOOD_TYPE_KEYWORDS).flat()) {
     for (let i = text.indexOf(w); i !== -1; i = text.indexOf(w, i + 1)) cut.fill(true, i, i + w.length);
   }
   return [...text].map((c, i) => (cut[i] ? ' ' : c)).join('');
 }
 
-const rad = (deg) => (deg * Math.PI) / 180;
-function distanceKm(lat, lng) {
+const rad = (deg: number) => (deg * Math.PI) / 180;
+function distanceKm(lat: number, lng: number) {
   const a =
     Math.sin(rad(lat - USER_LOCATION.lat) / 2) ** 2 +
     Math.cos(rad(USER_LOCATION.lat)) * Math.cos(rad(lat)) * Math.sin(rad(lng - USER_LOCATION.lng) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
+type Row = {
+  id: string;
+  name: string;
+  price: number;
+  restaurant_id: string;
+  restaurant_name: string;
+  lat: number;
+  lng: number;
+  prep_minutes: number;
+  food_types: string;
+  tags: string;
+  categories: string;
+};
+
 // Every restaurant's menu items with their food types and tags, ordered by id, which is not seed order.
-export function readMenuItems(db) {
-  return db
+export function readMenuItems(db: DatabaseSync) {
+  const rows = db
     .prepare(
       `SELECT m.id, m.name, m.price, r.id AS restaurant_id, r.name AS restaurant_name, r.lat, r.lng, r.prep_minutes,
         (SELECT json_group_array(food_type_id) FROM menu_item_food_type WHERE menu_item_id = m.id) AS food_types,
@@ -163,16 +187,16 @@ export function readMenuItems(db) {
         (SELECT json_group_array(category_id) FROM restaurant_category WHERE restaurant_id = r.id) AS categories
       FROM menu_item m JOIN restaurant r ON r.id = m.restaurant_id ORDER BY m.id`,
     )
-    .all()
-    .map((row) => ({ ...row, foodTypes: JSON.parse(row.food_types), tags: tagListOrder(JSON.parse(row.tags)), categories: JSON.parse(row.categories) }));
+    .all() as Row[];
+  return rows.map((row) => ({ ...row, foodTypes: JSON.parse(row.food_types) as string[], tags: tagListOrder(JSON.parse(row.tags)), categories: JSON.parse(row.categories) as string[] }));
 }
 
 // Tags in tag list order, whatever order SQLite gives them in.
-const tagListOrder = (tags) => TAGS.filter((t) => tags.includes(t));
+const tagListOrder = (tags: string[]) => TAGS.filter((t) => tags.includes(t));
 
-const hasWantedFoodType = ({ foodTypes }, { type }) => type.chosen.includes('unspecified') || foodTypes.some((t) => type.chosen.includes(t));
+const hasWantedFoodType = ({ foodTypes }: { foodTypes: string[] }, { type }: Answers) => type.chosen.includes('unspecified') || foodTypes.some((t) => type.chosen.includes(t));
 
-function toMenuItem(item) {
+function toMenuItem(item: ReturnType<typeof readMenuItems>[number]): MenuItem {
   const km = distanceKm(item.lat, item.lng);
   return {
     id: item.id,
@@ -186,18 +210,18 @@ function toMenuItem(item) {
   };
 }
 
-function matchMenuItems(items, answers) {
-  const wanted = answers.wantedTags.chosen.filter((t) => t !== 'none');
+function matchMenuItems(items: ReturnType<typeof readMenuItems>, answers: Answers) {
+  const wanted = answers.wantedTags!.chosen.filter((t) => t !== 'none');
   return items.map((item) => {
     const had = wanted.filter((t) => item.tags.includes(t)).length;
     const factors = {
       type: hasWantedFoodType(item, answers) ? 1 : 0,
       tag: had === wanted.length ? 1 : had ? 0.5 : 0,
-      exclusion: hasUnwanted(item, answers.unwanted.chosen, answers.unwantedTags.chosen) ? 0 : 1,
+      exclusion: hasUnwanted(item, answers.unwanted!.chosen, answers.unwantedTags!.chosen) ? 0 : 1,
     };
     return { ...toMenuItem(item), factors, confidence: factors.type * factors.tag * factors.exclusion };
   });
 }
 
-export const hasUnwanted = ({ foodTypes, tags }, unwantedFoodTypes, unwantedTags) =>
+export const hasUnwanted = ({ foodTypes, tags }: { foodTypes: string[]; tags: string[] }, unwantedFoodTypes: string[], unwantedTags: string[]) =>
   foodTypes.some((t) => unwantedFoodTypes.includes(t)) || tags.some((t) => unwantedTags.includes(t));
