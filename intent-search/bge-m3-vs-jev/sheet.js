@@ -2,26 +2,35 @@
 //   node bge-m3-vs-jev/sheet.js         writes base-queries.csv, blank (never over an existing one)
 //   node bge-m3-vs-jev/sheet.js check   checks the filled sheet and writes base-queries.json
 // In the sheet: write each query in row 2, then mark names in its column: x = must show, e = either, blank = must hide.
-// No model fills it in. It calls none.
+// Write each key from what the query asks, never from the tags shown beside the names.
+// Save as CSV UTF-8: other CSV formats of Excel lose the Thai. No model fills it in. It calls none.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const TYPES = ['food name', 'ingredient', 'taste/temperature/method', 'vague want', 'situation', 'negation'];
 const PER_TYPE = 5;
 const MARKS = { x: 'mustShow', e: 'either' };
-// The planted cases of the menu item tags work: their files under docs/issues/ will be deleted.
-const TAG_CASES = ['อยากกินกุ้ง', 'อะไรก็ได้ที่ไม่ใช่ของทอด', 'ไม่เผ็ด', 'ของหวานเย็นๆ', 'ข้าวผัดกุ้ง', 'ไก่ทอดไม่เผ็ด', 'ไม่เอาหมู', 'ชานมไข่มุก'];
+// Every query of an earlier planted case, test or worked example, copied by hand: docs/issues/ will be deleted.
+// The feasibility check's queries are read from queries.json.
+const EARLIER = `อยากกินกุ้ง|อยากกินกุ้งทอด|อะไรก็ได้ที่ไม่ใช่ของทอด|ไม่เผ็ด|ของหวานเย็นๆ|ข้าวผัดกุ้ง|ไก่ทอดไม่เผ็ด|ไม่เอาหมู|ชานมไข่มุก
+ไก่|ไก่ทอด|ข้าวมันไก่ทอด|ข้าวไก่ทอด|ของหวาน|อะไรก็ได้|อยากกินอะไรก็ได้|อยากกินไก่ทอด|อยากกินไก่ทอดเร็วๆ ราคาไม่แพง ไม่เกิน 90 บาท
+ไก่ทอดราคาไม่แพง|ไก่ทอดไม่รีบ|ไก่ทอดกับข้าวสวย|เครื่องดื่มซ่าๆ|เครื่องดื่มที่ไม่ซ่า|พิซซ่าไม่เอาเครื่องดื่มซ่าๆ|หมูหรือไก่
+อะไรก็ได้ที่ไม่ใช่ไก่ทอด|อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่|ข้าวอะไรก็ได้ที่ไม่ใช่เครื่องดื่มไก่ทอดพิซซ่า|ไม่ใช่พิซซ่า
+ของหวานไม่เอาบิงซู|ขอของหวานแต่ไม่เอาบิงซู|ของหวานไม่เอาเครื่องดื่ม|ไม่เอาของหวาน|ไม่เอาบิงซู|ไม่เอาบิงซูขอกาแฟ|ไม่เอาส้มตำ|ยกเว้นพิซซ่าไม่กินส้มตำ
+ไม่เอาไก่ทอด|ไม่ไก่ทอด|ไม่เอาไก่ทอดเอาข้าวผัด|ไม่เอาไก่ทอดขอข้าวผัด|ไม่เอาไก่ทอดขอพิซซ่า|ไม่เอาไก่ทอดพิซซ่า|ไม่เอาไก่ทอดข้าวผัดก็ได้
+ไม่อยากกินไก่ทอดอยากกินข้าวผัด|ไม่เผ็ดไม่หวาน|ไม่เอาหมูไม่เผ็ด|ส้มตำไม่เผ็ด|อะไรเปรี้ยวๆ|อะไรเปรี้ยวๆ ไม่เผ็ด`.split(/[|\n]/);
 
 const here = (f) => new URL(f, import.meta.url);
 const text = (f) => readFileSync(here(f), 'utf8');
+const read = (f) => JSON.parse(text(f));
 const squash = (s) => s.replace(/\s/g, '');
 
 const cell = (s) => (/[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
-const toCsv = (rows) => '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'; // the BOM makes Excel read Thai
+const toCsv = (rows) => '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'; // the BOM makes Excel read Thai
 
 function parseCsv(csv) {
   const rows = [[]];
-  for (const [, quoted, plain, end] of csv.replace(/^﻿/, '').matchAll(/(?:"((?:[^"]|"")*)"|([^,\r\n]*))(,|\r?\n|$)/g)) {
+  for (const [, quoted, plain, end] of csv.replace(/^\uFEFF/, '').matchAll(/(?:"((?:[^"]|"")*)"|([^,\r\n]*))(,|\r?\n|$)/g)) {
     rows.at(-1).push(quoted?.replaceAll('""', '"') ?? plain);
     if (end !== ',') rows.push([]);
   }
@@ -30,12 +39,13 @@ function parseCsv(csv) {
 
 function blankSheet(names) {
   const types = TYPES.flatMap((t) => Array(PER_TYPE).fill(t));
-  return [['type', ...types], ['query', ...types.map(() => '')], ...names.map((n) => [n, ...types.map(() => '')])];
+  const blank = types.map(() => '');
+  return [['type', ...types], ['query', ...blank], ...names.map((n) => [n, ...blank])];
 }
 
 // -> { queries: [{ type, query, mustShow, either }], problems: [string] }. `isUsed` says whether a query was planted or used before.
 function readSheet(rows, names, isUsed) {
-  const [types = [], typed = [], ...marked] = rows;
+  const [typeRow = [], queryRow = [], ...marked] = rows;
   const problems = [];
   const inSheet = marked.map((r) => r[0]);
   for (const name of names) {
@@ -47,10 +57,11 @@ function readSheet(rows, names, isUsed) {
   const width = Math.max(...rows.map((r) => r.length));
   const queries = [];
   for (let i = 1; i < width; i++) {
-    const q = { type: types[i]?.trim() ?? '', query: typed[i]?.trim() ?? '', mustShow: [], either: [] };
+    const q = { type: typeRow[i]?.trim() ?? '', query: queryRow[i]?.trim() ?? '', mustShow: [], either: [] };
     const marks = marked.map((r) => [r[0], r[i]?.trim().toLowerCase() ?? '']).filter(([, m]) => m);
     if (!q.type && !q.query && !marks.length) continue; // an empty column the spreadsheet added
     const at = `column ${i + 1}${q.query && ` "${q.query}"`}`;
+    if (!TYPES.includes(q.type)) problems.push(`${at}: "${q.type}" is not a query type`);
     for (const [name, mark] of marks) {
       if (Object.hasOwn(MARKS, mark)) q[MARKS[mark]].push(name);
       else problems.push(`${at}: "${mark}" on "${name}" is neither x nor e`);
@@ -80,6 +91,8 @@ function readSheet(rows, names, isUsed) {
   assert.deepEqual(good.problems, []);
   assert.equal(good.queries.length, 30);
   assert.deepEqual(good.queries[0], { type: 'food name', query: 'q1', mustShow: ['a (x, y)'], either: ['b "c"'] });
+  const extra = rows.map((r, i) => [...r, ['negaton', 'q31', 'x', ''][i]]);
+  assert.deepEqual(readSheet(extra, names, () => false).problems, ['column 32 "q31": "negaton" is not a query type']);
   rows[1][2] = 'q1';
   rows[1][3] = 'used';
   rows[2][4] = '';
@@ -92,18 +105,14 @@ function readSheet(rows, names, isUsed) {
   ]);
 }
 
-const names = JSON.parse(text('names.json'));
+const names = read('names.json');
 const [mode] = process.argv.slice(2);
 if (!mode) {
   writeFileSync(here('base-queries.csv'), toCsv(blankSheet(names)), { flag: 'wx' });
   console.log(`base-queries.csv: ${names.length} names, ${TYPES.length * PER_TYPE} empty queries`);
 } else if (mode === 'check') {
-  // A query counts as used when a test or PIPELINE.md quotes it, or it is a tag case or a feasibility check query.
-  const sources = [...readdirSync(here('../src')).filter((f) => f.endsWith('.test.js')).map((f) => `../src/${f}`), '../PIPELINE.md']
-    .map((f) => squash(text(f)))
-    .join('\n');
-  const listed = [...TAG_CASES, ...JSON.parse(text('queries.json')).map((q) => q.query)].map(squash);
-  const isUsed = (q) => listed.includes(squash(q)) || ['"', "'", '`'].some((mark) => sources.includes(mark + squash(q) + mark));
+  const used = [...EARLIER, ...read('queries.json').map((q) => q.query)].map(squash);
+  const isUsed = (q) => used.includes(squash(q));
   const { queries, problems } = readSheet(parseCsv(text('base-queries.csv')), names, isUsed);
   if (problems.length) {
     console.error(problems.join('\n'));
