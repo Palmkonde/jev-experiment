@@ -1,9 +1,11 @@
 // The BGE-M3 vs Jev results at /bge-m3-vs-jev. It reads saved files only: no API call, no model.
+import baseQueries from '../bge-m3-vs-jev/base-queries.json';
+import jevBase from '../bge-m3-vs-jev/jev-base.json';
 import jevGrowth from '../bge-m3-vs-jev/growth-jev.json';
 import localGrowth from '../bge-m3-vs-jev/growth-local.json';
 import names from '../bge-m3-vs-jev/names.json';
-import queries from '../bge-m3-vs-jev/queries.json';
-import scores from '../bge-m3-vs-jev/scores.json';
+import throwawayQueries from '../bge-m3-vs-jev/queries.json';
+import localScores from '../bge-m3-vs-jev/scores.json';
 import tagScores from '../bge-m3-vs-jev/tag-scores.json';
 import tags from '../bge-m3-vs-jev/tags.json';
 import { buildReport } from './report.js';
@@ -14,11 +16,24 @@ const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precisi
 // USD per million input tokens; output tokens are free (https://docs.typesafe.ai/models.md).
 const JEV_PRICE = 0.042;
 const REFERENCE_MS = 1000;
+// Written down before any arm ran on the base queries: a reference, not a pass mark.
+const REFERENCE_DIFFERENCE = -0.05;
+const COMPARE = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25']];
+const MARKS = { mustShow: '✓ must show', mustHide: '✕ must hide', either: '~ either' };
+// The base queries Claude suggested and the person picked (the spec's further notes). Every answer key is the person's.
+const SUGGESTED = [
+  'ซีฟู้ด',
+  'อ่านหนังสือสอบอยู่ดึกๆ', 'เพื่อนมาบ้านหลายคน', 'เพิ่งออกกำลังกายเสร็จ', 'ดูบอลกับเพื่อน',
+  'ไม่กินเนื้อ', 'แพ้อาหารทะเล', 'เบื่อข้าวแล้ว ขออย่างอื่น', 'อยากดื่มอะไรเย็นๆ แต่ไม่เอากาแฟ', 'ช่วงนี้งดน้ำตาล',
+];
 
 const count = (n) => n.toLocaleString('en-US');
 const time = (ms) => (ms === null ? '–' : ms < 10 ? `${ms.toFixed(1)} ms` : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const bytes = (b) => (b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB` : `${(b / 1e9).toFixed(2)} GB`);
 const usd = (v) => (v === null ? '–' : v === 0 ? '$0' : `$${v.toFixed(v < 1 ? 3 : 2)}`);
+const score = (v) => v.toFixed(2);
+const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+const interval = ({ mean, low, high }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
 const failures = (failed) =>
   Object.entries(failed).map(([why, n]) => `${why === '429' ? '429 rate limit' : why} × ${n}`).join(', ') || 'none';
 
@@ -26,8 +41,10 @@ export function ComparisonPage() {
   // Built here, not at import: bad saved data must not take the search page down with it.
   const report = buildReport({
     names,
-    queries,
-    scores,
+    queries: baseQueries,
+    scores: localScores.scores,
+    jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
+    compare: COMPARE,
     tags: { tags: tags.tags, kept: tags.kept, scores: { jev: tags.jev, 'bge-m3': tagScores.scores } },
     growth: {
       pricePerMillionInputTokens: JEV_PRICE,
@@ -37,36 +54,83 @@ export function ComparisonPage() {
       })),
     },
   });
-  const { names: nameCount, overall, queries: rows } = report;
   return (
     <main lang="en">
       <header>
         <h1>BGE-M3 vs Jev</h1>
-        <p>
-          Menu growth and tag suggestion are measured. Search quality is not compared yet: only BM25 has run on it. There is no pass or fail.
-        </p>
+        <p>Search quality on the base queries, menu growth and tag suggestion. Query variants and the combined arm are not run yet. There is no pass or fail.</p>
       </header>
 
+      <Quality {...report} />
       <Growth {...report.growth} />
       <TagSuggestion {...report.tags} />
 
-      <h2>Search quality: not compared yet</h2>
+      <h2>Limits of this test</h2>
+      <ul>
+        <li>Jev reads the query and a name together; BGE-M3 reads each on its own.</li>
+        <li>Hiding menu items is not tested: the arms only order them.</li>
+        <li>The Jev parser's wanted food type and unwanted question, and the goes-with question, are not tested.</li>
+        <li>Quality at 1,000 and 10,000 names was not measured: only latency and cost were.</li>
+        <li>{report.overallQueries} base queries give wide intervals. A small gap is not settled by this test.</li>
+      </ul>
+    </main>
+  );
+}
+
+function Quality({ names: nameCount, overall, overallQueries, types, differences, queries: rows, jev }) {
+  const negation = types.find((t) => t.type === 'negation');
+  const armRows = (arms, before = [], key = '') =>
+    Object.entries(arms).map(([arm, measures]) => ({ key: `${key} ${arm}`, cells: [...before, ARMS[arm]], measures }));
+  return (
+    <>
+      <h2>Search quality</h2>
       <p>
-        Each arm orders all {nameCount} menu item names, with their tags beside them, for each query. So far only BM25 has run, on {rows.length}{' '}
-        throwaway queries with throwaway answer keys: these numbers check that the comparison works, and compare nothing.
+        Each arm orders all {nameCount} menu item names, with their tags beside them, for the whole query as typed. {rows.length} base queries, each
+        with an answer key written by hand before any arm ran on it. Jev ran {jev.runs} times per query: its number is the mean across runs, with
+        the lowest and highest run in brackets.
+      </p>
+      <p>
+        Claude suggested {SUGGESTED.length} of the base queries and the person picked them: ซีฟู้ด (category); อ่านหนังสือสอบอยู่ดึกๆ,
+        เพื่อนมาบ้านหลายคน, เพิ่งออกกำลังกายเสร็จ and ดูบอลกับเพื่อน (situation); and all 5 negation queries. The person wrote the other{' '}
+        {rows.length - SUGGESTED.length} queries and every answer key. The query type "category" replaced "vague want" before any arm ran.
       </p>
 
-      <h3>All {rows.length} queries (mean)</h3>
-      <Scores first="Arm" rows={Object.entries(overall).map(([arm, measures]) => ({ key: arm, cells: [ARMS[arm]], measures }))} />
+      <h3>Overall: {overallQueries} base queries, negation left out</h3>
+      <Scores first="Arm" rows={armRows(overall)} />
 
-      <h3>Each query</h3>
+      <h3>Differences between arms, same {overallQueries} queries</h3>
+      <DifferenceChart differences={differences} />
+      <div className="scores">
+        <table>
+          <Head columns={['Difference', ...Object.values(MEASURES)]} />
+          <tbody>
+            {differences.map((d) => (
+              <tr key={`${d.arm} ${d.minus}`}>
+                <th scope="row">{ARMS[d.arm]} − {ARMS[d.minus]}</th>
+                {Object.keys(MEASURES).map((m) => <td key={m}>{interval(d[m])}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Mean difference with a 95% bootstrap interval that resamples base queries, after Jev's runs are averaged per query. A positive number favours
+        the first arm. The line at {signed(REFERENCE_DIFFERENCE)} on Jev − BGE-M3 was written down before the runs.
+      </p>
+
+      <h3>Each query type</h3>
       <Scores
-        first="Query"
-        extra={['Must show', 'Either', 'Arm']}
-        rows={rows.flatMap((q) =>
-          Object.entries(q.arms).map(([arm, measures]) => ({ key: `${q.query} ${arm}`, cells: [q.query, q.mustShow, q.either, ARMS[arm]], measures })),
-        )}
+        first="Query type"
+        extra={['Queries', 'Arm']}
+        rows={types.filter((t) => t !== negation).flatMap((t) => armRows(t.arms, [t.type, t.queries], t.type))}
       />
+
+      <h3>Negation, on its own</h3>
+      <p>
+        Not part of the overall numbers or the differences. The arms only order the names: the product's unwanted question, which handles negation, is
+        not part of this test.
+      </p>
+      <Scores first="Arm" rows={armRows(negation.arms)} />
 
       <h3>How to read the numbers</h3>
       <ul>
@@ -76,14 +140,96 @@ export function ComparisonPage() {
         <li>Both run from 0 to 1, higher is better.</li>
       </ul>
 
-      <h2>Limits of this test</h2>
-      <ul>
-        <li>Jev reads the query and a name together; BGE-M3 reads each on its own.</li>
-        <li>Hiding menu items is not tested: the arms only order them.</li>
-        <li>The Jev parser's wanted food type and unwanted question, and the goes-with question, are not tested.</li>
-        <li>Quality at 1,000 and 10,000 names was not measured: only latency and cost were.</li>
-      </ul>
-    </main>
+      <h3>Each query: the top names</h3>
+      <p>
+        Open a query to see what each arm put first: its first 10 places, or R places when R is larger, with a line after place R. Either names take
+        no place. A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
+        relatedness of its runs, so Jev's list is not the order of any one run.
+      </p>
+      {rows.map((q) => <QueryView key={q.query} {...q} />)}
+
+      <h3>What the Jev runs used</h3>
+      <p>
+        {count(jev.calls)} answered calls: {count(jev.inputTokens)} input tokens and {count(jev.outputTokens)} output tokens, {usd(jev.cost)} at $
+        {JEV_PRICE} per million input tokens; output is free. Jev answered as {jev.models.join(', ')}.{' '}
+        {jev.models.length > 1 && <strong>The version changed during the runs, so Jev's numbers mix models.</strong>} BGE-M3 is {localScores.bgeM3.model},
+        revision {localScores.bgeM3.revision.slice(0, 8)}, dense vectors and cosine similarity.
+      </p>
+    </>
+  );
+}
+
+// Each difference with its interval on one linear scale, with zero and, for Jev − BGE-M3, the reference line.
+function DifferenceChart({ differences }) {
+  const ends = differences.flatMap((d) => Object.keys(MEASURES).flatMap((m) => [d[m].low, d[m].high]));
+  const low = Math.floor(Math.min(-0.1, ...ends) * 10);
+  const high = Math.ceil(Math.max(0.1, ...ends) * 10);
+  const at = (v) => `${((v * 10 - low) / (high - low)) * 100}%`;
+  const ticks = Array.from({ length: high - low + 1 }, (_, i) => (low + i) / 10);
+  return (
+    <figure className="latency differences" aria-label="Differences between arms; the table below holds the same numbers">
+      <figcaption className="key">Dot: mean difference. Bar: 95% interval. Solid line: no difference. Dashed line: {signed(REFERENCE_DIFFERENCE)}, a reference.</figcaption>
+      {Object.entries(MEASURES).map(([m, label]) => (
+        <div key={m}>
+          <h3>{label}</h3>
+          {differences.map((d) => (
+            <div className="row" key={`${d.arm} ${d.minus}`} title={`${ARMS[d.arm]} − ${ARMS[d.minus]}: ${interval(d[m])}`}>
+              <span>{ARMS[d.arm]} − {ARMS[d.minus]}</span>
+              <span className="track">
+                {ticks.map((t) => <span key={t} className="grid" style={{ left: at(t) }} />)}
+                <span className="zero" style={{ left: at(0) }} />
+                {d.arm === 'jev' && d.minus === 'bge-m3' && <span className="reference" style={{ left: at(REFERENCE_DIFFERENCE) }} />}
+                <span className="range" style={{ left: at(d[m].low), width: `calc(${at(d[m].high)} - ${at(d[m].low)})` }} />
+                <span className="dot" style={{ left: at(d[m].mean) }} />
+              </span>
+              <span>{interval(d[m])}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="row" aria-hidden="true">
+        <span />
+        <span className="track">
+          {ticks.map((t) => <span key={t} className="tick" style={{ left: at(t) }}>{t.toFixed(1)}</span>)}
+        </span>
+        <span />
+      </div>
+    </figure>
+  );
+}
+
+function QueryView({ type, query, mustShow, either, arms }) {
+  return (
+    <details className="card query">
+      <summary>
+        <strong lang="th">{query}</strong> · {type} · {mustShow} must show, {either} either
+        {SUGGESTED.includes(query) && ' · suggested by Claude'}
+        <span className="calc">
+          R-precision: {Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${score(m.rPrecision)}`).join(', ')}
+        </span>
+      </summary>
+      <div className="tops">
+        {Object.entries(arms).map(([arm, { rPrecision, averagePrecision, range, top, tied }]) => (
+          <section key={arm}>
+            <h4>{ARMS[arm]}</h4>
+            <p className="calc">
+              R-precision {score(rPrecision)}{range && ` (${range.rPrecision.map(score).join('–')})`}, average precision {score(averagePrecision)}
+              {range && ` (${range.averagePrecision.map(score).join('–')})`}
+            </p>
+            <ol>
+              {top.map((t) => (
+                <li key={t.name} className={`${t.mark}${t.place === mustShow ? ' cut' : ''}`}>
+                  <span>{t.place ?? '–'}</span>
+                  <span lang="th">{t.name}</span>
+                  <span>{MARKS[t.mark]} · {t.score.toFixed(3)}</span>
+                </li>
+              ))}
+            </ol>
+            {tied && <p className="calc">Then {tied.names} names tied at {tied.score.toFixed(3)}, {tied.mustShow} of them must show.</p>}
+          </section>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -118,7 +264,7 @@ function Growth({ sizes, models }) {
       </div>
       <ul>
         <li>Measured on an Apple M2 Mac with 16 GB. p95 from 20 searches is rough: it is the second slowest of 20, or the slowest of fewer.</li>
-        <li>The 20 searches cycle {queries.length} throwaway queries. BM25 and BGE-M3 get one untimed search first; Jev's times may include opening
+        <li>The 20 searches cycle {throwawayQueries.length} throwaway queries. BM25 and BGE-M3 get one untimed search first; Jev's times may include opening
           connections again after the pause between searches.</li>
         <li>
           A Jev search is split into requests of up to {jevGrowth.questionsPerRequest} names, to stay under the 64k-token limit, sent in parallel and
@@ -272,7 +418,9 @@ function Scores({ first, extra = [], rows }) {
           {rows.map(({ key, cells, measures }) => (
             <tr key={key}>
               {cells.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}
-              {Object.keys(MEASURES).map((m) => <td key={m}>{measures[m].toFixed(2)}</td>)}
+              {Object.keys(MEASURES).map((m) => (
+                <td key={m}>{score(measures[m])}{measures.range && ` (${measures.range[m].map(score).join('–')})`}</td>
+              ))}
             </tr>
           ))}
         </tbody>

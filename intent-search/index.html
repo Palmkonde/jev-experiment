@@ -75,6 +75,19 @@
   .latency .tick { position: absolute; transform: translateX(-50%); white-space: nowrap; color: #666; }
   .latency .key .dot { position: static; display: inline-block; margin: 0 4px 0 12px; }
   @media (max-width: 700px) { .latency .tick:nth-child(even) { display: none; } }
+  .differences .row { grid-template-columns: 9.5em minmax(0, 1fr) 13em; }
+  .latency .zero { position: absolute; top: 0; bottom: 0; border-left: 1px solid #888; }
+  .differences .dot { background: #2a78d6; }
+  @media (max-width: 700px) { .differences .row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+  .query summary .calc { display: block; }
+  .tops { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .tops h4 { margin: 10px 0 0; }
+  .tops ol { list-style: none; padding: 0; margin: 4px 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .tops li { display: grid; grid-template-columns: 2em minmax(0, 1fr); padding: 3px 4px; border-bottom: 1px solid #eee; }
+  .tops li span:last-child { grid-column: 2; color: #555; }
+  .tops li.mustShow { background: #e8f4ea; }
+  .tops li.mustHide { background: #fdf0f0; }
+  .tops li.cut { border-bottom: 2px solid #1d1d1b; }
   pre { background: #fff; border: 1px solid #ddd; padding: 10px; overflow: auto; font-size: 0.8rem; }
 </style>
 </head>

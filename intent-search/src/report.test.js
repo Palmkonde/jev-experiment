@@ -123,3 +123,136 @@ describe('buildReport menu growth', () => {
     expect(report.models).toEqual(['jev-1', 'jev-2']);
   });
 });
+
+describe('buildReport runs of one arm', () => {
+  const queries = [
+    { query: 'first', mustShow: ['a'], either: [] },
+    { query: 'second', mustShow: ['a'], either: [] },
+  ];
+  const right = { a: 1, b: 0 };
+  const wrong = { a: 0, b: 1 };
+  const build = (arm) => buildReport({ names: ['a', 'b'], queries, scores: { arm } });
+
+  it('gives the mean and the min and max across runs, per query and overall', () => {
+    // Run 1 is right on both queries, run 2 on neither but first, run 3 on neither: R-precision 1, 0.5, 0 overall.
+    const report = build({ first: [right, right, wrong], second: [right, wrong, wrong] });
+    expect(report.overall.arm.rPrecision).toBeCloseTo(1 / 2);
+    expect(report.overall.arm.range.rPrecision).toEqual([0, 1]);
+    expect(report.queries[1].arms.arm.rPrecision).toBeCloseTo(1 / 3);
+    expect(report.queries[1].arms.arm.range.rPrecision).toEqual([0, 1]);
+    expect(report.queries[1].arms.arm.range.averagePrecision).toEqual([0.5, 1]);
+  });
+
+  it('throws on a query with fewer runs than the others, or a run with a missing score', () => {
+    expect(() => build({ first: [right, right], second: [right] })).toThrow('arm has 1 runs on "second" and 2 on another query');
+    expect(() => build({ first: [right, right], second: [right, { a: 1 }] })).toThrow('arm has no score for "b" on "second"');
+  });
+});
+
+describe('buildReport negation and query types', () => {
+  const query = (name, type) => ({ query: name, type, mustShow: ['a'], either: [] });
+  const right = { a: 1, b: 0 };
+  const wrong = { a: 0, b: 1 };
+  const report = buildReport({
+    names: ['a', 'b'],
+    queries: [query('one', 'ingredient'), query('two', 'situation'), query('not', 'negation')],
+    scores: { x: { one: right, two: right, not: wrong }, y: { one: wrong, two: wrong, not: right } },
+    compare: [['x', 'y']],
+  });
+
+  it('leaves negation out of the overall numbers and the differences', () => {
+    expect(report.overallQueries).toBe(2);
+    expect(report.overall.x.rPrecision).toBe(1);
+    expect(report.overall.y.rPrecision).toBe(0);
+    expect(report.differences[0].rPrecision).toEqual({ mean: 1, low: 1, high: 1 });
+  });
+
+  it('gives each query type its own numbers, negation too', () => {
+    expect(report.types.map((t) => [t.type, t.queries, t.arms.x.rPrecision])).toEqual([
+      ['ingredient', 1, 1],
+      ['situation', 1, 1],
+      ['negation', 1, 0],
+    ]);
+  });
+});
+
+describe('buildReport differences between arms', () => {
+  // x is right and y wrong on the first `wins` queries; both are right on the rest.
+  const build = (wins, count) => {
+    const queries = Array.from({ length: count }, (_, i) => ({ query: `q${i}`, mustShow: ['a'], either: [] }));
+    const scores = (isRight) => Object.fromEntries(queries.map((q, i) => [q.query, isRight(i) ? { a: 1, b: 0 } : { a: 0, b: 1 }]));
+    return buildReport({ names: ['a', 'b'], queries, scores: { x: scores(() => true), y: scores((i) => i >= wins) }, compare: [['x', 'y']] })
+      .differences[0];
+  };
+
+  it('gives the mean difference with a 95% bootstrap interval over the queries', () => {
+    // Resampling 2 queries with differences 1 and 0 gives a mean of 0 or 1 a quarter of the time each.
+    expect(build(1, 2)).toMatchObject({ arm: 'x', minus: 'y', rPrecision: { mean: 0.5, low: 0, high: 1 } });
+  });
+
+  it('draws the same resamples on every build', () => {
+    const first = build(7, 25);
+    expect(build(7, 25)).toEqual(first);
+    // 7 wins in 25: the mean is 0.28, and the interval is about 0.28 ± 1.96 × sqrt(0.28 × 0.72 / 25).
+    expect(first.rPrecision.mean).toBeCloseTo(0.28);
+    expect(first.rPrecision.low).toBeGreaterThanOrEqual(0.08);
+    expect(first.rPrecision.low).toBeLessThanOrEqual(0.16);
+    expect(first.rPrecision.high).toBeGreaterThanOrEqual(0.4);
+    expect(first.rPrecision.high).toBeLessThanOrEqual(0.48);
+  });
+});
+
+describe('buildReport top names of a query', () => {
+  const top = (scores, mustShow, either = []) => measure(scores, mustShow, either);
+
+  it('lists the names in score order with their mark, either names taking no place', () => {
+    const m = top({ a: 1, b: 3, c: 2 }, ['a'], ['c']);
+    expect(m.top).toEqual([
+      { name: 'b', score: 3, mark: 'mustHide', place: 1 },
+      { name: 'c', score: 2, mark: 'either', place: null },
+      { name: 'a', score: 1, mark: 'mustShow', place: 2 },
+    ]);
+    expect(m.tied).toBeNull();
+  });
+
+  it('stops at 10 places, or R when larger, and counts a tied group that does not fit instead of listing part of it', () => {
+    const names = Array.from({ length: 15 }, (_, i) => `n${i}`);
+    const scores = Object.fromEntries(names.map((n, i) => [n, i < 2 ? 5 - i : 0]));
+    const few = top(scores, ['n0', 'n14']);
+    expect(few.top.map((t) => t.name)).toEqual(['n0', 'n1']);
+    expect(few.tied).toEqual({ score: 0, names: 13, mustShow: 1 });
+    const many = top(Object.fromEntries(names.map((n, i) => [n, 15 - i])), names.slice(0, 12));
+    expect(many.top).toHaveLength(12);
+    expect(many.tied).toBeNull();
+  });
+
+  it('orders an arm with several runs by its mean score', () => {
+    const report = buildReport({
+      names: ['a', 'b'],
+      queries: [{ query: 'q', mustShow: ['a'], either: [] }],
+      scores: { arm: { q: [{ a: 0.75, b: 0.5 }, { a: 0, b: 0.5 }] } },
+    });
+    expect(report.queries[0].arms.arm.top.map((t) => [t.name, t.score])).toEqual([['b', 0.5], ['a', 0.375]]);
+  });
+});
+
+describe('buildReport Jev calls', () => {
+  const call = (relatedness, extra) => ({ model: 'jev-1', inputTokens: 1_000_000, outputTokens: 5, relatedness, ...extra });
+  const build = (runs) =>
+    buildReport({ names: ['a', 'b'], queries: [{ query: 'q', mustShow: ['a'], either: [] }], scores: {}, jev: { pricePerMillionInputTokens: 0.042, runs } });
+
+  it('scores Jev from its calls, and totals the tokens they used and what they cost', () => {
+    const report = build({ q: [call({ a: 0.9, b: 0.1 }), call({ a: 0.1, b: 0.9 })] });
+    expect(report.overall.jev.rPrecision).toBeCloseTo(0.5);
+    expect(report.jev).toMatchObject({ models: ['jev-1'], runs: 2, calls: 2, inputTokens: 2_000_000, outputTokens: 10 });
+    expect(report.jev.cost).toBeCloseTo(0.084);
+  });
+
+  it('lists every version Jev answered as', () => {
+    expect(build({ q: [call({ a: 1, b: 0 }), call({ a: 1, b: 0 }, { model: 'jev-2' })] }).jev.models).toEqual(['jev-1', 'jev-2']);
+  });
+
+  it('throws when a base query has no call', () => {
+    expect(() => build({})).toThrow('jev has no score for "a" on "q"');
+  });
+});

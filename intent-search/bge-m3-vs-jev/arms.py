@@ -1,6 +1,6 @@
 """The arms of the comparison that run on this Mac. Run from this folder:
 
-uv run python arms.py          BM25 orders names.json for every query in queries.json, into scores.json
+uv run python arms.py          BM25 and BGE-M3 order names.json for every query in base-queries.json, into scores.json
 uv run python arms.py bge-m3   checks that BGE-M3 runs here, into bge-m3-check.json
 uv run python arms.py tags     BGE-M3 scores every tag in tags.json for every name, into tag-scores.json
 uv run python arms.py growth   times BM25 and BGE-M3 searches on larger menus (generated-names.json), into growth-local.json
@@ -65,14 +65,6 @@ def self_check():
     assert "กุ้ง" in split and all(any(c.isalnum() for c in w) for w in split), split
 
 
-def run_bm25():
-    self_check()
-    names = read("names.json")
-    search = bm25_index([words(n) for n in names])
-    scores = {q["query"]: dict(zip(names, search(words(q["query"])))) for q in read("queries.json")}
-    write("scores.json", {"bm25": scores})
-
-
 def timed(work):
     start = time.perf_counter()
     result = work()
@@ -101,6 +93,28 @@ def memory_and_disk(model, folder):
         "gpuMemory": torch.mps.driver_allocated_memory() if str(model.device).startswith("mps") else 0,
         "disk": sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()),
     }
+
+
+def run_base_queries():
+    """Both arms get the whole query as typed and the same name-with-tags text. Only the scores are saved."""
+    self_check()
+    names = read("names.json")
+    queries = [q["query"] for q in read("base-queries.json")]
+    search = bm25_index([words(n) for n in names])
+    folder, _, embed, _ = load_bge_m3()
+    # The vectors are normalized, so their dot product is the cosine similarity.
+    similarity = embed(queries) @ embed(names).T
+    write(
+        "scores.json",
+        {
+            "runDate": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "bgeM3": {"model": BGE_M3, "revision": folder.name},
+            "scores": {
+                "bm25": {q: dict(zip(names, search(words(q)))) for q in queries},
+                "bge-m3": {q: {n: float(s) for n, s in zip(names, row)} for q, row in zip(queries, similarity)},
+            },
+        },
+    )
 
 
 def check_bge_m3():
@@ -219,5 +233,5 @@ def run_growth():
 
 if __name__ == "__main__":
     mode, *rest = sys.argv[1:] or [""]
-    modes = {"": run_bm25, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3}
+    modes = {"": run_base_queries, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3}
     modes[mode](*map(int, rest))

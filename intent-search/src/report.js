@@ -1,26 +1,142 @@
-// buildReport({ names, queries: [{ query, mustShow: [name], either: [name] }], scores: { arm: { query: { name: score } } } })
-// -> { names (the count), overall: { arm: { rPrecision, averagePrecision } }, queries: [{ query, mustShow, either (both counts), arms: like overall }] }
+// buildReport({ names, queries: [{ type, query, mustShow: [name], either: [name] }], scores: { arm: { query: { name: score } or one per run } },
+//   jev?: { pricePerMillionInputTokens, runs: { query: [{ model, inputTokens, outputTokens, relatedness: { name: p } }] } }, compare?: [[arm, minus]] })
+// -> { names (the count), overall: { arm: measured }, overallQueries, types: [{ type, queries (count), arms: like overall }],
+//   differences: [{ arm, minus, rPrecision and averagePrecision: { mean, low, high } }],
+//   queries: [{ type, query, mustShow, either (both counts), arms: { arm: measured and { top, tied } } }], jev? }
+// measured is { rPrecision, averagePrecision }, the mean across runs, plus range: { measure: [min, max] } when there are several.
+// Overall numbers and differences leave negation out; types holds it on its own.
+// `jev` adds the arm of that name from its saved calls, and report.jev: { models, runs, calls, inputTokens, outputTokens, cost }.
 // Optional `tags` and `growth` add report.tags and report.growth: see tagSuggestion and menuGrowth.
-// Every name that is neither must show nor either is must hide. Throws on a missing score or a key that cannot be scored.
-export function buildReport({ names, queries, scores, tags, growth }) {
-  const rows = queries.map(({ query, mustShow, either }) => {
+// Every name that is neither must show nor either is must hide. Throws on a missing score or run, or a key that cannot be scored.
+const MEASURES = ['rPrecision', 'averagePrecision'];
+const NEGATION = 'negation';
+const TOP_PLACES = 10;
+const RESAMPLES = 10_000;
+const SEED = 1;
+
+const average = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+const eachMeasure = (value) => Object.fromEntries(MEASURES.map((m) => [m, value(m)]));
+
+export function buildReport({ names, queries, scores, jev, compare = [], tags, growth }) {
+  const arms = { ...scores };
+  if (jev) {
+    arms.jev = Object.fromEntries(Object.entries(jev.runs).map(([query, calls]) => [query, calls.map((c) => c.relatedness)]));
+  }
+  const runCount = {};
+  const rows = queries.map(({ type, query, mustShow, either }) => {
     checkKey(names, query, mustShow, either);
     const judged = names.filter((n) => !either.includes(n));
-    const arms = Object.fromEntries(
-      Object.entries(scores).map(([arm, byQuery]) => {
-        const score = byQuery[query] ?? {};
+    const perArm = Object.entries(arms).map(([arm, byQuery]) => {
+      const runs = [byQuery[query] ?? {}].flat();
+      for (const score of runs.length ? runs : [{}]) {
         const missing = names.find((n) => !Number.isFinite(score[n]));
         if (missing !== undefined) throw new Error(`${arm} has no score for "${missing}" on "${query}"`);
-        return [arm, measures(judged, mustShow, score)];
+      }
+      runCount[arm] ??= runs.length;
+      if (runs.length !== runCount[arm]) {
+        const [few, many] = [runs.length, runCount[arm]].sort((a, b) => a - b);
+        throw new Error(`${arm} has ${few} runs on "${query}" and ${many} on another query`);
+      }
+      const mean = Object.fromEntries(names.map((n) => [n, average(runs.map((r) => r[n]))]));
+      return [arm, { runs: runs.map((score) => measures(judged, mustShow, score)), ...topNames(names, mustShow, either, mean) }];
+    });
+    return { type, query, mustShow: mustShow.length, either: either.length, arms: Object.fromEntries(perArm) };
+  });
+
+  // Each run's mean over the queries, then the mean of those, and their min and max.
+  const summary = (over) =>
+    Object.fromEntries(
+      Object.keys(arms).map((arm) => {
+        const byRun = Array.from({ length: runCount[arm] ?? 0 }, (_, i) => eachMeasure((m) => average(over.map((row) => row.arms[arm].runs[i][m]))));
+        const values = (m) => byRun.map((run) => run[m]);
+        const range = byRun.length > 1 && { range: eachMeasure((m) => [Math.min(...values(m)), Math.max(...values(m))]) };
+        return [arm, { ...eachMeasure((m) => average(values(m))), ...range }];
       }),
     );
-    return { query, mustShow: mustShow.length, either: either.length, arms };
+  const counted = rows.filter((row) => row.type !== NEGATION);
+  const overall = summary(counted);
+  const types = [...new Set(rows.map((row) => row.type))].map((type) => {
+    const ofType = rows.filter((row) => row.type === type);
+    return { type, queries: ofType.length, arms: summary(ofType) };
   });
-  const mean = (arm, measure) => rows.reduce((sum, row) => sum + row.arms[arm][measure], 0) / rows.length;
-  const overall = Object.fromEntries(
-    Object.keys(scores).map((arm) => [arm, { rPrecision: mean(arm, 'rPrecision'), averagePrecision: mean(arm, 'averagePrecision') }]),
-  );
-  return { names: names.length, overall, queries: rows, ...(tags && { tags: tagSuggestion(tags) }), ...(growth && { growth: menuGrowth(growth) }) };
+  // Runs are averaged per query first: the interval resamples base queries, not runs.
+  const perQuery = counted.map((row) => summary([row]));
+  const differences = compare.map(([arm, minus]) => ({
+    arm,
+    minus,
+    ...eachMeasure((m) => bootstrap(perQuery.map((q) => q[arm][m] - q[minus][m]))),
+  }));
+
+  return {
+    names: names.length,
+    overall,
+    overallQueries: counted.length,
+    types,
+    differences,
+    queries: rows.map(({ arms: byArm, ...row }) => {
+      const measured = summary([{ arms: byArm }]);
+      return {
+        ...row,
+        arms: Object.fromEntries(Object.entries(byArm).map(([arm, { top, tied }]) => [arm, { ...measured[arm], top, tied }])),
+      };
+    }),
+    ...(jev && { jev: jevUse(jev, runCount.jev) }),
+    ...(tags && { tags: tagSuggestion(tags) }),
+    ...(growth && { growth: menuGrowth(growth) }),
+  };
+}
+
+// The names in score order until they fill the first max(10, R) places. Either names take no place, as they are not scored.
+// A tied group that does not fit is counted, not listed: any part of it would be an arbitrary pick.
+function topNames(names, mustShow, either, score) {
+  const limit = Math.max(TOP_PLACES, mustShow.length);
+  const mark = (name) => (mustShow.includes(name) ? 'mustShow' : either.includes(name) ? 'either' : 'mustHide');
+  const top = [];
+  let places = 0;
+  for (const value of [...new Set(names.map((n) => score[n]))].sort((a, b) => b - a)) {
+    if (places >= limit) break;
+    const group = names.filter((n) => score[n] === value);
+    const judged = group.filter((n) => !either.includes(n)).length;
+    if (group.length > 1 && places + judged > limit) {
+      return { top, tied: { score: value, names: group.length, mustShow: group.filter((n) => mustShow.includes(n)).length } };
+    }
+    for (const name of group) top.push({ name, score: value, mark: mark(name), place: either.includes(name) ? null : ++places });
+  }
+  return { top, tied: null };
+}
+
+// The mean of the per-query differences with its 95% percentile bootstrap interval, from a fixed seed.
+function bootstrap(differences) {
+  let state = SEED;
+  // mulberry32: Math.random takes no seed.
+  const random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const n = differences.length;
+  const means = Array.from({ length: RESAMPLES }, () => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += differences[Math.floor(random() * n)];
+    return sum / n;
+  }).sort((a, b) => a - b);
+  return { mean: average(differences), low: means[Math.floor(0.025 * RESAMPLES)], high: means[Math.ceil(0.975 * RESAMPLES) - 1] };
+}
+
+// Tokens and cost of the saved calls, which are the answered ones.
+function jevUse({ pricePerMillionInputTokens, runs }, runsPerQuery) {
+  const calls = Object.values(runs).flat();
+  const total = (field) => calls.reduce((sum, c) => sum + c[field], 0);
+  const inputTokens = total('inputTokens');
+  return {
+    models: [...new Set(calls.map((c) => c.model))].sort(),
+    runs: runsPerQuery,
+    calls: calls.length,
+    inputTokens,
+    outputTokens: total('outputTokens'),
+    cost: (inputTokens / 1e6) * pricePerMillionInputTokens,
+  };
 }
 
 // tags: { tags: [tag], kept: { name: [tag] }, scores: { arm: { name: { tag: score } } } }
