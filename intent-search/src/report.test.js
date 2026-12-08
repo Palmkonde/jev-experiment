@@ -208,11 +208,21 @@ describe('buildReport top names of a query', () => {
   it('lists the names in score order with their mark, either names taking no place', () => {
     const m = top({ a: 1, b: 3, c: 2 }, ['a'], ['c']);
     expect(m.top).toEqual([
-      { name: 'b', score: 3, mark: 'mustHide', place: 1 },
-      { name: 'c', score: 2, mark: 'either', place: null },
-      { name: 'a', score: 1, mark: 'mustShow', place: 2 },
+      { name: 'b', score: 3, mark: 'mustHide', place: 1, lastPlace: 1 },
+      { name: 'c', score: 2, mark: 'either', place: null, lastPlace: null },
+      { name: 'a', score: 1, mark: 'mustShow', place: 2, lastPlace: 2 },
     ]);
     expect(m.tied).toBeNull();
+  });
+
+  it('gives tied names the same range of places, so that list order decides none', () => {
+    const m = top({ a: 2, b: 1, c: 1, d: 1 }, ['a', 'c'], ['d']);
+    expect(m.top.map((t) => [t.name, t.place, t.lastPlace])).toEqual([
+      ['a', 1, 1],
+      ['b', 2, 3],
+      ['c', 2, 3],
+      ['d', null, null],
+    ]);
   });
 
   it('stops at 10 places, or R when larger, and counts a tied group that does not fit instead of listing part of it', () => {

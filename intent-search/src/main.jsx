@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ComparisonPage } from './comparisonPage.jsx';
 import { FOOD_TYPES, PARSERS, QUESTION_OPTIONS, USER_LOCATION } from './constants.js';
 import { RestaurantPage } from './restaurantPage.jsx';
 import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.jsx';
@@ -261,4 +260,8 @@ function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidd
   );
 }
 
-createRoot(document.getElementById('root')).render(location.pathname === '/bge-m3-vs-jev' ? <ComparisonPage /> : <App />);
+const root = createRoot(document.getElementById('root'));
+// Loaded only at its own address: its saved scores are large, and the search page has no use for them.
+if (location.pathname === '/bge-m3-vs-jev') {
+  import('./comparisonPage.jsx').then(({ ComparisonPage }) => root.render(<ComparisonPage />));
+} else root.render(<App />);

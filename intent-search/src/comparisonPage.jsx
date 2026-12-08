@@ -31,7 +31,7 @@ const count = (n) => n.toLocaleString('en-US');
 const time = (ms) => (ms === null ? '–' : ms < 10 ? `${ms.toFixed(1)} ms` : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const bytes = (b) => (b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB` : `${(b / 1e9).toFixed(2)} GB`);
 const usd = (v) => (v === null ? '–' : v === 0 ? '$0' : `$${v.toFixed(v < 1 ? 3 : 2)}`);
-const score = (v) => v.toFixed(2);
+const twoPlaces = (v) => v.toFixed(2);
 const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
 const interval = ({ mean, low, high }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
 const failures = (failed) =>
@@ -92,7 +92,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <p>
         Claude suggested {SUGGESTED.length} of the base queries and the person picked them: ซีฟู้ด (category); อ่านหนังสือสอบอยู่ดึกๆ,
         เพื่อนมาบ้านหลายคน, เพิ่งออกกำลังกายเสร็จ and ดูบอลกับเพื่อน (situation); and all 5 negation queries. The person wrote the other{' '}
-        {rows.length - SUGGESTED.length} queries and every answer key. The query type "category" replaced "vague want" before any arm ran.
+        {rows.length - SUGGESTED.length} queries and every answer key. The query type "category" replaced "vague want" before any arm ran on a base query.
       </p>
 
       <h3>Overall: {overallQueries} base queries, negation left out</h3>
@@ -143,7 +143,8 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <h3>Each query: the top names</h3>
       <p>
         Open a query to see what each arm put first: its first 10 places, or R places when R is larger, with a line after place R. Either names take
-        no place. A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
+        no place. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
+        A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
         relatedness of its runs, so Jev's list is not the order of any one run.
       </p>
       {rows.map((q) => <QueryView key={q.query} {...q} />)}
@@ -205,7 +206,7 @@ function QueryView({ type, query, mustShow, either, arms }) {
         <strong lang="th">{query}</strong> · {type} · {mustShow} must show, {either} either
         {SUGGESTED.includes(query) && ' · suggested by Claude'}
         <span className="calc">
-          R-precision: {Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${score(m.rPrecision)}`).join(', ')}
+          R-precision: {Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}
         </span>
       </summary>
       <div className="tops">
@@ -213,13 +214,20 @@ function QueryView({ type, query, mustShow, either, arms }) {
           <section key={arm}>
             <h4>{ARMS[arm]}</h4>
             <p className="calc">
-              R-precision {score(rPrecision)}{range && ` (${range.rPrecision.map(score).join('–')})`}, average precision {score(averagePrecision)}
-              {range && ` (${range.averagePrecision.map(score).join('–')})`}
+              R-precision {twoPlaces(rPrecision)}{range && ` (${range.rPrecision.map(twoPlaces).join('–')})`}, average precision {twoPlaces(averagePrecision)}
+              {range && ` (${range.averagePrecision.map(twoPlaces).join('–')})`}
             </p>
             <ol>
-              {top.map((t) => (
-                <li key={t.name} className={`${t.mark}${t.place === mustShow ? ' cut' : ''}`}>
-                  <span>{t.place ?? '–'}</span>
+              {top.map((t, i) => (
+                <li
+                  key={t.name}
+                  className={[
+                    t.mark,
+                    top[i + 1]?.score !== t.score && top.some((o) => o.score === t.score && o.lastPlace === mustShow) && 'cut',
+                    t.place <= mustShow && mustShow < t.lastPlace && 'across',
+                  ].filter(Boolean).join(' ')}
+                >
+                  <span>{t.place === null ? '–' : t.place === t.lastPlace ? t.place : `${t.place}–${t.lastPlace}`}</span>
                   <span lang="th">{t.name}</span>
                   <span>{MARKS[t.mark]} · {t.score.toFixed(3)}</span>
                 </li>
@@ -419,7 +427,7 @@ function Scores({ first, extra = [], rows }) {
             <tr key={key}>
               {cells.map((c, i) => (i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>))}
               {Object.keys(MEASURES).map((m) => (
-                <td key={m}>{score(measures[m])}{measures.range && ` (${measures.range[m].map(score).join('–')})`}</td>
+                <td key={m}>{twoPlaces(measures[m])}{measures.range && ` (${measures.range[m].map(twoPlaces).join('–')})`}</td>
               ))}
             </tr>
           ))}

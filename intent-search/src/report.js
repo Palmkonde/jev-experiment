@@ -38,7 +38,7 @@ export function buildReport({ names, queries, scores, jev, compare = [], tags, g
         throw new Error(`${arm} has ${few} runs on "${query}" and ${many} on another query`);
       }
       const mean = Object.fromEntries(names.map((n) => [n, average(runs.map((r) => r[n]))]));
-      return [arm, { runs: runs.map((score) => measures(judged, mustShow, score)), ...topNames(names, mustShow, either, mean) }];
+      return [arm, { measuredRuns: runs.map((score) => measures(judged, mustShow, score)), ...topNames(names, mustShow, either, mean) }];
     });
     return { type, query, mustShow: mustShow.length, either: either.length, arms: Object.fromEntries(perArm) };
   });
@@ -47,7 +47,7 @@ export function buildReport({ names, queries, scores, jev, compare = [], tags, g
   const summary = (over) =>
     Object.fromEntries(
       Object.keys(arms).map((arm) => {
-        const byRun = Array.from({ length: runCount[arm] ?? 0 }, (_, i) => eachMeasure((m) => average(over.map((row) => row.arms[arm].runs[i][m]))));
+        const byRun = Array.from({ length: runCount[arm] ?? 0 }, (_, i) => eachMeasure((m) => average(over.map((row) => row.arms[arm].measuredRuns[i][m]))));
         const values = (m) => byRun.map((run) => run[m]);
         const range = byRun.length > 1 && { range: eachMeasure((m) => [Math.min(...values(m)), Math.max(...values(m))]) };
         return [arm, { ...eachMeasure((m) => average(values(m))), ...range }];
@@ -87,6 +87,7 @@ export function buildReport({ names, queries, scores, jev, compare = [], tags, g
 }
 
 // The names in score order until they fill the first max(10, R) places. Either names take no place, as they are not scored.
+// Tied names share one range of places, place to lastPlace.
 // A tied group that does not fit is counted, not listed: any part of it would be an arbitrary pick.
 function topNames(names, mustShow, either, score) {
   const limit = Math.max(TOP_PLACES, mustShow.length);
@@ -100,7 +101,11 @@ function topNames(names, mustShow, either, score) {
     if (group.length > 1 && places + judged > limit) {
       return { top, tied: { score: value, names: group.length, mustShow: group.filter((n) => mustShow.includes(n)).length } };
     }
-    for (const name of group) top.push({ name, score: value, mark: mark(name), place: either.includes(name) ? null : ++places });
+    const range = { place: places + 1, lastPlace: places + judged };
+    for (const name of group) {
+      top.push({ name, score: value, mark: mark(name), ...(either.includes(name) ? { place: null, lastPlace: null } : range) });
+    }
+    places += judged;
   }
   return { top, tied: null };
 }
