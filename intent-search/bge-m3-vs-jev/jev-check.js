@@ -3,7 +3,7 @@
 //
 // 1. Near the limit: what Jev does with relatedness requests around 64k input tokens.
 // 2. Neighbours: does a name's relatedness change with the other names in its request, beyond run-to-run variation?
-//    For each query, 10 requests with all names and 5 each with BGE-M3's top 20 and with 20 random names, interleaved.
+//    For each query, 10 requests with all names and 5 each with BGE-M3's top 20 and with 20 names spread over the list, interleaved.
 //    Rule, fixed before the first run: an exact permutation test on the mean shift of the 20 names' relatedness.
 //    The combined arm may use saved scores only if no query and no subset gives p < 0.05.
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { JEV_MODEL, relatednessQuestion } from '../src/constants.js';
 import { askRelatednessAndUnwanted } from '../src/jev.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
-const LIMIT = 64_000;
+const TOKEN_LIMIT = 64_000;
 const ROUNDS = 5;
 const ALPHA = 0.05;
 
@@ -66,7 +66,7 @@ const names = read('names.json');
 const queries = read('queries.json').map((q) => q.query);
 const { top20 } = read('bge-m3-check.json');
 
-// Not askRelatednessAndUnwanted: an error is the result here, and a request this large may take longer than its 10 s.
+// Not askRelatednessAndUnwanted (and so JEV_URL is repeated here: the search code stays unchanged): an error is the result here, and a request this large may take longer than its 10 s.
 async function nearLimit(query, count) {
   const asked = Array.from({ length: count }, (_, i) => (i < names.length ? names[i] : `${names[i % names.length]} ชุดที่ ${Math.floor(i / names.length) + 1}`));
   const body = JSON.stringify({ state: { query }, model: JEV_MODEL, questions: Object.fromEntries(asked.map((n, i) => [`m${i}`, relatednessQuestion(n)])) });
@@ -99,10 +99,10 @@ async function nearLimit(query, count) {
 const first = await nearLimit(queries[0], names.length);
 assert.equal(first.status, 200, first.error);
 const perQuestion = first.inputTokens / names.length;
-const limit = [first];
+const nearLimitRequests = [first];
 for (const share of [0.9, 0.98, 1.05, 1.25]) {
-  limit.push(await nearLimit(queries[0], Math.round((share * LIMIT) / perQuestion)));
-  console.log(limit.at(-1));
+  nearLimitRequests.push(await nearLimit(queries[0], Math.round((share * TOKEN_LIMIT) / perQuestion)));
+  console.log(nearLimitRequests.at(-1));
 }
 
 const models = new Set();
@@ -114,19 +114,19 @@ async function ask(query, asked) {
   return relatedness;
 }
 
-// A fixed "random" 20: every 85th-of-a-turn step through the names, the same on each run of this script.
-const random20 = Array.from({ length: 20 }, (_, i) => names[(i * 38 + 7) % names.length]);
-assert.equal(new Set(random20).size, 20);
+// 20 names 38 places apart round the list, the same on each run. Some are also in a query's top 20.
+const spread20 = Array.from({ length: 20 }, (_, i) => names[(i * 38 + 7) % names.length]);
+assert.equal(new Set(spread20).size, 20);
 
 const neighbours = [];
 for (const query of queries) {
-  const subsets = { top20: top20[query], random20 };
-  const runs = { full: [], top20: [], random20: [] };
+  const subsets = { top20: top20[query], spread20 };
+  const runs = { full: [], top20: [], spread20: [] };
   for (let i = 0; i < ROUNDS; i++) {
     runs.full.push(await ask(query, names));
     runs.top20.push(await ask(query, subsets.top20));
     runs.full.push(await ask(query, names));
-    runs.random20.push(await ask(query, subsets.random20));
+    runs.spread20.push(await ask(query, subsets.spread20));
   }
   const tests = Object.fromEntries(
     Object.entries(subsets).map(([kind, asked]) => {
@@ -154,7 +154,7 @@ writeFileSync(
     {
       runDate: new Date().toISOString(),
       modelAsked: JEV_MODEL,
-      nearLimit: { tokensPerQuestion: perQuestion, requests: limit },
+      nearLimit: { tokensPerQuestion: perQuestion, requests: nearLimitRequests },
       neighbours: { savedScoresUsable, alpha: ALPHA, models: [...models], inputTokens, queries: neighbours },
     },
     null,

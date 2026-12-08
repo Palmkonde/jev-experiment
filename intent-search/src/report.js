@@ -1,5 +1,5 @@
 // buildReport({ names, queries: [{ query, mustShow: [name], either: [name] }], scores: { arm: { query: { name: score } } } })
-// -> { overall: { arm: { rPrecision, averagePrecision } }, queries: [{ query, mustShow, either (both counts), arms: like overall }] }
+// -> { names (the count), overall: { arm: { rPrecision, averagePrecision } }, queries: [{ query, mustShow, either (both counts), arms: like overall }] }
 // Every name that is neither must show nor either is must hide. Throws on a missing score or a key that cannot be scored.
 export function buildReport({ names, queries, scores }) {
   const rows = queries.map(({ query, mustShow, either }) => {
@@ -19,7 +19,7 @@ export function buildReport({ names, queries, scores }) {
   const overall = Object.fromEntries(
     Object.keys(scores).map((arm) => [arm, { rPrecision: mean(arm, 'rPrecision'), averagePrecision: mean(arm, 'averagePrecision') }]),
   );
-  return { overall, queries: rows };
+  return { names: names.length, overall, queries: rows };
 }
 
 function checkKey(names, query, mustShow, either) {

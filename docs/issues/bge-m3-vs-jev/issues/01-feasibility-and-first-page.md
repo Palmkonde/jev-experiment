@@ -41,10 +41,10 @@ Run on 2026-12-08, on an Apple M2 with 16 GB. Code and saved results are in `int
 | 550 | not reported | HTTP 400 `max_tokens_exceeded`, no answers |
 | 655 | not reported | HTTP 400 `max_tokens_exceeded`, no answers |
 
-Real names cost 122 input tokens per question; the longer generated names used above 472 cost about 128. The refusal starts somewhere above 65,623 tokens, past the documented 64k, so ticket 02 should split at 64k.
+The 85 real names cost 122 input tokens per question. Every question after those 85 used a longer generated name, so the requests of 472 and 514 average about 128. The refusal starts somewhere above 65,623 tokens, past the documented 64k, so ticket 02 should split at 64k.
 
-**The combined arm can use saved scores.** Rule, written into `jev-check.js` before the run: an exact permutation test on the mean shift of 20 names' relatedness, 10 all-name requests against 5 requests holding only those 20, and no query or subset may give p < 0.05. For BGE-M3's top 20 and for 20 other names, on all three queries, p was 0.24 to 0.69. The mean shift was 0.002 to 0.005, against 0.002 to 0.005 between two halves of the all-name runs. The largest shift for one name was 0.024. This shows no effect that 3 queries and 5 runs could detect, not that there is none.
+**The combined arm can use saved scores.** Rule, written into `jev-check.js` before the run: an exact permutation test on the mean shift of 20 names' relatedness, 10 all-name requests against 5 requests holding only those 20, and no query or subset may give p < 0.05. For BGE-M3's top 20 and for 20 names spread over the list (6 to 8 of them also in that top 20), on all three queries, p was 0.24 to 0.69. The mean shift was 0.002 to 0.005, against 0.002 to 0.005 between two halves of the all-name runs (5 against 5, so a little noisier than the 10 against 5 tested). The largest shift for one name was 0.024. This shows no effect that 3 queries and 5 runs could detect, not that there is none.
 
-**BM25 is a low floor on Thai.** AttaCut keeps ซูชิแซลมอน and เมนูแซลมอน as one word each, so เมนูแซลมอน matches no name. BM25 follows the spec as written.
+**BM25 is a low floor on Thai.** AttaCut keeps ซูชิแซลมอน and เมนูแซลมอน as one word each, so เมนูแซลมอน matches no name, and neither does อยากกินเส้น: on 2 of the 3 queries every name scores 0 and BM25 is at chance. BM25 follows the spec as written.
 
 The outdated flow chart was deleted from `research/charts/`. Jev spend for the check was about $0.02.

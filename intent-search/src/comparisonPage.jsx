@@ -7,15 +7,15 @@ import { buildReport } from './report.js';
 const ARMS = { bm25: 'BM25' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
 
-const { overall, queries: rows } = buildReport({ names, queries, scores });
-
 export function ComparisonPage() {
+  // Built here, not at import: bad saved data must not take the search page down with it.
+  const { names: nameCount, overall, queries: rows } = buildReport({ names, queries, scores });
   return (
     <main lang="en">
       <header>
         <h1>BGE-M3 vs Jev</h1>
         <p>
-          Each arm orders all {names.length} menu item names, with their tags beside them, for each query. So far only BM25 has run, on {rows.length}{' '}
+          Each arm orders all {nameCount} menu item names, with their tags beside them, for each query. So far only BM25 has run, on {rows.length}{' '}
           throwaway queries with throwaway answer keys: these numbers check that the comparison works, and compare nothing.
         </p>
       </header>
@@ -45,7 +45,7 @@ export function ComparisonPage() {
         <li>Jev reads the query and a name together; BGE-M3 reads each on its own.</li>
         <li>Hiding menu items is not tested: the arms only order them.</li>
         <li>The Jev parser's wanted food type and unwanted question, and the goes-with question, are not tested.</li>
-        <li>Quality is measured on today's {names.length} names only, not on a larger menu.</li>
+        <li>Quality is measured on today's {nameCount} names only, not on a larger menu.</li>
       </ul>
     </main>
   );
