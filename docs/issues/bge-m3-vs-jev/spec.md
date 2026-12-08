@@ -135,6 +135,7 @@ The page shows the numbers and gives no pass or fail. The person reads them and 
 - Claude suggested 10 base queries, which the person picked: ซีฟู้ด (category); อ่านหนังสือสอบอยู่ดึกๆ, เพื่อนมาบ้านหลายคน, เพิ่งออกกำลังกายเสร็จ and ดูบอลกับเพื่อน (situation); and all 5 negation queries: ไม่กินเนื้อ, แพ้อาหารทะเล, เบื่อข้าวแล้ว ขออย่างอื่น, อยากดื่มอะไรเย็นๆ แต่ไม่เอากาแฟ and ช่วงนี้งดน้ำตาล. The person wrote every answer key. The page must state this.
 - The query type "category" replaced "vague want" before any arm ran on a base query.
 - The key of เผ็ด changed after the arms had run: ลาบหมู, ลาบเป็ด, น้ำตกเนื้อ and ส้มตำลาว became must show, on 2026-12-08. The page states this.
+- The key of เพิ่งออกกำลังกายเสร็จ was widened after the arms had run, on 2026-12-08, from marks Claude suggested and the person accepted: 5 more must show and 22 either. Claude had seen that all arms scored about zero on it. The page states this.
 - The feasibility check must use queries that are not among the base queries.
 - `research/charts` holds an earlier flow chart of this test. It shows 95 menu items, three arms and a verdict step, all now outdated. Update or delete it.
 - Background: `research/search-evaluation-metrics.md`, `research/open-ended-food-query-understanding.md`.

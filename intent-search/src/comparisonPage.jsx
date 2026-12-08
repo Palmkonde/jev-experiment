@@ -23,7 +23,7 @@ const REFERENCE_DIFFERENCE = -0.05;
 const COMPARE = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25']];
 const KINDS = { typo: 'Typo', english: 'English', romanized: 'Romanized Thai', chatty: 'Long chatty sentence' };
 const MARKS = { mustShow: '✓ must show', mustHide: '✕ must hide', either: '~ either' };
-// The base queries Claude suggested and the person picked (the spec's further notes). Every answer key is the person's.
+// The base queries Claude suggested and the person picked (the spec's further notes).
 const SUGGESTED = [
   'ซีฟู้ด',
   'อ่านหนังสือสอบอยู่ดึกๆ', 'เพื่อนมาบ้านหลายคน', 'เพิ่งออกกำลังกายเสร็จ', 'ดูบอลกับเพื่อน',
@@ -93,19 +93,24 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <h2>Search quality</h2>
       <p>
         Each arm orders all {nameCount} menu item names, with their tags beside them, for the whole query as typed. {rows.length} base queries, each
-        with an answer key written by hand before any arm ran on it, except for the change below. Jev ran {jev.runs} times per query and per query variant: its number is the mean across runs, with
+        with an answer key written by hand before any arm ran on it, except for the two changes below. Jev ran {jev.runs} times per query and per query variant: its number is the mean across runs, with
         the lowest and highest run in brackets.
       </p>
       <p>
         Claude suggested {SUGGESTED.length} of the base queries and the person picked them: ซีฟู้ด (category); อ่านหนังสือสอบอยู่ดึกๆ,
         เพื่อนมาบ้านหลายคน, เพิ่งออกกำลังกายเสร็จ and ดูบอลกับเพื่อน (situation); and all 5 negation queries. The person wrote the other{' '}
-        {rows.length - SUGGESTED.length} queries and every answer key. The query type "category" replaced "vague want" before any arm ran on a base query.
+        {rows.length - SUGGESTED.length} queries. The person wrote every answer key, except for the marks Claude suggested for one (below). The query type "category" replaced "vague want" before any arm ran on a base query.
       </p>
 
       <p>
-        <strong>One answer key changed after the results were seen.</strong> On เผ็ด, ลาบหมู, ลาบเป็ด, น้ำตกเนื้อ and ส้มตำลาว went from must hide to
-        must show. Claude pointed them out, by their เผ็ด tag and the arms' results, and the person said they had likely been missed. The other keys
-        were not rechecked this way.
+        <strong>Two answer keys changed after the results were seen.</strong> On เผ็ด, ลาบหมู, ลาบเป็ด, น้ำตกเนื้อ and ส้มตำลาว went from must hide to
+        must show. Claude pointed them out, by their เผ็ด tag and the arms' results, and the person said they had likely been missed.
+      </p>
+      <p>
+        On เพิ่งออกกำลังกายเสร็จ, the key had one must-show name, ชาเขียวร้อน, and no either name. The person asked to widen it without fatty food.
+        Claude suggested 5 more must-show and 22 either names, and the person accepted them as suggested. Claude judged from the names, not from
+        any arm's list, but had seen that all three arms scored about zero on this query. This key is weaker evidence than the others. No other
+        key was rechecked in either way.
       </p>
 
       <h3>Overall: {overallQueries} base queries, negation left out</h3>
