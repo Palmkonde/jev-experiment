@@ -1,0 +1,11 @@
+flowchart TD
+  A["Task: pick from a fixed set of answers"] --> B{"Rules alone hit your accuracy<br/>target on labelled data?"}
+  B -- Yes --> R["No model: if-else / regex"]
+  B -- No --> C["Keep rules as a pre-filter,<br/>send the rest on"]
+  C --> D{"Needs text output, multi-step reasoning,<br/>fine-tuning, or on-prem?"}
+  D -- Yes --> S["SLM + guard"]
+  D -- No --> E{"Labelled test:<br/>N·(Δerr·c_err + Δdefer·c_H) > ΔF ?"}
+  E -- Yes --> S
+  E -- No --> F{"N > N*(T) ≈ 1.4e10 / T<br/>and your GPUs keep up?"}
+  F -- Yes --> P["SLM + guard (on price)"]
+  F -- No --> J["JEV"]
