@@ -1,0 +1,47 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+    rankSpacing: 30
+---
+flowchart TD
+  subgraph SETUP["1. Fix everything before any run"]
+    Q["About 50 queries, about 10 per query type<br/>(English, romanized, vague concept, ...)"]
+    K["Answer key per query, written blind:<br/>must show / must hide / either"]
+    V["Verdict rule written down"]
+    Q --> K --> V
+  end
+
+  I["Same input for every arm:<br/>each query + all 95 menu items as name (tags)"]
+  V --> I
+
+  subgraph RUN["2. Each arm orders the menu items, none hides any"]
+    B["BM25<br/>(the floor)"]
+    M["BGE-M3<br/>cosine similarity"]
+    J["Jev relatedness<br/>5 runs, one pinned version"]
+  end
+  I --> B & M & J
+
+  subgraph SCORE["3. Score per query"]
+    C["Remove 'either' items from each ordered list"]
+    S["R-precision (decides)<br/>AP (secondary)<br/>Jev: mean and min–max of 5 runs"]
+    C --> S
+  end
+  B & M & J --> C
+  M & J --> L["Latency p50 / p95<br/>Cost per 1,000 searches"]
+
+  subgraph VERDICT["4. Verdict"]
+    F{"Does BGE-M3 or Jev<br/>beat BM25?"}
+    N["Neither is worth adding<br/>on this query set"]
+    D["R-precision difference per query, Jev − BGE-M3:<br/>mean with bootstrap 95% interval"]
+    E{"Interval<br/>excludes 0?"}
+    W["Higher tool is better<br/>on quality"]
+    T["No difference shown:<br/>cost and latency decide"]
+    F -- No --> N
+    F -- Yes --> D --> E
+    E -- Yes --> W
+    E -- No --> T
+  end
+  S --> F
+  L --> R
+  N & W & T --> R["Report: quality overall and per query type,<br/>beside latency and cost"]

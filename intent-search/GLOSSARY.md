@@ -191,6 +191,22 @@ _Avoid_: knob, parameter, setting
 A query or basket with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it.
 _Avoid_: fixture, test row, benchmark query
 
+**Base query**:
+A planted case's query that has query variants.
+_Avoid_: original query, canonical query, seed query
+
+**Query variant**:
+Another way of typing a base query's want, such as with a typo, in English or in romanized Thai. It shares the base query's answer key.
+_Avoid_: paraphrase (it covers only rewording), noisy query, augmentation
+
+**Run-to-run variation**:
+Different answers from Jev to the same request on different runs. It is not what query variants test.
+_Avoid_: randomness, noise, variance
+
+**Query type**:
+The kind of want a base query expresses, such as an ingredient or a situation.
+_Avoid_: category (that is a restaurant's), slice
+
 **Answer key**:
-A planted case's expected outcome, written by hand: which menu items the query must show, which it must hide, and which may go either way and are not scored. It is written from what the query asks, never from the menu items' tags.
+A planted case's expected outcome, written by hand: which menu items the query must show, which it must hide, and which may go either way and are not scored. It is written from what the query asks, never from the menu items' tags. Where menu items are only ordered, never hidden, must show means ordered ahead of the ones it must hide.
 _Avoid_: gold set, ground truth, expected list
