@@ -6,11 +6,15 @@ See [the spec](../spec.md). Terms follow `intent-search/GLOSSARY.md`.
 
 **Blocked by:** 01.
 
-**Status:** ready-for-human
+**Status:** resolved
 
-- [ ] The sheet lists the 85 names with their tags; only must-show and either names are marked, the rest are must hide
-- [ ] 5 base queries each: a food by name, an ingredient, a taste or temperature or cooking method, a category, a situation, negation
-- [ ] None repeats an earlier planted case or a query used in 01
-- [ ] Every key has at least one must-show name
-- [ ] The queries and keys are saved with the app, not under `docs/issues/`
-- [ ] They are committed before any arm runs on them
+- [x] The sheet lists the 85 names with their tags; only must-show and either names are marked, the rest are must hide
+- [x] 5 base queries each: a food by name, an ingredient, a taste or temperature or cooking method, a category, a situation, negation
+- [x] None repeats an earlier planted case or a query used in 01
+- [x] Every key has at least one must-show name
+- [x] The queries and keys are saved with the app, not under `docs/issues/`
+- [x] They are committed before any arm runs on them
+
+## Comments
+
+The keys are in `intent-search/bge-m3-vs-jev/base-queries.json`, built from `base-queries.csv` by `sheet.js check`. The person wrote every mark; the agent cleared marks in one column only where the person asked. Claude suggested 10 of the 30 queries, all 5 negation ones included (see the spec's further notes).
