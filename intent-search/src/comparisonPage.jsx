@@ -86,13 +86,19 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <h2>Search quality</h2>
       <p>
         Each arm orders all {nameCount} menu item names, with their tags beside them, for the whole query as typed. {rows.length} base queries, each
-        with an answer key written by hand before any arm ran on it. Jev ran {jev.runs} times per query: its number is the mean across runs, with
+        with an answer key written by hand before any arm ran on it, except for the change below. Jev ran {jev.runs} times per query: its number is the mean across runs, with
         the lowest and highest run in brackets.
       </p>
       <p>
         Claude suggested {SUGGESTED.length} of the base queries and the person picked them: ซีฟู้ด (category); อ่านหนังสือสอบอยู่ดึกๆ,
         เพื่อนมาบ้านหลายคน, เพิ่งออกกำลังกายเสร็จ and ดูบอลกับเพื่อน (situation); and all 5 negation queries. The person wrote the other{' '}
         {rows.length - SUGGESTED.length} queries and every answer key. The query type "category" replaced "vague want" before any arm ran on a base query.
+      </p>
+
+      <p>
+        <strong>One answer key changed after the results were seen.</strong> On เผ็ด, ลาบหมู, ลาบเป็ด, น้ำตกเนื้อ and ส้มตำลาว went from must hide to
+        must show. Claude pointed them out, by their เผ็ด tag and the arms' results, and the person said they had likely been missed. The other keys
+        were not rechecked this way.
       </p>
 
       <h3>Overall: {overallQueries} base queries, negation left out</h3>
