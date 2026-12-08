@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    participant S as Dev server
+    participant D as intent.db
+    participant T as Tokenizer server (Python)
+    participant M as BGE-M3 (BAAI/bge-m3, in the tokenizer server)
+
+    Note over T,M: At start: load BGE-M3 beside AttaCut (download once)
+
+    Note over S,M: When: rebuildDb, a kept tag changes, or a menu item is added or renamed
+    S->>D: Read each menu item with its food types, kept tags, restaurant categories
+    D-->>S: 95 rows
+    S->>S: Build one text per menu item:<br/>name (tags) · food types · categories
+    Note right of S: ส้มตำปูปลาร้า (ปู เผ็ด) · ส้มตำ · อาหารอีสาน<br/>ส้มตำไทย (เผ็ด) · ส้มตำ · ข้าวมันไก่/ไก่ทอด
+    S->>T: POST /embed { texts: 95 texts }
+    T->>M: encode(texts), normalized
+    M-->>T: One vector per text
+    T-->>S: 95 vectors
+    S->>D: Store in menu_item_vector (menu_item_id, text, model, vector)
+    Note over S,D: The stored text shows what each vector means, model says which BGE-M3 made it

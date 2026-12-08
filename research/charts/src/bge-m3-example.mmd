@@ -1,0 +1,13 @@
+flowchart TD
+    Q["Query: อะไรเปรี้ยวๆ ไม่เผ็ด"] --> SP["Split at negation words<br/>outside: อะไรเปรี้ยวๆ · inside: เผ็ด"]
+    SP -->|inside| TV["Typed value: unwanted tag เผ็ด"]
+    SP -->|outside| LO["No food type, tag or concept found<br/>เปรี้ยว is not in the vocabulary"]
+    TV --> HC["Step 3, hard constraint: hide every menu item tagged เผ็ด<br/>9 names: ส้มตำไทย, ส้มตำปูปลาร้า, ส้มตำลาว, ลาบหมู, ลาบเป็ด,<br/>น้ำตกหมู, น้ำตกเนื้อ, ต้มแซ่บกระดูกอ่อน, ก๋วยเตี๋ยวต้มยำ"]
+    HC --> SV["Survivors: menu items without เผ็ด<br/>e.g. น้ำมะนาวโซดา, น้ำกระเจี๊ยบ (หวาน เย็น),<br/>ข้าวมันไก่ต้ม (ต้ม ไก่),<br/>ต้มยำกุ้งน้ำข้น, ต้มยำไก่: เผ็ด not kept, ticket 09"]
+    LO --> LX["FTS5 on อะไรเปรี้ยวๆ<br/>no menu item text holds it: lexical rank empty"]
+    LO --> DN["BGE-M3 on อะไรเปรี้ยวๆ<br/>cosine against each survivor's text"]
+    SV --> LX
+    SV --> DN
+    LX --> RRF["RRF: only the dense rank counts here"]
+    DN --> RRF
+    RRF --> OUT["Expected top, not measured:<br/>ต้มยำกุ้งน้ำข้น, ต้มยำไก่, น้ำมะนาวโซดา, น้ำกระเจี๊ยบ<br/>The ต้มยำ names are spicy but survive:<br/>a missing tag, which the dense rank cannot fix"]

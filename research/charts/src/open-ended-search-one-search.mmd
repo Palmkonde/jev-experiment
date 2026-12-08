@@ -1,0 +1,58 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant P as Search page
+    participant S as Dev server
+    participant T as Tokenizer server (Python)
+    participant J as Jev API
+    participant D as intent.db
+
+    U->>P: Query, filter buttons
+    P->>S: Query, filters
+
+    Note over S,T: Step 1 Normalize
+    S->>T: Query
+    Note right of T: PyThaiNLP normalize, maiyamok<br/>eng_to_thai only when all Latin and no alias matches
+    T-->>S: Normalized text, AttaCut words
+    S->>D: Alias lookup per word
+    D-->>S: Words rewritten to Thai keywords (somtum to ส้มตำ)
+
+    Note over S,D: Step 2 Read typed values, with negation scope
+    S->>S: Split at negation words (A14 A15), now also ไม่ใส่, ไม่เอา before a tag or ingredient
+    S->>D: Look up both parts: food types, tags, concepts, categories, price words
+    D-->>S: Wanted values, unwanted values, price cap, leftover words
+
+    opt J2 Jev slot: Leftover words outside negation, and no cached answer
+        S->>J: One noul per vocabulary item about the leftover words
+        J-->>S: Probabilities, cached by normalized query
+        Note right of S: Over the cut: add the value as wanted<br/>Jev can only pick from the vocabulary
+    end
+
+    Note over S,D: Step 3 Hard constraints, typed values only
+    S->>D: SQL on menu_item_food_type, menu_item_tag, restaurant_category<br/>plus ราคาไม่เกิน (or the price word cap) and ส่งภายใน
+    D-->>S: Menu items that survive
+
+    opt J4 Jev slot: Leftover words inside negation (e.g. ไม่ใส่ผักชี)
+        S->>J: Unwanted question per unique menu item name (today's chart 5)
+        J-->>S: Unwanted probability per name
+        Note right of S: Over A19: hide the menu item
+    end
+
+    Note over S,T: Step 4 Rank the survivors, hybrid
+    par Lexical
+        S->>D: FTS5 trigram match, bm25()
+        D-->>S: Lexical rank
+    and Dense, BGE-M3 (section 3b)
+        S->>T: Text outside negation, ids of the survivors
+        T-->>S: Dense rank by cosine
+    end
+    S->>S: Fuse the two ranks with RRF, k = 60
+
+    opt J3 Jev slot: step 5, Rerank the top 20 to 50
+        S->>J: Relatedness question per unique name (today's chart 5)
+        J-->>S: Relatedness per name
+        Note right of S: Reorders only, hides nothing
+    end
+
+    S-->>P: Menu item cards, recommended restaurants
+    P-->>U: Results, leftover words shown

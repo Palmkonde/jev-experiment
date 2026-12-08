@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    participant S as Dev server
+    participant D as intent.db
+    participant T as Tokenizer server (Python)
+    participant M as BGE-M3
+
+    Note over S,D: Before: steps 1 to 3 of chart 2 give the text outside negation,<br/>the text inside negation, and the menu items that survive the hard constraints
+
+    alt Text outside negation is empty (e.g. ไม่เผ็ด)
+        Note over S,M: No dense rank: lexical rank and today's sort only
+    else Text outside negation is not empty
+        S->>T: POST /dense-rank { text: text outside negation, ids: survivors }
+        Note over S,T: Never the text inside negation: its vector is close to what it rejects
+        T->>M: encode(text), normalized
+        M-->>T: Query vector
+        T->>D: Vectors of the survivors (menu_item_vector)
+        D-->>T: Up to 95 vectors
+        T->>T: Cosine = dot product of normalized vectors<br/>brute force, no vector index at 95 menu items
+        T-->>S: Survivor ids in cosine order, with the cosine
+    end
+
+    par Lexical, the same survivors
+        S->>D: FTS5 trigram match on the same text, bm25()
+        D-->>S: Lexical rank (may be empty)
+    end
+
+    S->>S: RRF score = 1/(60 + lexical rank) + 1/(60 + dense rank)<br/>a list that misses an id adds 0
+    S->>S: Sort survivors by RRF score, then cheapest, then fastest
+    Note over S,M: Dense rank orders the menu items only. It hides nothing:<br/>hiding comes from typed values in step 3 (and J4)

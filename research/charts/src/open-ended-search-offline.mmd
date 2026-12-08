@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor R as Person (owner or reviewer)
+    participant S as Dev server
+    participant T as Tokenizer server (Python)
+    participant J as Jev API
+    participant D as intent.db
+
+    Note over R,D: Vocabulary kept by hand: concept table (อาหารอีสาน, เส้น, ของหวาน, กับข้าว), price words
+    R->>S: New concept row, or new price word
+    S->>D: Store
+
+    S->>T: Candidate aliases for each vocabulary word
+    Note right of T: PyThaiNLP romanization, known misspellings, English names
+    T-->>S: Candidates, e.g. somtum, som tam, papaya salad for ส้มตำ
+
+    opt J1 Jev slot: check suggestions
+        S->>J: One noul per (menu item name, tag), incl. new kinds: course, region
+        J-->>S: Probabilities, as in ticket 09 (0.929 pooled R-precision)
+        S->>J: One noul per candidate alias: is this a name for ส้มตำ?
+        J-->>S: Probabilities
+        S->>J: One noul per (concept, food type or dish): is ส้มตำ an อาหารอีสาน dish?
+        J-->>S: Probabilities
+    end
+
+    S-->>R: Suggested tags, aliases, concept rows
+    R->>S: Keep or drop each one
+    Note over R,D: Dietary tags (ฮาลาล, เจ, มังสวิรัติ) are declared by the owner only, never suggested
+    S->>D: Store kept tags, aliases, concept rows
+
+    S->>T: Text of each menu item: name (tags) · food type · category
+    T-->>S: BGE-M3 vector per menu item
+    S->>D: Store vectors, rebuild FTS5 trigram index
