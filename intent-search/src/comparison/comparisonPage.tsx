@@ -18,7 +18,7 @@ type Measured = Record<'rPrecision' | 'averagePrecision', number> & { range?: Re
 type Row = { key: string; cells: ReactNode[]; measures: Measured };
 
 const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev', combined: 'Combined' };
-// The combined arm (the spec's arms): jev-growth.js and arms.py use the same 20.
+// The combined arm: BGE-M3's top 20 ordered by Jev. arms.py (COMBINED_TOP) times a search with the same 20.
 const COMBINE = { first: 'bge-m3', then: 'jev', top: 20 };
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };

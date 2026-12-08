@@ -104,10 +104,12 @@ for (const size of saved.sizes) {
   if (names.length !== size.names) throw new Error('generated-names.json is short: run names.js');
   if (size.searches.length >= SEARCHES) continue;
   const retriever = COMBINED ? startRetriever(size.names) : null;
-  if (retriever) saved.retriever = await retriever.ready();
-  // Untimed: opens the connection, as the local arms warm up. The combined arm warms both halves with a whole search.
-  if (retriever) await search(queries[0], names, retriever);
-  else await ask(queries[0], names.slice(0, 1));
+  // The first search of each kind is untimed: it opens the connection, as the local arms warm up. The combined arm
+  // warms both its halves with a whole search.
+  if (retriever) {
+    saved.retriever = await retriever.ready();
+    await search(queries[0], names, retriever);
+  } else await ask(queries[0], names.slice(0, 1));
   while (size.searches.length < SEARCHES) {
     await sleep(PAUSE_MS);
     const done = await search(queries[size.searches.length % queries.length], names, retriever);

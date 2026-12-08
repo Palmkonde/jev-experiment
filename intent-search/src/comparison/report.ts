@@ -86,7 +86,8 @@ export function buildReport<S extends GrowthSize>({
         const [few, many] = [runs.length, runCount[arm]].sort((a, b) => a - b);
         throw new Error(`${arm} has ${few} runs on "${query}" and ${many} on another query`);
       }
-      const mean = Object.fromEntries(names.map((n) => [n, average(runs.map((r) => r[n]!))]));
+      // Rounded, so that floating point noise does not part names whose means are equal.
+      const mean = Object.fromEntries(names.map((n) => [n, Number(average(runs.map((r) => r[n]!)).toFixed(12))]));
       return [arm, { measuredRuns: runs.map((score) => measures(judged, mustShow, score)), ...topNames(names, mustShow, either, mean) }] as const;
     });
     return Object.fromEntries(perArm);

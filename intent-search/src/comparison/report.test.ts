@@ -358,6 +358,13 @@ describe('buildReport combined arm', () => {
     expect(report.variants.kinds.map((k) => k.arms.combined.rPrecision)).toEqual([1, 1, 1, 1]);
   });
 
+  it('gives names with the same mean across runs the same places, whatever order floating point added them in', () => {
+    // Both a and b average 0.2 over the runs; added as numbers, the two sums differ in the last digit.
+    const run = (a, b) => jevRun({ a, b, c: 0, d: 0 });
+    const { jev, combined } = build({ q: [run(0.1, 0.3), run(0.2, 0.2), run(0.3, 0.1)] }).queries[0].arms;
+    for (const { top } of [jev, combined]) expect(top.slice(0, 2).map((t) => [t.place, t.lastPlace])).toEqual([[1, 2], [1, 2]]);
+  });
+
   it('names the arm whose score is missing, not the combined arm', () => {
     expect(() => build({})).toThrow('jev has no score for "a" on "q"');
   });
