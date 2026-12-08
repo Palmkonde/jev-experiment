@@ -318,3 +318,47 @@ describe('buildReport query variants', () => {
     expect(() => build(scores(), [{ ...variants[0], typo: 'two' }, ...variants.slice(1)])).toThrow('"two" is typed twice');
   });
 });
+
+describe('buildReport combined arm', () => {
+  const names = ['a', 'b', 'c', 'd'];
+  const retriever = { a: 0.9, b: 0.8, c: 0.7, d: 0.6 };
+  const jevRun = (relatedness) => ({ model: 'jev-1', inputTokens: 1, outputTokens: 1, relatedness });
+  const build = (runs, extra?: object) =>
+    buildReport({
+      names,
+      queries: [{ query: 'q', mustShow: ['b'], either: [] }],
+      scores: { 'bge-m3': { q: retriever } },
+      jev: { pricePerMillionInputTokens: 0.042, runs },
+      combine: { first: 'bge-m3', then: 'jev', top: 2 },
+      ...extra,
+    });
+
+  it("orders the retriever's top names by relatedness, and leaves the rest after them in the retriever's order", () => {
+    // d has the highest relatedness and c more than a, but neither is in the top 2.
+    const { top } = build({ q: [jevRun({ a: 0.1, b: 0.5, c: 0.2, d: 0.99 })] }).queries[0].arms.combined;
+    expect(top.map((t) => t.name)).toEqual(['b', 'a', 'c', 'd']);
+  });
+
+  it('has one ordering for each Jev run, and enters the differences like any arm', () => {
+    const right = jevRun({ a: 0.1, b: 0.5, c: 0, d: 0 });
+    const wrong = jevRun({ a: 0.5, b: 0.1, c: 0, d: 0 });
+    const report = build({ q: [right, wrong] }, { compare: [['combined', 'bge-m3']] });
+    expect(report.overall.combined.rPrecision).toBe(0.5);
+    expect(report.overall.combined.range.rPrecision).toEqual([0, 1]);
+    expect(report.differences[0].rPrecision.mean).toBe(0.5);
+  });
+
+  it('orders the query variants too', () => {
+    const texts = ['q', 't', 'e', 'r', 'c'];
+    const run = jevRun({ a: 0.1, b: 0.5, c: 0, d: 0 });
+    const report = build(Object.fromEntries(texts.map((t) => [t, [run]])), {
+      variants: [{ query: 'q', typo: 't', english: 'e', romanized: 'r', chatty: 'c' }],
+      scores: { 'bge-m3': Object.fromEntries(texts.map((t) => [t, retriever])) },
+    });
+    expect(report.variants.kinds.map((k) => k.arms.combined.rPrecision)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('names the arm whose score is missing, not the combined arm', () => {
+    expect(() => build({})).toThrow('jev has no score for "a" on "q"');
+  });
+});

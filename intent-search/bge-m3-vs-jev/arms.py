@@ -5,6 +5,7 @@ uv run python arms.py          BM25 and BGE-M3 order names.json for every query 
 uv run python arms.py bge-m3   checks that BGE-M3 runs here, into bge-m3-check.json
 uv run python arms.py tags     BGE-M3 scores every tag in tags.json for every name, into tag-scores.json
 uv run python arms.py growth   times BM25 and BGE-M3 searches on larger menus (generated-names.json), into growth-local.json
+uv run python arms.py serve N  for jev-growth.js: BGE-M3's top 20 of a menu of N names, for each query line on stdin
 """
 import json
 import math
@@ -21,6 +22,7 @@ BGE_M3 = "BAAI/bge-m3"
 K1, B = 1.2, 0.75
 SIZES = (85, 1000, 10_000)
 SEARCHES = 20
+COMBINED_TOP = 20
 
 
 def read(file):
@@ -212,6 +214,19 @@ def measure_bge_m3(size):
     )
 
 
+def serve(size):
+    """The first half of the combined arm's search. The menu is embedded once, before the first query."""
+    names = menu_of(size)
+    folder, model, embed, _ = load_bge_m3()
+    vectors = embed(names)
+    # Replies start with "TOP ": libraries may print lines of their own.
+    print("TOP " + json.dumps({"device": str(model.device), "revision": folder.name}), flush=True)
+    for line in sys.stdin:
+        similarity = vectors @ embed([json.loads(line)])[0]
+        top = [names[i] for i in similarity.argsort()[::-1][:COMBINED_TOP]]
+        print("TOP " + json.dumps(top, ensure_ascii=False), flush=True)
+
+
 def run_growth():
     self_check()
     sizes = []
@@ -236,5 +251,5 @@ def run_growth():
 
 if __name__ == "__main__":
     mode, *rest = sys.argv[1:] or [""]
-    modes = {"": run_queries, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3}
+    modes = {"": run_queries, "bge-m3": check_bge_m3, "tags": run_tags, "growth": run_growth, "bge-m3-size": measure_bge_m3, "serve": serve}
     modes[mode](*map(int, rest))

@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 import baseQueries from '../../bge-m3-vs-jev/base-queries.json';
 import jevBase from '../../bge-m3-vs-jev/jev-base.json';
 import jevGrowth from '../../bge-m3-vs-jev/growth-jev.json';
+import combinedGrowth from '../../bge-m3-vs-jev/growth-combined.json';
 import localGrowth from '../../bge-m3-vs-jev/growth-local.json';
 import names from '../../bge-m3-vs-jev/names.json';
 import throwawayQueries from '../../bge-m3-vs-jev/queries.json';
@@ -10,13 +11,15 @@ import queryVariants from '../../bge-m3-vs-jev/query-variants.json';
 import localScores from '../../bge-m3-vs-jev/scores.json';
 import tagScores from '../../bge-m3-vs-jev/tag-scores.json';
 import tags from '../../bge-m3-vs-jev/tags.json';
-import { buildReport } from './report.ts';
+import { buildReport, IN_TOP } from './report.ts';
 
 type Report = ReturnType<typeof build>;
 type Measured = Record<'rPrecision' | 'averagePrecision', number> & { range?: Record<'rPrecision' | 'averagePrecision', number[]> };
 type Row = { key: string; cells: ReactNode[]; measures: Measured };
 
-const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev' };
+const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev', combined: 'Combined' };
+// The combined arm (the spec's arms): jev-growth.js and arms.py use the same 20.
+const COMBINE = { first: 'bge-m3', then: 'jev', top: 20 };
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
 type Measure = keyof typeof MEASURES;
@@ -26,7 +29,7 @@ const JEV_PRICE = 0.042;
 const REFERENCE_MS = 1000;
 // Written down before any arm ran on the base queries: a reference, not a pass mark.
 const REFERENCE_DIFFERENCE = -0.05;
-const COMPARE: [string, string][] = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25']];
+const COMPARE: [string, string][] = [['jev', 'bge-m3'], ['bge-m3', 'bm25'], ['jev', 'bm25'], ['combined', 'bm25']];
 const KINDS: Record<string, string> = { typo: 'Typo', english: 'English', romanized: 'Romanized Thai', chatty: 'Long chatty sentence' };
 const MARKS: Record<string, string> = { mustShow: '✓ must show', mustHide: '✕ must hide', either: '~ either' };
 // The base queries Claude suggested and the person picked (the spec's further notes).
@@ -45,6 +48,9 @@ const signed = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
 // The mean, with the lowest and highest run in brackets when there are several.
 const measure = (measured: Measured, m: Measure) => `${twoPlaces(measured[m])}${measured.range ? ` (${measured.range[m].map(twoPlaces).join('–')})` : ''}`;
 const interval = ({ mean, low, high }: { mean: number; low: number; high: number }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
+// The combined arm's score is an order key: say whose score it holds.
+const shownScore = (arm: string, score: number) =>
+  arm !== 'combined' ? score.toFixed(3) : score >= IN_TOP ? `Jev ${(score - IN_TOP).toFixed(3)}` : `BGE-M3 ${score.toFixed(3)}`;
 const failures = (failed: Record<string, number>) =>
   Object.entries(failed).map(([why, n]) => `${why === '429' ? '429 rate limit' : why} × ${n}`).join(', ') || 'none';
 
@@ -57,12 +63,17 @@ const build = () =>
     scores: localScores.scores,
     jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
     compare: COMPARE,
+    combine: COMBINE,
     tags: { tags: tags.tags, kept: tags.kept, scores: { jev: tags.jev, 'bge-m3': tagScores.scores } },
     growth: {
       pricePerMillionInputTokens: JEV_PRICE,
       sizes: localGrowth.sizes.map((size) => ({
         ...size,
-        searches: { ...size.searches, jev: jevGrowth.sizes.find((j) => j.names === size.names)!.searches },
+        searches: {
+          ...size.searches,
+          jev: jevGrowth.sizes.find((j) => j.names === size.names)!.searches,
+          combined: combinedGrowth.sizes.find((c) => c.names === size.names)!.searches,
+        },
       })),
     },
   });
@@ -73,7 +84,7 @@ export function ComparisonPage() {
     <main lang="en">
       <header>
         <h1>BGE-M3 vs Jev</h1>
-        <p>Search quality on the base queries and their query variants, menu growth and tag suggestion. The combined arm is not run yet. There is no pass or fail.</p>
+        <p>Search quality on the base queries and their query variants, menu growth and tag suggestion. There is no pass or fail.</p>
       </header>
 
       <Quality {...report} variants={report.variants!} jev={report.jev!} />
@@ -122,6 +133,13 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
         Claude suggested 5 more must-show and 22 either names, and the person accepted them as suggested. Claude judged from the names, not from
         any arm's list, but had seen that all three arms scored about zero on this query. This key is weaker evidence than the others. No other
         key was rechecked in either way.
+      </p>
+
+      <p>
+        The combined arm: BGE-M3 picks its top {COMBINE.top} names, Jev's relatedness orders them, and the other names follow in BGE-M3's order.
+        Its quality is computed from the saved scores of those two arms, one order per Jev run, with no call of its own. A check before the runs
+        found no change in a name's relatedness from the other names in its request that it could detect, on 3 queries; that does not show there
+        is none.
       </p>
 
       <h3>Overall: {overallQueries} base queries, negation left out</h3>
@@ -186,7 +204,8 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
         Open a query to see what each arm put first: its first 10 places, or R places when R is larger, with a line after place R. Either names take
         no place. Its query variants open below the base query's lists. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
         A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
-        relatedness of its runs, so Jev's list is not the order of any one run.
+        relatedness of its runs, so Jev's list is not the order of any one run. The combined arm shows Jev's mean relatedness for BGE-M3's top{' '}
+        {COMBINE.top} names and BGE-M3's similarity for the rest.
       </p>
       {rows.map((q) => <QueryView key={q.query} {...q} />)}
 
@@ -316,11 +335,11 @@ function TopNames({ arms, mustShow }: { arms: Report['queries'][number]['arms'];
               >
                 <span>{t.place === null ? '–' : t.place === t.lastPlace ? t.place : `${t.place}–${t.lastPlace}`}</span>
                 <span lang="th">{t.name}</span>
-                <span>{MARKS[t.mark]} · {t.score.toFixed(3)}</span>
+                <span>{MARKS[t.mark]} · {shownScore(arm, t.score)}</span>
               </li>
             ))}
           </ol>
-          {tied && <p className="calc">Then {tied.names} names tied at {tied.score.toFixed(3)}, {tied.mustShow} of them must show.</p>}
+          {tied && <p className="calc">Then {tied.names} names tied at {shownScore(arm, tied.score)}, {tied.mustShow} of them must show.</p>}
         </section>
       ))}
     </div>
@@ -360,6 +379,12 @@ function Growth({ sizes, models }: NonNullable<Report['growth']>) {
         <li>Measured on an Apple M2 Mac with 16 GB. p95 from 20 searches is rough: it is the second slowest of 20, or the slowest of fewer.</li>
         <li>The 20 searches cycle {throwawayQueries.length} throwaway queries. BM25 and BGE-M3 get one untimed search first; Jev's times may include opening
           connections again after the pause between searches.</li>
+        <li>
+          A combined search is timed whole, not added up: BGE-M3 reads the query and picks {COMBINE.top} names from menu vectors made beforehand,
+          then Jev is asked about those only. Run on {combinedGrowth.runDate.slice(0, 10)}, {combinedGrowth.pauseMs / 1000} s between searches.
+          BGE-M3 alone was timed with no pause between searches, and Jev alone some hours earlier, so network and machine conditions differ. The combined arm also needs everything in the
+          BGE-M3 table below, and its cost counts Jev's tokens only.
+        </li>
         <li>
           A Jev search is split into requests of up to {jevGrowth.questionsPerRequest} names, to stay under the 64k-token limit, sent in parallel and
           timed until the last one answers. Searches were {jevGrowth.pauseMs / 1000} s apart, with no retries. A search with a failed request is not

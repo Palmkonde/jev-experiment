@@ -10,6 +10,9 @@
 // `variants`: [{ query: base query, typo, english, romanized, chatty }], one per base query, scored with its answer key. Adds
 //   report.variants: { kinds: [{ kind, arms: { arm: measured and drop }, negation?: like arms }] } and, on each query,
 //   variants: [{ kind, query, arms: like the query's }]. drop is the base queries minus the variants, like a difference.
+// `combine` adds the arm `combined`: the `first` arm's `top` names ordered by the `then` arm's score, one order per run of
+// `then`, the rest after them in `first`'s order. Its scores are order keys: IN_TOP + the `then` score, else the `first` score.
+// So `then` must be a probability and `first` never reach IN_TOP, as Jev's relatedness and a cosine similarity do.
 // Every name that is neither must show nor either is must hide. Throws on a missing score or run, a key that cannot be
 // scored, a missing variant, or a text used twice.
 const MEASURES = ['rPrecision', 'averagePrecision'] as const;
@@ -18,6 +21,7 @@ const NEGATION = 'negation';
 const TOP_PLACES = 10;
 const RESAMPLES = 10_000;
 const SEED = 1;
+export const IN_TOP = 2;
 
 type Measure = (typeof MEASURES)[number];
 type Measures = Record<Measure, number>;
@@ -46,6 +50,7 @@ export function buildReport<S extends GrowthSize>({
   scores,
   jev,
   compare = [],
+  combine,
   tags,
   growth,
 }: {
@@ -56,6 +61,7 @@ export function buildReport<S extends GrowthSize>({
   scores: Record<string, Record<string, Score | Score[]>>;
   jev?: Jev;
   compare?: [string, string][];
+  combine?: { first: string; then: string; top: number };
   tags?: Tags;
   growth?: Growth<S>;
 }) {
@@ -63,6 +69,8 @@ export function buildReport<S extends GrowthSize>({
   if (jev) {
     arms.jev = Object.fromEntries(Object.entries(jev.runs).map(([query, calls]) => [query, calls.map((c) => c.relatedness)]));
   }
+  // Added last: a score missing from `first` or `then` is reported under their names before this arm is read.
+  if (combine) arms.combined = combined(arms[combine.first]!, arms[combine.then]!, names, combine.top);
   const runCount: Record<string, number> = {};
   // Every arm's runs on one text, against one answer key.
   const scoreText = (query: string, mustShow: string[], either: string[]): Scored => {
@@ -157,6 +165,18 @@ export function buildReport<S extends GrowthSize>({
     ...(tags && { tags: tagSuggestion(tags) }),
     ...(growth && { growth: menuGrowth(growth) }),
   };
+}
+
+// Names tied with the last of the top are in it too, so that list order decides none.
+function combined(first: Record<string, Score | Score[]>, then: Record<string, Score | Score[]>, names: string[], top: number) {
+  return Object.fromEntries(
+    Object.entries(first).map(([query, scores]) => {
+      const retrieved = scores as Score;
+      const cut = names.map((n) => retrieved[n]!).sort((a, b) => b - a)[top - 1] ?? -Infinity;
+      const runs = [then[query] ?? {}].flat() as Score[];
+      return [query, runs.map((run) => Object.fromEntries(names.map((n) => [n, retrieved[n]! >= cut ? IN_TOP + run[n]! : retrieved[n]!])))];
+    }),
+  );
 }
 
 // -> { base query: its variants }. Scores are saved by text, so no text may stand for two queries.

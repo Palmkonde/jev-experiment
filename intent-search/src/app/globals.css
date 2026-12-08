@@ -75,7 +75,7 @@ summary { cursor: pointer; }
 .query summary .calc { display: block; }
 .query .variant { margin-top: 10px; border-top: 1px solid #ddd; padding-top: 8px; }
 .scores + h4, h4 + .scores { margin-top: 8px; }
-.tops { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.tops { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .tops h4 { margin: 10px 0 0; }
 .tops ol { list-style: none; padding: 0; margin: 4px 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .tops li { display: grid; grid-template-columns: 3.5em minmax(0, 1fr); padding: 3px 4px; border-bottom: 1px solid #eee; }
