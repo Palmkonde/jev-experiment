@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const TYPES = ['food name', 'ingredient', 'taste/temperature/method', 'vague want', 'situation', 'negation'];
+const TYPES = ['food name', 'ingredient', 'taste/temperature/method', 'category', 'situation', 'negation'];
 const PER_TYPE = 5;
 const MARKS = { x: 'mustShow', e: 'either' };
 // Every query of an earlier planted case, test or worked example, copied by hand: docs/issues/ will be deleted.

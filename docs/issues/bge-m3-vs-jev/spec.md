@@ -21,7 +21,7 @@ The page shows the numbers and gives no pass or fail. The person reads them and 
 ### Writing the queries
 
 1. As the person comparing, I want to write 30 new base queries, 5 of each query type, so that the test covers the kinds of want people type.
-2. As the person comparing, I want the query types to be: a food by name, an ingredient, a taste or temperature or cooking method, a vague want, a situation, and negation.
+2. As the person comparing, I want the query types to be: a food by name, an ingredient, a taste or temperature or cooking method, a category (such as อาหารอีสาน), a situation, and negation.
 3. As the person comparing, I want no base query to repeat an earlier planted case, so that queries which shaped today's tags do not decide this test.
 4. As the person comparing, I want to mark only the must-show and either names, with every other name taken as must hide, so that labelling 85 names per query stays bearable.
 5. As the person comparing, I want to write every answer key before seeing any arm's output for that query, so that no model shapes the key.
@@ -132,6 +132,8 @@ The page shows the numbers and gives no pass or fail. The person reads them and 
 - Showing numbers with no fixed bar means the bar is chosen after seeing results. The −0.05 and 1 second lines are references written down beforehand.
 - 25 base queries give wide intervals. A small gap will not be settled by this test.
 - Adding base queries after seeing results must be stated on the page.
+- Claude suggested 5 base queries, which the person picked: ซีฟู้ด (category), อ่านหนังสือสอบอยู่ดึกๆ, เพื่อนมาบ้านหลายคน, เพิ่งออกกำลังกายเสร็จ and ดูบอลกับเพื่อน (situation). The person wrote every answer key. The page must state this.
+- The query type "category" replaced "vague want" before any arm ran on a base query.
 - The feasibility check must use queries that are not among the base queries.
 - `research/charts` holds an earlier flow chart of this test. It shows 95 menu items, three arms and a verdict step, all now outdated. Update or delete it.
 - Background: `research/search-evaluation-metrics.md`, `research/open-ended-food-query-understanding.md`.

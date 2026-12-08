@@ -17,3 +17,4 @@ See [the spec](../spec.md). Terms follow `intent-search/GLOSSARY.md`.
 - [ ] A view per query shows each arm's top names marked against the answer key
 - [ ] The bootstrap with a fixed seed and the negation exclusion are tested in the report builder
 - [ ] Real token use and spend are reported
+- [ ] The page states which base queries Claude suggested (see the spec's further notes)

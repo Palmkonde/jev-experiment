@@ -9,7 +9,7 @@ See [the spec](../spec.md). Terms follow `intent-search/GLOSSARY.md`.
 **Status:** ready-for-human
 
 - [ ] The sheet lists the 85 names with their tags; only must-show and either names are marked, the rest are must hide
-- [ ] 5 base queries each: a food by name, an ingredient, a taste or temperature or cooking method, a vague want, a situation, negation
+- [ ] 5 base queries each: a food by name, an ingredient, a taste or temperature or cooking method, a category, a situation, negation
 - [ ] None repeats an earlier planted case or a query used in 01
 - [ ] Every key has at least one must-show name
 - [ ] The queries and keys are saved with the app, not under `docs/issues/`
