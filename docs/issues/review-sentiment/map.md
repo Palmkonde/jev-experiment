@@ -32,13 +32,13 @@ Label: wayfinder:map
 
 - [How do other apps tell a harsh reviewer from a bad restaurant?](issues/02-harsh-reviewer-vs-bad-restaurant.md): only by comparing a reviewer's stars across restaurants (needs reviewer ids that span several restaurants); shrunk averages and medians fix small samples only; no app publishes a formula; verified purchase needs order data the mock-up lacks. Note on branch `research/harsh-reviewer-vs-bad-restaurant`.
 - [What do review sections look like in other apps?](issues/01-review-sections-in-other-apps.md): Wongnai (which LINE MAN reuses) shows an average with counts, no histogram, a sort bar and rich cards with a reviewer history and owner reply; Uber Eats shows no public list; only Google has topic chips and a labelled AI summary. No Thai delivery app's own screen was seen (text reader only), so screenshots are a separate task. Note on branch `research/review-sections-in-food-apps`.
+- [What is the baseline of sentiment analysis, and how is it judged?](issues/03-baseline.md): floor = majority class, stars only, Thai word list with negation rules; scored per class over the whole set (macro-F1, aspect "mentioned" apart from polarity, counts, planted cases in their own table); beaten = paired-bootstrap 95% interval of the macro-F1 difference from the strongest floor above zero; measured in the build, not in this map; wisesight run after as an overall-polarity sanity check, not a gate. Note on branch `research/baseline-scoring-and-public-thai-sets`.
 
 ## Not yet specified
 
 - **Timing a small model's summary.** Which small model, on which machine, with what prompt length, and the p95 method. It hangs on [What does the 500 ms p95 measure, and where is the summary written?](issues/06-latency-target.md) and [What does "really small model" mean?](issues/09-small-model.md).
 - **Checking summaries.** How a person checks that a summary says only what the reviews say, what shows when the check fails, and what shows when a restaurant has too few reviews.
 - **Review text leaving our servers.** Whether review text may go to Jev or another hosted model. It hangs on the supervisor's answer in [Ask the supervisor](issues/07-ask-supervisor.md).
-- **A second check on public data.** Whether the baseline is also run on a public Thai set such as wisesight. It hangs on [What is the baseline of sentiment analysis, and how is it judged?](issues/03-baseline.md).
 - **Storage and API.** The review table, seed file and API route. It hangs on the data and look tickets.
 - **Writing the spec.** Graduates once the tickets above are closed.
 

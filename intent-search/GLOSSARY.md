@@ -210,7 +210,7 @@ A value that changes how the search or the restaurant page behaves without chang
 _Avoid_: knob, parameter, setting
 
 **Planted case**:
-A query or basket with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it.
+A query, basket or review with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it. A planted review is one written to be hard on purpose, such as with negation, sarcasm or stars that disagree with the text.
 _Avoid_: fixture, test row, benchmark query
 
 **Base query**:
@@ -230,5 +230,9 @@ The kind of want a base query expresses, such as an ingredient or a situation.
 _Avoid_: category (that is a restaurant's), slice
 
 **Answer key**:
-A planted case's expected outcome, written by hand: which menu items the query must show, which it must hide, and which may go either way and are not scored. It is written from what the query asks, never from the menu items' tags. Where menu items are only ordered, never hidden, must show means ordered ahead of the ones it must hide.
+A planted case's expected outcome, written by hand: which menu items the query must show, which it must hide, and which may go either way and are not scored. It is written from what the query asks, never from the menu items' tags. Where menu items are only ordered, never hidden, must show means ordered ahead of the ones it must hide. For a review it is the overall **Polarity** and one polarity per **Aspect** (or not mentioned), written by hand before any method labels the text. It is one person's judgement: a score against it means "agrees with this person".
 _Avoid_: gold set, ground truth, expected list
+
+**Baseline**:
+The simple methods a labeller has to beat, scored against the **Answer key**: always the most common polarity, the stars alone, and a Thai word list with negation rules. A labeller beats the baseline only when its macro-F1 is clearly above that of the strongest of them.
+_Avoid_: benchmark, control
