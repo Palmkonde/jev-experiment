@@ -181,6 +181,28 @@ _Avoid_: relatedness, pairing score, score
 A set of menu items, none already in the basket and none the query rejects (an unwanted food type after the Regex parser, an unwanted probability over the cut after the Jev parser), whose prices bring the basket total to at least the minimum spend. The set is minimal: removing any one of them leaves the total below it. The page labels top-ups แนะนำ, but they are not recommended restaurants.
 _Avoid_: recommendation, recommended menu item, suggestion, add-on
 
+## Reviews
+
+**Review**:
+A **Reviewer**'s star rating, from 1 to 5, with written Thai text, about one **Restaurant**. A restaurant has many reviews.
+_Avoid_: comment, feedback, rating (for the stars and text together)
+
+**Reviewer**:
+The person who wrote a **Review**. One reviewer can review many restaurants.
+_Avoid_: customer, user, rater
+
+**Aspect**:
+One topic a **Review** can speak about, from a fixed list: taste, delivery speed, packaging, price and rider. Delivery speed is how fast the order really came, not the estimated **Delivery time**.
+_Avoid_: topic, feature, category (that is a restaurant's)
+
+**Polarity**:
+How a **Review** feels: positive, neutral, negative or mixed. A review has one overall polarity, and one for each **Aspect** it speaks about. An aspect it does not speak about has none.
+_Avoid_: sentiment (for the label itself), mood, score
+
+**Review summary**:
+A short Thai text saying what a **Restaurant**'s reviews mostly say.
+_Avoid_: digest, TL;DR, overview
+
 ## Tuning
 
 **Adjust point**:
