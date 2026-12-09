@@ -199,9 +199,25 @@ _Avoid_: topic, feature, category (that is a restaurant's)
 How a **Review** feels: positive, neutral, negative or mixed. A review has one overall polarity, and one for each **Aspect** it speaks about. An aspect it does not speak about has none.
 _Avoid_: sentiment (for the label itself), mood, score
 
+**Reviewer flag**:
+A mark on a **Review** whose **Reviewer** has 5 or more reviews, all with the same extreme star (1 or 5). It tells a reader the stars are probably the reviewer's habit. It never removes the review from the restaurant's average, and a reviewer with a mild habit such as always 2 stars is not flagged.
+_Avoid_: warning, spam mark, trust score
+
 **Review summary**:
 A short Thai text saying what a **Restaurant**'s reviews mostly say.
 _Avoid_: digest, TL;DR, overview
+
+**Main point**:
+What most of a **Restaurant**'s reviews agree on about one **Aspect**, worked out from the **Answer key** before any **Review summary** is written: an aspect that at least 3 reviews mention, with the **Polarity** that at least two thirds of those mentions share, or "opinions split" when none does. A summary covers a main point only if its direction matches.
+_Avoid_: key point, highlight, topic
+
+**Labeller**:
+A method that gives a **Review** its overall **Polarity** and one polarity for each **Aspect**, such as Jev, a word list or a model. A person's labels are the **Answer key**, not a labeller's. A review is not a **Query**, so a labeller is not a **Parser**.
+_Avoid_: parser (for reviews), classifier, annotator
+
+**Hand label**:
+A person's label for one field of a **Review** (the overall **Polarity** or one **Aspect**) that the **Labeller**'s top probability left under the cut. The page shows it in place of the labeller's label, marked "ตรวจโดยคน", and counts it apart. The labeller's own label is kept beside it, never overwritten.
+_Avoid_: manual label, override, correction
 
 ## Tuning
 
@@ -210,7 +226,7 @@ A value that changes how the search or the restaurant page behaves without chang
 _Avoid_: knob, parameter, setting
 
 **Planted case**:
-A query, basket or review with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it. A planted review is one written to be hard on purpose, such as with negation, sarcasm or stars that disagree with the text.
+A query, basket or review with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it. A planted review is one written to be hard on purpose, such as with negation, sarcasm or stars that disagree with the text. A planted pattern is the same for a reviewer or a restaurant: a set of reviews placed to look like a habit (a reviewer who gives 1 star everywhere) or a real fault (a restaurant that many reviewers rate low).
 _Avoid_: fixture, test row, benchmark query
 
 **Base query**:

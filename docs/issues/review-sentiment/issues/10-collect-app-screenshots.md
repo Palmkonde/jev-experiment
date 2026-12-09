@@ -1,7 +1,7 @@
 # 10: Collect screenshots of review screens in Thai delivery apps
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: none
 
 Map: [Reviews, sentiment analysis and a review summary](../map.md). Terms follow `intent-search/GLOSSARY.md`.
@@ -20,3 +20,7 @@ Take screenshots of a restaurant page's review part in LINE MAN, foodpanda, Shop
 Save the images where the prototype ticket can read them, such as `docs/issues/review-sentiment/assets/`, and name the app and the date in each file name. The answer lists which apps and screens were captured, and which could not be.
 
 The person may skip this and let the prototype rest on the Wongnai, Google Maps and Uber Eats findings only. Say so in the answer if so.
+
+## Answer
+
+Skipped by the person on 2026-12-09. No screenshots were captured. The prototype rests on the Wongnai, Google Maps and Uber Eats findings from [What do review sections look like in other apps?](01-review-sections-in-other-apps.md) only.
