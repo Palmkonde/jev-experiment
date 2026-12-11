@@ -1,41 +1,41 @@
-{"id":"r001","restaurant_id":"near-fried-chicken","reviewer_id":"u01","stars":5,"text":"ไก่ทอดหาดใหญ่หนังกรอบ เนื้อในยังฉ่ำ หอมเจียวให้มาเยอะ สั่งซ้ำแน่นอน","posted_on":"2026-03-04"}
-{"id":"r002","restaurant_id":"near-fried-chicken","reviewer_id":"u07","stars":1,"text":"ไก่เย็นชืด หนังเหนียว ส่งก็ช้า ไรเดอร์ก็ไม่โทรบอก ไม่โอเคเลย","posted_on":"2026-03-29"}
+{"id":"r001","restaurant_id":"near-fried-chicken","reviewer_id":"u01","stars":4,"text":"ไก่ทอดหาดใหญ่หนังกรอบ หอมเจียวให้มาเยอะ แต่เนื้อข้างในแห้งไปหน่อย","posted_on":"2026-03-04"}
+{"id":"r002","restaurant_id":"near-fried-chicken","reviewer_id":"u07","stars":1,"text":"ไก่เย็นชืด หนังเหนียว กล่องบางจนน้ำมันซึมเปื้อน ส่งก็ช้า ไรเดอร์ก็ไม่โทรบอก ไม่โอเคเลย","posted_on":"2026-03-29"}
 {"id":"r003","restaurant_id":"near-fried-chicken","reviewer_id":"u02","stars":4,"text":"ตอนแรกกลัวว่าจะอมน้ำมัน แต่ไม่เลี่ยนเลย ราคาก็ไม่ได้แพง","posted_on":"2026-04-17"}
-{"id":"r004","restaurant_id":"near-fried-chicken","reviewer_id":"u12","stars":2,"text":"รสชาติธรรมดา ข้าวแข็งไปหน่อย ราคานี้คาดหวังมากกว่านี้","posted_on":"2026-05-22"}
+{"id":"r004","restaurant_id":"near-fried-chicken","reviewer_id":"u12","stars":2,"text":"รสชาติธรรมดา กินได้ ราคาก็ทั่วๆ ไป","posted_on":"2026-05-22"}
 {"id":"r005","restaurant_id":"near-fried-chicken","reviewer_id":"u03","stars":4,"text":"ไก่อร่อยมาก เครื่องเทศถึง แต่รอเกือบชั่วโมงกว่าจะมาส่ง","posted_on":"2026-06-30"}
 {"id":"r006","restaurant_id":"near-fried-chicken","reviewer_id":"u05","stars":5,"text":"ชุดครอบครัวคุ้มมาก กินสี่คนอิ่มพอดี ไรเดอร์สุภาพ โทรบอกก่อนถึงด้วย","posted_on":"2026-08-11"}
 {"id":"r007","restaurant_id":"near-fried-chicken","reviewer_id":"u06","stars":5,"text":"ส่งไวมาก ยังร้อนอยู่เลย กล่องมีรูระบายอากาศ หนังไม่นิ่ม ประทับใจ","posted_on":"2026-09-25"}
 {"id":"r008","restaurant_id":"near-fried-chicken","reviewer_id":"u08","stars":3,"text":"รสชาติกลางๆ กินได้ ไม่ได้ว้าวอะไร","posted_on":"2026-11-02"}
 {"id":"r009","restaurant_id":"near-chicken-rice","reviewer_id":"u09","stars":5,"text":"ข้าวมันไก่ทอดคือจึ้งมากแม่ น้ำจิ้มตัวตึง กินแล้วฟินสุด","posted_on":"2026-02-18"}
 {"id":"r010","restaurant_id":"near-chicken-rice","reviewer_id":"u19","stars":5,"text":"อร่อยมากค่ะ ส่งเร็ว แพ็กดี พี่ไรเดอร์ก็สุภาพ ให้ห้าดาวเลย","posted_on":"2026-03-15"}
-{"id":"r011","restaurant_id":"near-chicken-rice","reviewer_id":"u10","stars":4,"text":"ข้าวมันหอม ไก่ต้มนุ่ม ราคา 55 บาทได้เยอะขนาดนี้ถือว่าคุ้ม","posted_on":"2026-04-08"}
-{"id":"r012","restaurant_id":"near-chicken-rice","reviewer_id":"u11","stars":4,"text":"น้ำซุปแยกถุงมาอย่างดี ไม่หกเลย ข้าวก็ยังอุ่น","posted_on":"2026-05-13"}
+{"id":"r011","restaurant_id":"near-chicken-rice","reviewer_id":"u10","stars":4,"text":"ข้าวมันหอม ไก่ต้มนุ่ม ราคา 50 บาทได้เยอะขนาดนี้ถือว่าคุ้ม","posted_on":"2026-04-08"}
+{"id":"r012","restaurant_id":"near-chicken-rice","reviewer_id":"u11","stars":3,"text":"ข้าวมันกับน้ำซุปรสชาติทั่วไป กินได้เรื่อยๆ","posted_on":"2026-05-13"}
 {"id":"r013","restaurant_id":"near-chicken-rice","reviewer_id":"u13","stars":3,"text":"สั่งข้าวมันไก่ต้มสองกล่องกับน้ำกระเจี๊ยบหนึ่งแก้ว ส่งที่ออฟฟิศตอนเที่ยง","posted_on":"2026-06-21"}
 {"id":"r014","restaurant_id":"near-chicken-rice","reviewer_id":"u14","stars":5,"text":"สั่งตอนพักเที่ยง สิบห้านาทีถึงแล้ว ไวมาก ไรเดอร์ยิ้มแย้มดี","posted_on":"2026-07-19"}
 {"id":"r015","restaurant_id":"near-chicken-rice","reviewer_id":"u15","stars":3,"text":"ก็โอเคตามมาตรฐานข้าวมันไก่ทั่วไป","posted_on":"2026-09-03"}
 {"id":"r016","restaurant_id":"near-chicken-rice","reviewer_id":"u16","stars":4,"text":"ไก่ทอดกรอบดี น้ำจิ้มรสจัดถูกใจ แต่รอบนี้ลืมให้แตงกวามา","posted_on":"2026-10-27"}
-{"id":"r017","restaurant_id":"far-fried-chicken","reviewer_id":"u07","stars":1,"text":"น้ำปลาเค็มจนกินไม่ได้ เสียดายเงินมาก","posted_on":"2026-03-09"}
+{"id":"r017","restaurant_id":"far-fried-chicken","reviewer_id":"u07","stars":1,"text":"น้ำปลาเค็มจนกินไม่ได้ ถุงน้ำจิ้มก็แตกเลอะ รอก็นาน เสียดายเงินมาก","posted_on":"2026-03-09"}
 {"id":"r018","restaurant_id":"far-fried-chicken","reviewer_id":"u17","stars":2,"text":"ส่งไวมากเลยค่ะ สั่งตอนเที่ยงได้กินตอนบ่ายสอง ได้ลดน้ำหนักไปในตัว","posted_on":"2026-04-02"}
 {"id":"r019","restaurant_id":"far-fried-chicken","reviewer_id":"u18","stars":4,"text":"ไก่ทอดน้ำปลา flavor ดีมาก crispy สุดๆ แต่ delivery ช้าไปนิด","posted_on":"2026-04-30"}
 {"id":"r020","restaurant_id":"far-fried-chicken","reviewer_id":"u12","stars":2,"text":"ไก่ชิ้นเล็กลงกว่าเดิม รออยู่นานด้วย ไรเดอร์หาบ้านไม่เจอแล้วยังหงุดหงิดใส่","posted_on":"2026-05-25"}
 {"id":"r021","restaurant_id":"far-fried-chicken","reviewer_id":"u20","stars":4,"text":"ไก่ทอดน้ำปลาหอมมาก เค็มกำลังดี คุ้มกับที่รอ","posted_on":"2026-07-07"}
-{"id":"r022","restaurant_id":"far-fried-chicken","reviewer_id":"u21","stars":2,"text":"ร้านอยู่ไกล มาถึงไก่หายกรอบหมดแล้ว กล่องปิดแน่นจนไอน้ำขังข้างใน ไรเดอร์ก็แวะส่งที่อื่นก่อน","posted_on":"2026-08-14"}
+{"id":"r022","restaurant_id":"far-fried-chicken","reviewer_id":"u21","stars":2,"text":"ร้านอยู่ไกล มาถึงไก่หายกรอบหมดแล้ว กล่องปิดแน่นจนไอน้ำขังข้างใน ราคาก็แพง ไรเดอร์ก็แวะส่งที่อื่นก่อน","posted_on":"2026-08-14"}
 {"id":"r023","restaurant_id":"far-fried-chicken","reviewer_id":"u22","stars":3,"text":"ข้าวมันไก่พอใช้ได้ ราคาปกติ ส่งตามเวลาที่แอปบอก","posted_on":"2026-09-30"}
 {"id":"r024","restaurant_id":"far-fried-chicken","reviewer_id":"u24","stars":5,"text":"ไรเดอร์ดีมาก ฝนตกหนักยังห่อถุงกันน้ำมาให้อย่างดี ของข้างในแห้งสนิท ไก่ก็อร่อย","posted_on":"2026-11-12"}
 {"id":"r025","restaurant_id":"kha-moo-fast","reviewer_id":"u19","stars":5,"text":"ขาหมูเปื่อยนุ่ม อร่อยที่สุด ส่งไวด้วย","posted_on":"2026-02-25"}
 {"id":"r026","restaurant_id":"kha-moo-fast","reviewer_id":"u25","stars":5,"text":"ไม่ผิดหวังเลย ขาหมูไม่มีกลิ่นสาบ ไม่ต้องรอนานอย่างที่คิด","posted_on":"2026-03-22"}
-{"id":"r027","restaurant_id":"kha-moo-fast","reviewer_id":"u12","stars":2,"text":"ผักกาดดองน้อยไป ขาหมูมีแต่มัน","posted_on":"2026-04-19"}
+{"id":"r027","restaurant_id":"kha-moo-fast","reviewer_id":"u12","stars":2,"text":"น้ำราดหอมอร่อยมาก แต่ขาหมูมีแต่มัน กินแล้วเลี่ยน","posted_on":"2026-04-19"}
 {"id":"r028","restaurant_id":"kha-moo-fast","reviewer_id":"u26","stars":5,"text":"สั่งปุ๊บมาปั๊บ ไม่ถึง 20 นาทีได้กินแล้ว ขาหมูยังร้อน ไข่พะโล้เข้าเนื้อ ไรเดอร์บริการดีมาก","posted_on":"2026-05-30"}
 {"id":"r029","restaurant_id":"kha-moo-fast","reviewer_id":"u27","stars":3,"text":"สั่งข้าวขาหมูพิเศษกับชาเย็น จ่ายผ่านแอป ฝากไว้ที่ป้อมยามหน้าหมู่บ้าน","posted_on":"2026-07-02"}
 {"id":"r030","restaurant_id":"kha-moo-fast","reviewer_id":"u28","stars":4,"text":"น้ำราดหวานเค็มกำลังดี น้ำจิ้มแยกถุงมาให้ ไม่เลอะข้าว","posted_on":"2026-08-08"}
-{"id":"r031","restaurant_id":"kha-moo-fast","reviewer_id":"u30","stars":4,"text":"ราคา 60 บาทให้เนื้อมาเยอะ อิ่มคุ้ม","posted_on":"2026-09-17"}
+{"id":"r031","restaurant_id":"kha-moo-fast","reviewer_id":"u30","stars":3,"text":"ข้าวขาหมูธรรมดา 60 บาทให้เยอะคุ้มมาก แต่สั่งพิเศษจ่ายเพิ่มอีก 20 บาทได้เนื้อเพิ่มมานิดเดียว ไม่คุ้มเลย","posted_on":"2026-09-17"}
 {"id":"r032","restaurant_id":"kha-moo-fast","reviewer_id":"u31","stars":3,"text":"ส่งเร็วใช้ได้ รสชาติก็ทั่วไป ไม่แย่ไม่ดี","posted_on":"2026-11-05"}
 {"id":"r033","restaurant_id":"kha-moo-slow","reviewer_id":"u07","stars":1,"text":"รอนานมาก ไรเดอร์ไม่สุภาพ ขาหมูเหนียว กินไม่ได้เลย","posted_on":"2026-02-10"}
 {"id":"r034","restaurant_id":"kha-moo-slow","reviewer_id":"u32","stars":2,"text":"ขาหมูไม่ได้เปื่อยอย่างที่โฆษณาเลย เคี้ยวจนเมื่อยกราม ไม่คุ้มเงินสักนิด","posted_on":"2026-03-03"}
 {"id":"r035","restaurant_id":"kha-moo-slow","reviewer_id":"u12","stars":2,"text":"น้ำราดจืด ไรเดอร์วางถุงตะแคงจนรั่วเลอะไปทั้งกล่อง","posted_on":"2026-03-28"}
 {"id":"r036","restaurant_id":"kha-moo-slow","reviewer_id":"u01","stars":1,"text":"รอชั่วโมงครึ่ง ของมาถึงเย็นหมด น้ำเก๊กฮวยหกเต็มถุง ไรเดอร์ก็ไม่ขอโทษสักคำ","posted_on":"2026-04-21"}
 {"id":"r037","restaurant_id":"kha-moo-slow","reviewer_id":"u02","stars":4,"text":"กลับมาลองอีกรอบ ดีขึ้นเยอะ ขาหมูเปื่อยนุ่มแล้ว ส่งเร็วกว่าเมื่อก่อนมาก","posted_on":"2026-09-06"}
-{"id":"r038","restaurant_id":"kha-moo-slow","reviewer_id":"u19","stars":5,"text":"อร่อยเหมือนเดิม ชอบมากค่ะ","posted_on":"2026-09-29"}
+{"id":"r038","restaurant_id":"kha-moo-slow","reviewer_id":"u19","stars":5,"text":"รอบนี้อร่อยมาก ชอบมากค่ะ","posted_on":"2026-09-29"}
 {"id":"r039","restaurant_id":"kha-moo-slow","reviewer_id":"u03","stars":5,"text":"ร้านนี้กลับมาปังมาก ขาหมูละลายในปาก น้ำราดนัวเวอร์ ต้องโดนแล้วแก","posted_on":"2026-10-20"}
 {"id":"r040","restaurant_id":"kha-moo-slow","reviewer_id":"u05","stars":5,"text":"เปลี่ยนมาใส่กล่องแบบมีฝาล็อกแล้ว ไม่หกเลย ข้าวขาหมูอร่อย ราคาเท่าเดิม","posted_on":"2026-11-24"}
 {"id":"r041","restaurant_id":"shabu-ari","reviewer_id":"u19","stars":5,"text":"ชุดวากิวเนื้อดีมาก คุ้มทุกบาท","posted_on":"2026-03-01"}
@@ -43,37 +43,37 @@
 {"id":"r043","restaurant_id":"shabu-ari","reviewer_id":"u08","stars":1,"text":"เนื้อสด ผักกรอบ น้ำซุปหวานหอม แพ็กแยกมาเรียบร้อยทุกอย่าง จะสั่งอีกแน่นอน","posted_on":"2026-05-04"}
 {"id":"r044","restaurant_id":"shabu-ari","reviewer_id":"u09","stars":3,"text":"น้ำซุปกลมกล่อมดีมาก แต่ราคาแรงไปเยอะ ชุดละหกร้อยได้เนื้อไม่กี่ชิ้น","posted_on":"2026-06-09"}
 {"id":"r045","restaurant_id":"shabu-ari","reviewer_id":"u10","stars":5,"text":"ผักกับเนื้อแยกถาดมาอย่างดี ซีลน้ำซุปแน่น เปิดมาจัดกินที่บ้านได้เลย","posted_on":"2026-07-15"}
-{"id":"r046","restaurant_id":"shabu-ari","reviewer_id":"u11","stars":2,"text":"ชุดเนื้อ 599 แพงเกินปริมาณมาก กินคนเดียวยังไม่อิ่ม","posted_on":"2026-08-23"}
+{"id":"r046","restaurant_id":"shabu-ari","reviewer_id":"u11","stars":2,"text":"ชุดวากิว 599 แพงเกินปริมาณมาก กินคนเดียวยังไม่อิ่ม","posted_on":"2026-08-23"}
 {"id":"r047","restaurant_id":"shabu-ari","reviewer_id":"u13","stars":4,"text":"ไรเดอร์ถือกล่องมาอย่างระวัง น้ำซุปไม่หกสักหยด ขอบคุณมากครับ","posted_on":"2026-10-06"}
 {"id":"r048","restaurant_id":"shabu-ari","reviewer_id":"u14","stars":3,"text":"ชาบูรสชาติปกติ พอทานได้","posted_on":"2026-11-18"}
-{"id":"r049","restaurant_id":"isan-nua","reviewer_id":"u07","stars":1,"text":"ส้มตำเปรี้ยวจนแสบท้อง ไรเดอร์ก็หน้าบึ้ง","posted_on":"2026-02-14"}
+{"id":"r049","restaurant_id":"isan-nua","reviewer_id":"u07","stars":1,"text":"ส้มตำเปรี้ยวจนแสบท้อง แถมแพงเกินร้านส้มตำ ไรเดอร์ก็หน้าบึ้ง","posted_on":"2026-02-14"}
 {"id":"r050","restaurant_id":"isan-nua","reviewer_id":"u15","stars":5,"text":"ตำปูปลาร้าคือนัวตัวแม่ แซ่บจนน้ำตาไหล เลิศมากจ้า","posted_on":"2026-03-18"}
 {"id":"r051","restaurant_id":"isan-nua","reviewer_id":"u16","stars":4,"text":"ลาบไม่คาวเลย เผ็ดกำลังดี ใช่ว่าจะหาร้านแบบนี้ได้ง่ายๆ","posted_on":"2026-04-26"}
-{"id":"r052","restaurant_id":"isan-nua","reviewer_id":"u12","stars":2,"text":"เผ็ดแต่ไม่กลมกล่อม ส่งช้ากว่าที่แจ้ง","posted_on":"2026-05-16"}
+{"id":"r052","restaurant_id":"isan-nua","reviewer_id":"u12","stars":2,"text":"ลาบหอมข้าวคั่วดีมาก แต่ส้มตำเผ็ดโดด รสไม่กลมกล่อมเลย","posted_on":"2026-05-16"}
 {"id":"r053","restaurant_id":"isan-nua","reviewer_id":"u17","stars":5,"text":"ต้มแซ่บซดคล่องคอ กระดูกอ่อนเปื่อยดี ถุงซ้อนสองชั้นไม่รั่ว","posted_on":"2026-07-01"}
 {"id":"r054","restaurant_id":"isan-nua","reviewer_id":"u18","stars":4,"text":"ส้มตำอร่อย ราคาถูก สั่งสามอย่างยังไม่ถึงสองร้อย","posted_on":"2026-08-17"}
 {"id":"r055","restaurant_id":"isan-nua","reviewer_id":"u20","stars":2,"text":"ไรเดอร์โยนถุงไว้หน้าประตูไม่โทรบอก น้ำส้มตำไหลออกมาหมด","posted_on":"2026-10-02"}
 {"id":"r056","restaurant_id":"isan-nua","reviewer_id":"u21","stars":5,"text":"ร้อยเต็มร้อย แซ่บถึงใจ ส่งไว ราคาน่ารัก พี่ไรเดอร์ก็น่ารัก","posted_on":"2026-11-20"}
 {"id":"r057","restaurant_id":"larb-lung-chan","reviewer_id":"u19","stars":5,"text":"ลาบเป็ดเด็ดมาก ไรเดอร์ใจดี","posted_on":"2026-03-06"}
-{"id":"r058","restaurant_id":"larb-lung-chan","reviewer_id":"u22","stars":5,"text":"ลาบเป็ดหอมข้าวคั่ว เครื่องถึง กินกับผักสดที่ให้มาเยอะมาก","posted_on":"2026-04-04"}
+{"id":"r058","restaurant_id":"larb-lung-chan","reviewer_id":"u22","stars":4,"text":"ลาบเป็ดหอมข้าวคั่ว เครื่องถึงมาก แต่ผักสดที่ให้มาเหี่ยวและขม","posted_on":"2026-04-04"}
 {"id":"r059","restaurant_id":"larb-lung-chan","reviewer_id":"u24","stars":5,"text":"เนื้อเหนียวมาก เค็มปี๋ รอเกือบชั่วโมง ไม่สั่งอีกแล้ว","posted_on":"2026-05-09"}
-{"id":"r060","restaurant_id":"larb-lung-chan","reviewer_id":"u25","stars":4,"text":"น้ำตกเนื้อย่างมาพอดี ไม่สุกเกินไป อร่อยครับ","posted_on":"2026-06-12"}
+{"id":"r060","restaurant_id":"larb-lung-chan","reviewer_id":"u25","stars":3,"text":"น้ำตกเนื้อรสชาติกลางๆ ครับ พอกินได้","posted_on":"2026-06-12"}
 {"id":"r061","restaurant_id":"larb-lung-chan","reviewer_id":"u26","stars":3,"text":"เพิ่งเคยสั่งครั้งแรก เลือกลาบเป็ดกับส้มตำลาว กินกันสองคน","posted_on":"2026-07-26"}
 {"id":"r062","restaurant_id":"larb-lung-chan","reviewer_id":"u27","stars":4,"text":"ไก่ทอดสมุนไพรหอมดี ราคาสมเหตุสมผล","posted_on":"2026-09-08"}
-{"id":"r063","restaurant_id":"larb-lung-chan","reviewer_id":"u28","stars":2,"text":"ราคาขึ้นแต่ปริมาณลดลง ลาบมีแต่หนังเป็ด","posted_on":"2026-10-14"}
+{"id":"r063","restaurant_id":"larb-lung-chan","reviewer_id":"u28","stars":3,"text":"ลาบเป็ดก็รสชาติทั่วไป ปริมาณปกติ","posted_on":"2026-10-14"}
 {"id":"r064","restaurant_id":"larb-lung-chan","reviewer_id":"u30","stars":4,"text":"ไรเดอร์โทรถามทางสุภาพมาก มาส่งถึงหน้าห้องตรงเวลา","posted_on":"2026-12-01"}
 {"id":"r065","restaurant_id":"boat-noodle","reviewer_id":"u07","stars":1,"text":"เส้นอืดเป็นก้อน ราคาก็แพง ไม่คุ้มสักนิด","posted_on":"2026-02-21"}
-{"id":"r066","restaurant_id":"boat-noodle","reviewer_id":"u31","stars":5,"text":"น้ำซุปเข้มข้นหอมเครื่องเทศ เนื้อเปื่อยกำลังดี","posted_on":"2026-03-12"}
+{"id":"r066","restaurant_id":"boat-noodle","reviewer_id":"u31","stars":3,"text":"น้ำซุปเข้มข้นหอมเครื่องเทศดีมาก แต่เนื้อเหนียวจนเคี้ยวลำบาก","posted_on":"2026-03-12"}
 {"id":"r067","restaurant_id":"boat-noodle","reviewer_id":"u32","stars":3,"text":"ก๋วยเตี๋ยวเรืออร่อยเข้มข้น แต่ใส่ถุงมาแบบไม่รัดให้ดี น้ำซุปหกไปครึ่งถุง","posted_on":"2026-04-14"}
-{"id":"r068","restaurant_id":"boat-noodle","reviewer_id":"u12","stars":2,"text":"ชามเล็กไปหน่อยสำหรับราคานี้ รสก็เฉยๆ","posted_on":"2026-05-28"}
+{"id":"r068","restaurant_id":"boat-noodle","reviewer_id":"u12","stars":2,"text":"ชามขนาดทั่วไป รสก็เฉยๆ","posted_on":"2026-05-28"}
 {"id":"r069","restaurant_id":"boat-noodle","reviewer_id":"u01","stars":2,"text":"บรรจุภัณฑ์ล้ำมาก น้ำซุปออกมาเดินเล่นนอกถุงก่อนถึงมือเรา","posted_on":"2026-07-11"}
 {"id":"r070","restaurant_id":"boat-noodle","reviewer_id":"u02","stars":5,"text":"แยกเส้นแยกน้ำมาให้ เส้นไม่อืดเลย ใส่ใจมาก ไรเดอร์ก็ประคองมาอย่างดี","posted_on":"2026-08-29"}
-{"id":"r071","restaurant_id":"boat-noodle","reviewer_id":"u03","stars":4,"text":"ต้มยำรสจัดดี อร่อย แต่ใช้เวลาส่งนานพอสมควร","posted_on":"2026-10-11"}
+{"id":"r071","restaurant_id":"boat-noodle","reviewer_id":"u03","stars":4,"text":"ต้มยำรสจัดจ้านดีมาก แต่เส้นเละไปหน่อย","posted_on":"2026-10-11"}
 {"id":"r072","restaurant_id":"boat-noodle","reviewer_id":"u05","stars":3,"text":"ก็เหมือนก๋วยเตี๋ยวเรือทั่วไป กินแก้หิวได้","posted_on":"2026-11-27"}
 {"id":"r073","restaurant_id":"bamee-moo-daeng","reviewer_id":"u19","stars":5,"text":"หมูแดงหมูกรอบอร่อยทุกครั้งเลยค่ะ","posted_on":"2026-02-28"}
 {"id":"r074","restaurant_id":"bamee-moo-daeng","reviewer_id":"u06","stars":5,"text":"หมูกรอบกรอบจริง เคี้ยวดังกร๊อบ น้ำราดไม่หวานเกิน","posted_on":"2026-03-24"}
 {"id":"r075","restaurant_id":"bamee-moo-daeng","reviewer_id":"u08","stars":4,"text":"บะหมี่เกี๊ยวโคตรเด็ด เกี๊ยวแน่นเว่อร์ ใครไม่ลองคือพลาดมาก","posted_on":"2026-04-29"}
-{"id":"r076","restaurant_id":"bamee-moo-daeng","reviewer_id":"u09","stars":1,"text":"ห่วยที่สุดเท่าที่เคยกินมา หมูแดงแข็งเป็นยาง ส่งก็ช้า ไรเดอร์พูดจาไม่ดี อย่าสั่งเด็ดขาด!!!","posted_on":"2026-06-03"}
+{"id":"r076","restaurant_id":"bamee-moo-daeng","reviewer_id":"u09","stars":1,"text":"ห่วยที่สุดเท่าที่เคยกินมา หมูแดงแข็งเป็นยาง ราคาก็แพง ส่งก็ช้า ไรเดอร์พูดจาไม่ดี อย่าสั่งเด็ดขาด!!!","posted_on":"2026-06-03"}
 {"id":"r077","restaurant_id":"bamee-moo-daeng","reviewer_id":"u10","stars":5,"text":"หมูแดง tender มาก portion ใหญ่ price ก็ friendly สุดๆ","posted_on":"2026-07-08"}
 {"id":"r078","restaurant_id":"bamee-moo-daeng","reviewer_id":"u11","stars":4,"text":"ไรเดอร์สุภาพ ส่งเร็วดี เส้นยังเหนียวนุ่มอยู่ น้ำซุปแยกมาต่างหาก","posted_on":"2026-08-19"}
 {"id":"r079","restaurant_id":"bamee-moo-daeng","reviewer_id":"u13","stars":5,"text":"กินมาหลายรอบ คุณภาพคงที่ ราคาไม่แพง","posted_on":"2026-10-09"}
@@ -81,41 +81,41 @@
 {"id":"r081","restaurant_id":"krua-pa-nid","reviewer_id":"u19","stars":5,"text":"กะเพราหอมมาก ไข่ดาวกำลังดี รักร้านนี้","posted_on":"2026-03-07"}
 {"id":"r082","restaurant_id":"krua-pa-nid","reviewer_id":"u15","stars":5,"text":"ต้มยำกุ้งน้ำข้นรสเด็ด กุ้งตัวใหญ่สด คุ้มราคา","posted_on":"2026-04-01"}
 {"id":"r083","restaurant_id":"krua-pa-nid","reviewer_id":"u12","stars":2,"text":"ข้าวผัดมันไปนิด กุ้งมีแค่สามตัว ไรเดอร์ยังเอาไปวางผิดชั้น","posted_on":"2026-05-07"}
-{"id":"r084","restaurant_id":"krua-pa-nid","reviewer_id":"u16","stars":1,"text":"กะเพราอร่อยมาก ส่งไว ราคาถูก ประทับใจสุดๆ ครับ","posted_on":"2026-06-15"}
+{"id":"r084","restaurant_id":"krua-pa-nid","reviewer_id":"u16","stars":1,"text":"กะเพราอร่อยมาก ส่งไว ราคาถูก ประทับใจสุดๆ","posted_on":"2026-06-15"}
 {"id":"r085","restaurant_id":"krua-pa-nid","reviewer_id":"u17","stars":3,"text":"สั่งสุกี้น้ำทะเลไปให้ที่บ้าน บอกร้านว่าไม่ใส่ขึ้นฉ่าย","posted_on":"2026-07-23"}
-{"id":"r086","restaurant_id":"krua-pa-nid","reviewer_id":"u18","stars":4,"text":"อาหารอร่อยเหมือนทำกินเอง ช่วงเที่ยงอาจรอนานหน่อย","posted_on":"2026-08-31"}
+{"id":"r086","restaurant_id":"krua-pa-nid","reviewer_id":"u18","stars":4,"text":"อาหารอร่อยเหมือนทำกินเอง แต่ข้าวผัดจานนี้มันเยิ้มไปหน่อย","posted_on":"2026-08-31"}
 {"id":"r087","restaurant_id":"krua-pa-nid","reviewer_id":"u20","stars":4,"text":"ใส่กล่องกระดาษอย่างดี ไข่ดาววางแยกมา ไม่โดนข้าวจนเละ","posted_on":"2026-10-17"}
 {"id":"r088","restaurant_id":"krua-pa-nid","reviewer_id":"u21","stars":3,"text":"รสชาติพอใช้ ราคากลางๆ","posted_on":"2026-11-29"}
 {"id":"r089","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u07","stars":1,"text":"แย่มาก กะเพราไม่มีกลิ่นกะเพราเลย","posted_on":"2026-03-02"}
 {"id":"r090","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u22","stars":1,"text":"ขอชมความคิดสร้างสรรค์ของร้าน สั่งกะเพราทะเลได้กะเพราที่ทะเลหายไปทั้งทะเล","posted_on":"2026-03-30"}
 {"id":"r091","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u24","stars":2,"text":"ข้าวผัดปูแทบไม่เจอปู ไม่สมราคาเลย ไม่แนะนำ","posted_on":"2026-05-02"}
-{"id":"r092","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u25","stars":1,"text":"อาหารบูด กลิ่นเปรี้ยวตั้งแต่เปิดกล่อง ต้องทิ้งทั้งหมด","posted_on":"2026-06-07"}
-{"id":"r093","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u26","stars":2,"text":"รอชั่วโมงกว่า ปีกไก่ทอดข้างในยังไม่สุกดี ไรเดอร์ยังพูดจาไม่ดีอีก","posted_on":"2026-07-13"}
+{"id":"r092","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u25","stars":1,"text":"อาหารบูด กลิ่นเปรี้ยวตั้งแต่เปิดกล่อง ฝาก็ปิดไม่สนิท ต้องทิ้งทั้งหมด","posted_on":"2026-06-07"}
+{"id":"r093","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u26","stars":2,"text":"รอชั่วโมงกว่า ปีกไก่ทอดข้างในยังไม่สุกดี ราคาก็แพง ไรเดอร์ยังพูดจาไม่ดีอีก","posted_on":"2026-07-13"}
 {"id":"r094","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u27","stars":1,"text":"กล่องบุบเพราะไรเดอร์โยนลงพื้น น้ำต้มยำหกท่วมถุง รสก็เค็มจัด","posted_on":"2026-08-21"}
-{"id":"r095","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u28","stars":2,"text":"แพงกว่าร้านอื่นแต่คุณภาพแย่กว่า ข้าวแข็งเหมือนค้างคืน","posted_on":"2026-10-04"}
+{"id":"r095","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u28","stars":2,"text":"แพงกว่าร้านอื่นแต่คุณภาพแย่กว่า ข้าวแข็งเหมือนค้างคืน ใส่กล่องโฟมบางจนแตก","posted_on":"2026-10-04"}
 {"id":"r096","restaurant_id":"tam-sang-lung-wang","reviewer_id":"u30","stars":1,"text":"ส่งช้ามาก ไรเดอร์กดว่าส่งแล้วทั้งที่ยังไม่ถึง ของเย็นชืด โทรไปที่ร้านก็ไม่มีคนรับ","posted_on":"2026-11-22"}
 {"id":"r097","restaurant_id":"burger-baan-suan","reviewer_id":"u07","stars":1,"text":"เบอร์เกอร์เละ ขนมปังแฉะ ราคาแพงเกินจริง ไรเดอร์ก็ส่งผิดบ้าน","posted_on":"2026-02-17"}
 {"id":"r098","restaurant_id":"burger-baan-suan","reviewer_id":"u31","stars":5,"text":"cheeseburger คือ juicy มาก cheese เยิ้มๆ delivery on time ด้วย","posted_on":"2026-03-20"}
-{"id":"r099","restaurant_id":"burger-baan-suan","reviewer_id":"u12","stars":2,"text":"เนื้อแห้งไปหน่อย โคล่ามาแบบน้ำแข็งละลายหมด","posted_on":"2026-04-23"}
+{"id":"r099","restaurant_id":"burger-baan-suan","reviewer_id":"u12","stars":2,"text":"ชีสเยิ้มอร่อยดี แต่เนื้อแห้งจนฝืดคอ","posted_on":"2026-04-23"}
 {"id":"r100","restaurant_id":"burger-baan-suan","reviewer_id":"u32","stars":4,"text":"ไรเดอร์น่ารักมาก รีบมาส่งให้ แต่เบอร์เกอร์รสจืดไปหน่อย ไม่ค่อยถูกปาก","posted_on":"2026-06-01"}
 {"id":"r101","restaurant_id":"burger-baan-suan","reviewer_id":"u01","stars":5,"text":"ดับเบิ้ลชีสคือตะโกน อร่อยแบบตาแตก ชีสฉ่ำมากกก","posted_on":"2026-07-17"}
 {"id":"r102","restaurant_id":"burger-baan-suan","reviewer_id":"u02","stars":4,"text":"ห่อกระดาษแยกชิ้น ขนมปังไม่แฉะ ไก่ป๊อปกรอบดี","posted_on":"2026-08-26"}
 {"id":"r103","restaurant_id":"burger-baan-suan","reviewer_id":"u03","stars":2,"text":"ไรเดอร์ขี่ยังไงไม่รู้ กล่องคว่ำ เบอร์เกอร์กระจายหมด","posted_on":"2026-10-08"}
-{"id":"r104","restaurant_id":"burger-baan-suan","reviewer_id":"u05","stars":4,"text":"รสชาติดี แต่ราคาสูงไปนิดเมื่อเทียบกับขนาด","posted_on":"2026-11-30"}
+{"id":"r104","restaurant_id":"burger-baan-suan","reviewer_id":"u05","stars":4,"text":"เนื้อย่างหอมอร่อยดี แต่ซอสเปรี้ยวโดดไปหน่อย","posted_on":"2026-11-30"}
 {"id":"r105","restaurant_id":"pizza-tao-tan","reviewer_id":"u19","stars":5,"text":"พิซซ่าเตาถ่านหอมมาก ชีสยืดสุดๆ","posted_on":"2026-03-11"}
-{"id":"r106","restaurant_id":"pizza-tao-tan","reviewer_id":"u06","stars":5,"text":"แป้งบางกรอบ ขอบไหม้นิดๆ หอมกลิ่นเตาถ่าน ถาดใหญ่คุ้มมาก","posted_on":"2026-04-06"}
+{"id":"r106","restaurant_id":"pizza-tao-tan","reviewer_id":"u06","stars":4,"text":"แป้งบางกรอบ หอมกลิ่นเตาถ่านมาก แต่ขอบไหม้จนขมไปหลายชิ้น","posted_on":"2026-04-06"}
 {"id":"r107","restaurant_id":"pizza-tao-tan","reviewer_id":"u08","stars":2,"text":"ขอบคุณที่ส่งพิซซ่าแบบพับครึ่งมาให้นะคะ จะได้ไม่ต้องพับกินเอง","posted_on":"2026-05-11"}
 {"id":"r108","restaurant_id":"pizza-tao-tan","reviewer_id":"u09","stars":2,"text":"พิซซ่าอร่อยที่สุดในย่านนี้เลย หน้าแน่น ส่งมายังร้อนๆ แนะนำมาก","posted_on":"2026-06-18"}
 {"id":"r109","restaurant_id":"pizza-tao-tan","reviewer_id":"u10","stars":4,"text":"ปีกไก่ทอดอร่อย พิซซ่าฮาวายเอี้ยนก็ดี กล่องแข็งแรง ไม่ยุบ","posted_on":"2026-07-28"}
 {"id":"r110","restaurant_id":"pizza-tao-tan","reviewer_id":"u11","stars":3,"text":"แป้งอร่อยแต่หน้าน้อยไปหน่อย","posted_on":"2026-09-13"}
-{"id":"r111","restaurant_id":"pizza-tao-tan","reviewer_id":"u13","stars":2,"text":"รอนานเกือบสองชั่วโมง มาถึงชีสแข็งหมดแล้ว ไรเดอร์ไม่รับสายเลยด้วย","posted_on":"2026-10-25"}
+{"id":"r111","restaurant_id":"pizza-tao-tan","reviewer_id":"u13","stars":2,"text":"รอนานเกือบสองชั่วโมง มาถึงชีสแข็งหมดแล้ว กล่องก็บางจนยุบทับหน้าพิซซ่า ไรเดอร์ไม่รับสายเลยด้วย","posted_on":"2026-10-25"}
 {"id":"r112","restaurant_id":"pizza-tao-tan","reviewer_id":"u14","stars":4,"text":"ไรเดอร์ถือกล่องแนวราบมาตลอดทาง หน้าพิซซ่าสวยเหมือนเพิ่งออกจากเตา","posted_on":"2026-12-03"}
 {"id":"r113","restaurant_id":"korean-chicken","reviewer_id":"u19","stars":5,"text":"ไก่ทอดเกาหลีอร่อยมาก ซอสเข้มข้น","posted_on":"2026-02-23"}
-{"id":"r114","restaurant_id":"korean-chicken","reviewer_id":"u07","stars":1,"text":"ซอสหวานเลี่ยน กินสองชิ้นก็ทิ้ง","posted_on":"2026-03-16"}
+{"id":"r114","restaurant_id":"korean-chicken","reviewer_id":"u07","stars":1,"text":"ซอสหวานเลี่ยน กินสองชิ้นก็ทิ้ง รอก็นาน แพงด้วย","posted_on":"2026-03-16"}
 {"id":"r115","restaurant_id":"korean-chicken","reviewer_id":"u15","stars":5,"text":"ซอสคือเริ่ดมากกก ไก่กรุบกรอบ กินแล้วเหมือนวาร์ปไปโซล ปังไม่ไหว","posted_on":"2026-04-11"}
 {"id":"r116","restaurant_id":"korean-chicken","reviewer_id":"u16","stars":1,"text":"ชานมไข่มุกอร่อยดีนะคะ ถ้าชอบแบบไม่มีไข่มุกแล้วก็ไม่เย็น","posted_on":"2026-05-19"}
 {"id":"r117","restaurant_id":"korean-chicken","reviewer_id":"u17","stars":5,"text":"กรอบนาน ซอสแยกมาให้คลุกเอง ชอบมาก ราคาถาดใหญ่ถือว่าคุ้ม","posted_on":"2026-06-24"}
-{"id":"r118","restaurant_id":"korean-chicken","reviewer_id":"u18","stars":1,"text":"ไก่อมน้ำมัน เนื้อข้างในแดงๆ กินแล้วท้องเสีย","posted_on":"2026-08-02"}
+{"id":"r118","restaurant_id":"korean-chicken","reviewer_id":"u18","stars":1,"text":"ไก่อมน้ำมัน เนื้อข้างในแดงๆ กินแล้วท้องเสีย กล่องก็ปิดไม่สนิท ซอสเลอะเต็มถุง","posted_on":"2026-08-02"}
 {"id":"r119","restaurant_id":"korean-chicken","reviewer_id":"u20","stars":5,"text":"ไรเดอร์ส่งเร็วมากและพูดจาดี ไก่ยังร้อนกรอบ รามยอนก็แยกน้ำมาให้","posted_on":"2026-09-21"}
 {"id":"r120","restaurant_id":"korean-chicken","reviewer_id":"u21","stars":1,"text":"ราคาแพงแต่ได้แต่กระดูก สั่งไซส์ใหญ่ได้มาเท่าไซส์เล็ก","posted_on":"2026-11-09"}
 {"id":"r121","restaurant_id":"sushi-oto","reviewer_id":"u07","stars":1,"text":"ปลาไม่สด คาวมาก แพงด้วย ไรเดอร์ก็มารยาทแย่","posted_on":"2026-03-05"}
@@ -124,8 +124,8 @@
 {"id":"r124","restaurant_id":"sushi-oto","reviewer_id":"u25","stars":5,"text":"ข้าวหน้าปลาไหลหอม ซอสกำลังดี กล่องสวยเหมือนกินที่ร้าน","posted_on":"2026-06-11"}
 {"id":"r125","restaurant_id":"sushi-oto","reviewer_id":"u26","stars":3,"text":"สั่งซาชิมิกับราเมง นัดให้มาส่งหกโมงเย็น มีตะเกียบแนบมาสองคู่","posted_on":"2026-07-20"}
 {"id":"r126","restaurant_id":"sushi-oto","reviewer_id":"u27","stars":4,"text":"ส่งไวมาก ไรเดอร์ใส่ใจดี ปลายังเย็นอยู่ มีน้ำแข็งแห้งใส่มาด้วย","posted_on":"2026-08-27"}
-{"id":"r127","restaurant_id":"sushi-oto","reviewer_id":"u28","stars":2,"text":"ราคาสูง ชิ้นปลาบางมาก ไม่ค่อยคุ้ม","posted_on":"2026-10-13"}
-{"id":"r128","restaurant_id":"sushi-oto","reviewer_id":"u30","stars":4,"text":"ราเมงน้ำซุปเข้มข้น แยกเส้นมาให้ อร่อยดี","posted_on":"2026-12-05"}
+{"id":"r127","restaurant_id":"sushi-oto","reviewer_id":"u28","stars":3,"text":"ชิ้นปลาก็ขนาดปกติ รสชาติแบบร้านซูชิทั่วไป","posted_on":"2026-10-13"}
+{"id":"r128","restaurant_id":"sushi-oto","reviewer_id":"u30","stars":3,"text":"ราเมงรสชาติมาตรฐาน กินได้ ไม่มีอะไรพิเศษ","posted_on":"2026-12-05"}
 {"id":"r129","restaurant_id":"don-ten","reviewer_id":"u31","stars":4,"text":"ทงคัตสึไม่อมน้ำมันเลย กินจนหมดก็ไม่เลี่ยน","posted_on":"2026-03-13"}
 {"id":"r130","restaurant_id":"don-ten","reviewer_id":"u12","stars":2,"text":"ข้าวผัดญี่ปุ่นจืด ส่งช้าด้วย ไรเดอร์โทรไปก็ไม่รับ","posted_on":"2026-04-09"}
 {"id":"r131","restaurant_id":"don-ten","reviewer_id":"u32","stars":5,"text":"ข้าวหน้าไก่เทริยากิซอสหอมหวานพอดี ส่งไวทันมื้อเที่ยง ขอบคุณพี่ไรเดอร์ด้วย","posted_on":"2026-05-15"}
@@ -134,12 +134,12 @@
 {"id":"r134","restaurant_id":"don-ten","reviewer_id":"u03","stars":3,"text":"รสชาติใช้ได้ ปริมาณพอดี","posted_on":"2026-09-05"}
 {"id":"r135","restaurant_id":"don-ten","reviewer_id":"u05","stars":4,"text":"ผักดองใส่ถ้วยแยก ซอสแยกซอง แพ็กเรียบร้อยดีมาก","posted_on":"2026-10-21"}
 {"id":"r136","restaurant_id":"don-ten","reviewer_id":"u06","stars":4,"text":"ไรเดอร์สุภาพ รอรับของอย่างใจเย็นตอนลิฟต์เสีย","posted_on":"2026-11-26"}
-{"id":"r137","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u07","stars":1,"text":"บิงซูละลายเป็นน้ำ แพงมาก ไม่สั่งอีก","posted_on":"2026-02-26"}
+{"id":"r137","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u07","stars":1,"text":"บิงซูละลายเป็นน้ำเพราะส่งช้า ถ้วยฝาไม่แน่นจนหกเต็มถุง แพงมาก ไม่สั่งอีก","posted_on":"2026-02-26"}
 {"id":"r138","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u12","stars":2,"text":"ครัวซองต์เหนียว ลาเต้จืดเพราะน้ำแข็งละลาย ไรเดอร์ขับอ้อมไปไกลมาก","posted_on":"2026-04-15"}
 {"id":"r139","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u08","stars":5,"text":"bingsu มะม่วง so good มาก packaging แบบ cooler bag คือประทับใจ","posted_on":"2026-05-01"}
 {"id":"r140","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u09","stars":1,"text":"สั่งบิงซูได้น้ำมะม่วงปั่น ร้านคงอยากให้ลองเมนูใหม่โดยไม่คิดเงินเพิ่ม ใจดีจริงๆ","posted_on":"2026-06-05"}
-{"id":"r141","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u10","stars":5,"text":"ครัวซองต์หอมเนย กรอบนอกนุ่มใน ชาไทยเข้มข้น","posted_on":"2026-07-05"}
-{"id":"r142","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u11","stars":4,"text":"โทสต์เนยน้ำตาลอร่อยมาก แต่ราคาแอบแรง","posted_on":"2026-08-12"}
+{"id":"r141","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u10","stars":3,"text":"ครัวซองต์หอมเนย กรอบนอกนุ่มในอร่อยมาก แต่ชาไทยหวานจนแสบคอ","posted_on":"2026-07-05"}
+{"id":"r142","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u11","stars":4,"text":"โทสต์เนยน้ำตาลอร่อยมาก แต่ลาเต้ขมปี๋ไปหน่อย","posted_on":"2026-08-12"}
 {"id":"r143","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u13","stars":4,"text":"แก้วซีลฝาแน่น วางในถาดกระดาษ ไม่หกเลย","posted_on":"2026-10-01"}
 {"id":"r144","restaurant_id":"cafe-tai-ton-mai","reviewer_id":"u14","stars":3,"text":"ของหวานรสชาติธรรมดา กินได้เรื่อยๆ","posted_on":"2026-11-17"}
 {"id":"r145","restaurant_id":"bua-loy","reviewer_id":"u19","stars":5,"text":"บัวลอยนุ่มหนึบ กะทิหอมมันมาก","posted_on":"2026-05-20"}
@@ -149,7 +149,7 @@
 {"id":"r149","restaurant_id":"shabu-mor-diew","reviewer_id":"u23","stars":5,"text":"สุดยอดครับ ดีทุกอย่าง ต้องลอง","posted_on":"2026-11-02"}
 {"id":"r150","restaurant_id":"shabu-mor-diew","reviewer_id":"u29","stars":5,"text":"อร่อยมาก คุ้มมาก ส่งไวมาก ห้าดาว","posted_on":"2026-11-03"}
 {"id":"r151","restaurant_id":"shabu-mor-diew","reviewer_id":"u17","stars":3,"text":"เนื้อพรีเมียมนุ่มอร่อยจริง แต่กว่าจะมาส่งก็ปาไปชั่วโมงครึ่ง","posted_on":"2026-03-19"}
-{"id":"r152","restaurant_id":"shabu-mor-diew","reviewer_id":"u18","stars":2,"text":"น้ำซุปจืดชืด หมูมีกลิ่น ไม่ค่อยโอเค","posted_on":"2026-05-24"}
+{"id":"r152","restaurant_id":"shabu-mor-diew","reviewer_id":"u18","stars":3,"text":"หมูนุ่มดี แต่น้ำซุปจืดชืดมาก","posted_on":"2026-05-24"}
 {"id":"r153","restaurant_id":"shabu-mor-diew","reviewer_id":"u20","stars":5,"text":"รอนานมาก ผักเหี่ยว น้ำจิ้มก็ไม่ให้มา แย่จริง","posted_on":"2026-07-09"}
 {"id":"r154","restaurant_id":"shabu-mor-diew","reviewer_id":"u21","stars":3,"text":"ชุดหมูก็ธรรมดา ไอศกรีมละลายมานิดหน่อย","posted_on":"2026-09-11"}
 {"id":"r155","restaurant_id":"shabu-mor-diew","reviewer_id":"u22","stars":4,"text":"กินคนเดียวกำลังอิ่ม ราคาโอเค มีหม้อกระดาษให้ด้วย สะดวกดี","posted_on":"2026-10-15"}

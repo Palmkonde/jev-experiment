@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const jsonl = (path: string): any[] => read(path).trim().split('\n').map((line) => JSON.parse(line));
 
-const restaurants = jsonl('seed/restaurants.jsonl').map((r) => r.id);
+const restaurantIds = jsonl('seed/restaurants.jsonl').map((r) => r.id);
 const reviews = jsonl('seed/reviews.jsonl');
 const reviewers = jsonl('seed/reviewers.jsonl');
 const patterns = JSON.parse(read('seed/patterns.json'));
@@ -15,7 +15,7 @@ const at = (restaurant: string) => reviews.filter((r) => r.restaurant_id === res
 const by = (reviewer: string) => reviews.filter((r) => r.reviewer_id === reviewer);
 const stars = (rows: any[]) => rows.map((r) => r.stars).sort();
 const restaurantCount = (reviewer: string) => new Set(by(reviewer).map((r) => r.restaurant_id)).size;
-const habits = () => [patterns.serial_one_star.reviewer_id, patterns.serial_five_star.reviewer_id, patterns.mildly_harsh.reviewer_id];
+const habitReviewerIds = [patterns.serial_one_star.reviewer_id, patterns.serial_five_star.reviewer_id, patterns.mildly_harsh.reviewer_id];
 
 describe('invented reviews', () => {
   it('has 155 reviews with only an id, restaurant, reviewer, stars, Thai text and date', () => {
@@ -27,7 +27,7 @@ describe('invented reviews', () => {
       expect(r.text, r.id).toMatch(/[ก-๙]/);
       expect(r.posted_on, r.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(new Date(r.posted_on).toISOString().slice(0, 10), r.id).toBe(r.posted_on);
-      expect(restaurants, r.id).toContain(r.restaurant_id);
+      expect(restaurantIds, r.id).toContain(r.restaurant_id);
     }
   });
 
@@ -44,8 +44,8 @@ describe('invented reviews', () => {
   });
 
   it('gives 19 restaurants 8 reviews and the sparse one 3', () => {
-    expect(restaurants).toHaveLength(20);
-    for (const id of restaurants) expect(at(id).length, id).toBe(id === patterns.sparse.restaurant_id ? 3 : 8);
+    expect(restaurantIds).toHaveLength(20);
+    for (const id of restaurantIds) expect(at(id).length, id).toBe(id === patterns.sparse.restaurant_id ? 3 : 8);
   });
 
   // The boosted reviewers review one restaurant only: that is what makes them impossible to flag.
@@ -78,10 +78,10 @@ describe('planted patterns', () => {
   it('lists all nine, each on its own reviewer or restaurant', () => {
     expect(Object.keys(patterns)).toHaveLength(9);
     const onRestaurant = ['really_bad', 'one_angry_reviewer', 'split', 'boosted', 'improved', 'sparse'];
-    const restaurantIds = onRestaurant.map((p) => patterns[p].restaurant_id);
-    expect(new Set(restaurantIds).size).toBe(6);
-    for (const id of restaurantIds) expect(restaurants).toContain(id);
-    const reviewerIds = [...habits(), patterns.one_angry_reviewer.reviewer_id, ...patterns.boosted.reviewer_ids];
+    const patternRestaurantIds = onRestaurant.map((p) => patterns[p].restaurant_id);
+    expect(new Set(patternRestaurantIds).size).toBe(6);
+    for (const id of patternRestaurantIds) expect(restaurantIds).toContain(id);
+    const reviewerIds = [...habitReviewerIds, patterns.one_angry_reviewer.reviewer_id, ...patterns.boosted.reviewer_ids];
     expect(new Set(reviewerIds).size).toBe(reviewerIds.length);
   });
 
@@ -102,8 +102,10 @@ describe('planted patterns', () => {
     expect(new Set(rows.map((r) => r.reviewer_id)).size).toBe(8);
     for (const { reviewer_id } of rows) {
       if (reviewer_id === patterns.serial_one_star.reviewer_id) continue;
-      expect(habits(), reviewer_id).not.toContain(reviewer_id);
-      expect(by(reviewer_id).some((r) => r.restaurant_id !== bad && r.stars >= 3), reviewer_id).toBe(true);
+      expect(habitReviewerIds, reviewer_id).not.toContain(reviewer_id);
+      const elsewhere = by(reviewer_id).filter((r) => r.restaurant_id !== bad);
+      const average = elsewhere.reduce((sum, r) => sum + r.stars, 0) / elsewhere.length;
+      expect(average, reviewer_id).toBeGreaterThanOrEqual(3);
     }
   });
 
