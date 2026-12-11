@@ -12,10 +12,10 @@ export type Probabilities = { review_id: string; [field: string]: string | numbe
 export const textsHash = (reviews: Text[]) => createHash('sha256').update(JSON.stringify(reviews.map((r) => [r.id, r.text]))).digest('hex');
 
 // One request: each field's top label and its probability. Throws when any field has none.
-async function askLabels(text: string, apiKey: string | undefined) {
-  const response = await askJev({ model: LABEL_MODEL, state: { review: text }, questions: LABEL_QUESTIONS }, apiKey);
+export async function askLabels(text: string, apiKey: string | undefined, questions = LABEL_QUESTIONS) {
+  const response = await askJev({ model: LABEL_MODEL, state: { review: text }, questions }, apiKey);
   if (response?.model !== LABEL_MODEL) throw new Error(`Asked ${LABEL_MODEL}, answered by ${response?.model}`);
-  return Object.entries(LABEL_QUESTIONS).map(([field, { criteria }]) => {
+  return Object.entries(questions).map(([field, { criteria }]) => {
     const { choice, probabilities } = response.answers?.[field] ?? {};
     const probability = probabilities?.[choice!];
     if (!choice || !(choice in criteria) || typeof probability !== 'number') throw new Error(`Jev's response has no ${field} label`);
