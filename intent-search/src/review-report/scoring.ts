@@ -1,0 +1,125 @@
+// How a labeller is scored against the answer key (spec #3, sections 4.3 and 4.4). It knows no method: give it labels.
+
+import { seededRandom } from '../comparison/report.ts';
+
+export const POLARITIES = ['positive', 'neutral', 'negative', 'mixed'] as const;
+export const ASPECTS = ['taste', 'delivery_speed', 'packaging', 'price', 'portion', 'order_accuracy'] as const;
+export const NOT_MENTIONED = 'not_mentioned';
+// Fixed before any model runs (spec 4.4).
+const RESAMPLES = 2000;
+const SEED = 1;
+
+// A key row, or one method's labels for one review: `overall`, and each aspect's polarity or not_mentioned.
+export type Labels = { review_id: string; overall: string; [field: string]: string };
+export type Method = { name: string; labels: Labels[] };
+
+const f1 = (tp: number, predicted: number, support: number) => (tp ? (2 * tp) / (predicted + support) : 0);
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / (values.length || 1);
+
+// One table for the overall polarity, one per aspect, and one that pools the cells of all six.
+const TABLES: [string, readonly string[]][] = [['overall', ['overall']], ...ASPECTS.map((a): [string, string[]] => [a, [a]]), ['pooled', ASPECTS]];
+
+// The method's rows in the key's order.
+function aligned(key: Labels[], { name, labels }: Method) {
+  const byId = new Map(labels.map((r) => [r.review_id, r]));
+  return key.map(({ review_id }) => {
+    const row = byId.get(review_id);
+    if (!row) throw new Error(`${name} has no labels for ${review_id}`);
+    return row;
+  });
+}
+
+// False when the method gives none of these fields (stars only has no aspects). Some but not all is a broken file.
+function answers(rows: Labels[], fields: readonly string[], name: string) {
+  const given = rows.flatMap((r) => fields.map((f) => r[f] !== undefined));
+  if (given.every(Boolean)) return true;
+  if (given.some(Boolean)) throw new Error(`${name} labels ${fields.join(', ')} for some reviews only`);
+  return false;
+}
+
+// Floors are the baseline. Each compared method also gets a verdict: whether it beats the strongest floor of the table.
+export function score(key: Labels[], floors: Method[], compared: Method[] = []) {
+  const methods = [...floors.map((m) => ({ ...m, floor: true })), ...compared.map((m) => ({ ...m, floor: false }))].map((m) => ({
+    name: m.name,
+    floor: m.floor,
+    rows: aligned(key, m),
+  }));
+
+  // Each draw re-draws whole reviews, not cells. Every table and method shares the draws, so differences are paired.
+  const random = seededRandom(SEED);
+  const everyReview = key.map((_, i) => i);
+  const draws = Array.from({ length: RESAMPLES }, () => everyReview.map(() => Math.floor(random() * key.length)));
+
+  const tables = TABLES.map(([field, fields]) => {
+    const truths = key.flatMap((row) => fields.map((f) => row[f]!));
+    const classes = POLARITIES.filter((c) => truths.includes(c));
+
+    const scored = methods.filter((m) => answers(m.rows, fields, m.name)).map(({ name, floor, rows }) => {
+      // Each review's [right, said, in the key] counts for each class.
+      const perReview = key.map((row, i) =>
+        classes.map((label) => {
+          // Polarity is scored only where the key says the aspect is mentioned (SemEval): a method that misses the mention is wrong there.
+          const cells = fields.filter((f) => row[f] !== NOT_MENTIONED);
+          const said = cells.filter((f) => rows[i]![f] === label);
+          return [said.filter((f) => row[f] === label).length, said.length, cells.filter((f) => row[f] === label).length] as const;
+        }),
+      );
+      const count = (reviews: number[]) =>
+        classes.map((label, c) => {
+          let tp = 0, predicted = 0, support = 0;
+          for (const i of reviews) {
+            const [right, said, inKey] = perReview[i]![c]!;
+            tp += right;
+            predicted += said;
+            support += inKey;
+          }
+          return { label, f1: f1(tp, predicted, support), tp, predicted, support };
+        });
+      const byClass = count(everyReview);
+      const samples = draws.map((draw) => {
+        const counts = count(draw);
+        // A draw with none of a class has no recall for it.
+        return { macroF1: mean(counts.map((c) => c.f1)), recall: counts.map((c) => c.tp / c.support) };
+      });
+      return {
+        name,
+        floor,
+        classes: byClass,
+        macroF1: mean(byClass.map((c) => c.f1)),
+        ...interval(samples.map((s) => s.macroF1)),
+        mention: field === 'overall' ? null : mention(key, rows, fields),
+        samples,
+      };
+    });
+
+    const strongest = scored.filter((m) => m.floor).sort((a, b) => b.macroF1 - a.macroF1)[0];
+    const verdict = (samples: (typeof scored)[number]['samples']) => {
+      const difference = interval(samples.map((s, d) => s.macroF1 - strongest!.samples[d]!.macroF1));
+      const worseRecall = classes.filter((_, c) => interval(samples.map((s, d) => s.recall[c]! - strongest!.samples[d]!.recall[c]!)).high < 0);
+      return { against: strongest!.name, ...difference, worseRecall, beats: difference.low > 0 && worseRecall.length === 0 };
+    };
+    return {
+      field,
+      cells: truths.filter((t) => t !== NOT_MENTIONED).length,
+      strongestFloor: strongest?.name ?? null,
+      methods: scored.map(({ samples, ...m }) => ({ ...m, verdict: m.floor || !strongest ? null : verdict(samples) })),
+    };
+  });
+  return { tables };
+}
+
+// The 95% percentile interval, leaving out draws where the value does not exist (NaN).
+function interval(values: number[]) {
+  const sorted = values.filter((v) => !Number.isNaN(v)).sort((a, b) => a - b);
+  return { low: sorted[Math.floor(0.025 * sorted.length)]!, high: sorted[Math.ceil(0.975 * sorted.length) - 1]! };
+}
+
+// Whether the aspect is mentioned at all, whatever its polarity.
+function mention(key: Labels[], rows: Labels[], fields: readonly string[]) {
+  const says = (r: Labels, f: string) => r[f] !== NOT_MENTIONED;
+  const pairs = key.flatMap((row, i) => fields.map((f) => [says(row, f), says(rows[i]!, f)] as const));
+  const tp = pairs.filter(([truth, said]) => truth && said).length;
+  const predicted = pairs.filter(([, said]) => said).length;
+  const support = pairs.filter(([truth]) => truth).length;
+  return { f1: f1(tp, predicted, support), tp, predicted, support };
+}

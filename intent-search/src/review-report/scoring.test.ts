@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { score } from './scoring.ts';
+
+// One row per review, r1, r2, ...: overall polarity only unless the row gives aspects.
+const rows = (...overall) => overall.map((o, i) => ({ review_id: `r${i + 1}`, overall: o }));
+const table = (report, field) => report.tables.find((t) => t.field === field);
+const of = (report, field, name) => table(report, field).methods.find((m) => m.name === name);
+
+describe('overall polarity', () => {
+  const key = rows('positive', 'positive', 'negative', 'neutral');
+  const report = score(key, [{ name: 'a', labels: rows('positive', 'negative', 'negative', 'neutral') }]);
+
+  it('gives each class its F1 with the counts behind it', () => {
+    expect(of(report, 'overall', 'a').classes).toEqual([
+      { label: 'positive', f1: 2 / 3, tp: 1, predicted: 1, support: 2 },
+      { label: 'neutral', f1: 1, tp: 1, predicted: 1, support: 1 },
+      { label: 'negative', f1: 2 / 3, tp: 1, predicted: 2, support: 1 },
+    ]);
+  });
+
+  it('takes macro-F1 as the plain mean over the classes the key holds', () => {
+    expect(of(report, 'overall', 'a').macroF1).toBeCloseTo(7 / 9, 10);
+  });
+});
+
+describe('aspects', () => {
+  const none = { taste: 'not_mentioned', delivery_speed: 'not_mentioned', packaging: 'not_mentioned', price: 'not_mentioned', portion: 'not_mentioned', order_accuracy: 'not_mentioned' };
+  const aspectRows = (...given) => given.map((g, i) => ({ review_id: `r${i + 1}`, overall: 'neutral', ...none, ...g }));
+  const key = aspectRows({ taste: 'positive' }, { taste: 'negative', price: 'positive' }, { price: 'negative' }, {});
+  const words = aspectRows({ taste: 'positive', price: 'positive' }, { price: 'positive' }, { taste: 'negative', price: 'negative' }, {});
+  const report = score(key, [{ name: 'words', labels: words }, { name: 'stars', labels: rows('neutral', 'neutral', 'neutral', 'neutral') }]);
+
+  it('scores polarity only where the key says the aspect is mentioned, a missed mention as wrong', () => {
+    expect(of(report, 'taste', 'words').classes).toEqual([
+      { label: 'positive', f1: 1, tp: 1, predicted: 1, support: 1 },
+      { label: 'negative', f1: 0, tp: 0, predicted: 0, support: 1 },
+    ]);
+    expect(of(report, 'taste', 'words').macroF1).toBe(0.5);
+    expect(of(report, 'price', 'words').macroF1).toBe(1);
+  });
+
+  it('scores the mention apart from the polarity', () => {
+    expect(of(report, 'taste', 'words').mention).toEqual({ f1: 0.5, tp: 1, predicted: 2, support: 2 });
+    expect(of(report, 'price', 'words').mention).toEqual({ f1: 0.8, tp: 2, predicted: 3, support: 2 });
+  });
+
+  it('pools the cells of the six aspects into one more table', () => {
+    expect(report.tables.map((t) => t.field)).toEqual(['overall', 'taste', 'delivery_speed', 'packaging', 'price', 'portion', 'order_accuracy', 'pooled']);
+    expect(of(report, 'pooled', 'words').macroF1).toBeCloseTo(5 / 6, 10);
+    expect(of(report, 'pooled', 'words').mention).toEqual({ f1: 2 / 3, tp: 3, predicted: 5, support: 4 });
+  });
+
+  it('leaves a method that labels no aspects out of the aspect tables', () => {
+    expect(table(report, 'overall').methods.map((m) => m.name)).toEqual(['words', 'stars']);
+    expect(table(report, 'taste').methods.map((m) => m.name)).toEqual(['words']);
+    expect(table(report, 'pooled').methods.map((m) => m.name)).toEqual(['words']);
+  });
+
+  it('refuses a method that misses a review', () => {
+    expect(() => score(key, [{ name: 'short', labels: words.slice(1) }])).toThrow('short');
+  });
+});
+
+describe('the interval and the rule for beating the baseline', () => {
+  // 40 reviews of each of three polarities.
+  const polarities = ['positive', 'neutral', 'negative'];
+  const key = rows(...Array.from({ length: 120 }, (_, i) => polarities[i % 3]));
+  const answer = (name, say) => ({ name, labels: key.map((r, i) => ({ ...r, overall: say(r.overall, i) })) });
+  const always = answer('always positive', () => 'positive');
+  const half = answer('half right', (truth, i) => (i % 2 ? truth : 'positive'));
+  const verdictOf = (method) => of(score(key, [always], [method]), 'overall', method.name).verdict;
+
+  it('puts a 95% bootstrap interval round macro-F1, the same on every run', () => {
+    const first = of(score(key, [half]), 'overall', 'half right');
+    expect(first.low).toBeLessThan(first.macroF1);
+    expect(first.high).toBeGreaterThan(first.macroF1);
+    expect(first.high - first.low).toBeLessThan(0.3);
+    expect(of(score(key, [half]), 'overall', 'half right')).toEqual(first);
+  });
+
+  it('takes as the strongest floor the one with the highest macro-F1 in that table', () => {
+    const report = score(key, [always, half]);
+    expect(table(report, 'overall').strongestFloor).toBe('half right');
+  });
+
+  it('is beaten when the interval of the difference is above zero and no class is clearly worse', () => {
+    const verdict = verdictOf(answer('perfect', (truth) => truth));
+    expect(verdict).toMatchObject({ beats: true, against: 'always positive', worseRecall: [] });
+    expect(verdict.low).toBeGreaterThan(0);
+  });
+
+  it('is not beaten when the interval of the difference includes zero', () => {
+    const verdict = verdictOf(answer('one better', (truth, i) => (i === 1 ? truth : 'positive')));
+    expect(verdict.beats).toBe(false);
+    expect(verdict.low).toBe(0);
+    expect(verdict.high).toBeGreaterThan(0);
+  });
+
+  it('is not beaten when one class has clearly worse recall, however high the macro-F1', () => {
+    const verdict = verdictOf(answer('never positive', (truth) => (truth === 'positive' ? 'neutral' : truth)));
+    expect(verdict.low).toBeGreaterThan(0);
+    expect(verdict).toMatchObject({ beats: false, worseRecall: ['positive'] });
+  });
+
+  it('gives a floor no verdict', () => {
+    expect(of(score(key, [always]), 'overall', 'always positive').verdict).toBeNull();
+  });
+});

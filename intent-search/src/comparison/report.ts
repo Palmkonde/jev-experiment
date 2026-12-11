@@ -222,16 +222,20 @@ function topNames(names: string[], mustShow: string[], either: string[], score: 
   return { top, tied: null };
 }
 
-// The mean of the per-query differences with its 95% percentile bootstrap interval, from a fixed seed.
-function bootstrap(differences: number[]): Interval {
-  let state = SEED;
-  // mulberry32: Math.random takes no seed.
-  const random = () => {
+// mulberry32: Math.random takes no seed.
+export function seededRandom(seed: number) {
+  let state = seed;
+  return () => {
     state = (state + 0x6d2b79f5) | 0;
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// The mean of the per-query differences with its 95% percentile bootstrap interval, from a fixed seed.
+function bootstrap(differences: number[]): Interval {
+  const random = seededRandom(SEED);
   const n = differences.length;
   const means = Array.from({ length: RESAMPLES }, () => {
     let sum = 0;
