@@ -252,3 +252,7 @@ _Avoid_: gold set, ground truth, expected list
 **Baseline**:
 The simple methods a labeller has to beat, scored against the **Answer key**: always the most common polarity, the stars alone, and a Thai word list with negation rules. A labeller beats the baseline only when its macro-F1 is clearly above that of the strongest of them.
 _Avoid_: benchmark, control
+
+**Floor**:
+One simple method that needs no model, scored so that a method that does has something to beat. The **Baseline** is made of three floors, and a **Labeller** is compared with the strongest, the one with the highest macro-F1 in that table.
+_Avoid_: baseline (for one floor alone)

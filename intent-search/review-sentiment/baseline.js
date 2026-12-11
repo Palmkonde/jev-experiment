@@ -3,12 +3,13 @@
 // Run from intent-search, after a review's text or word-list.json changes:
 //   node review-sentiment/baseline.js
 import { readFileSync, writeFileSync } from 'node:fs';
+import { parseJsonl } from '../src/review-report/files.ts';
 import { wordListFloor } from '../src/review-report/floors.ts';
 import { startTokenizerServer } from '../src/server/tokenizerServer.ts';
 
 const here = (f) => new URL(f, import.meta.url);
 const text = (f) => readFileSync(here(f), 'utf8');
-const reviews = text('../seed/reviews.jsonl').trim().split('\n').map((line) => JSON.parse(line));
+const reviews = parseJsonl(text('../seed/reviews.jsonl'));
 
 const tokenizer = await startTokenizerServer(process.env.TOKENIZER_PORT);
 try {

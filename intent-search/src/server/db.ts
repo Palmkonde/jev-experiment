@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { CATEGORIES, FOOD_TYPES, TAGS } from '../lib/constants.ts';
-import { ASPECTS, NOT_MENTIONED, POLARITIES } from '../review-report/scoring.ts';
+import { CATEGORIES, FIELDS, FOOD_TYPES, NOT_MENTIONED, POLARITIES, TAGS } from '../lib/constants.ts';
 
 // From the working directory, intent-search: a bundled server file's own address says nothing about where the seed is.
 const SEED = resolve(process.cwd(), 'seed');
@@ -77,7 +76,7 @@ function loadLabels(db: DatabaseSync, seedDir: string) {
   if (unknown) throw wrong(`labels ${unknown}, which is not a review`);
   const insert = db.prepare('INSERT INTO review_label VALUES (?, ?, ?, ?)');
   for (const id of ids) {
-    for (const field of ['overall', ...ASPECTS]) {
+    for (const field of FIELDS) {
       const said = label.get(id)?.[field];
       const p = probability.get(id)?.[field];
       const allowed: readonly string[] = field === 'overall' ? POLARITIES : [...POLARITIES, NOT_MENTIONED];

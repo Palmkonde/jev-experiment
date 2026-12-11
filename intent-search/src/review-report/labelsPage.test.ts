@@ -2,13 +2,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LabelsPage, Verdict } from './labelsPage.tsx';
-import { ASPECTS, score } from './scoring.ts';
+import { ASPECTS } from '../lib/constants.ts';
+import { score, type Labels } from './scoring.ts';
 
 const text = (element) => renderToStaticMarkup(element).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 // Canned: 20 reviews, half positive and half negative in every field.
 const rows = (label: (i: number) => string) =>
-  Array.from({ length: 20 }, (_, i) => ({ review_id: `r${i}`, overall: label(i), ...Object.fromEntries(ASPECTS.map((a) => [a, label(i)])) }));
+  Array.from({ length: 20 }, (_, i) => ({ review_id: `r${i}`, overall: label(i), ...Object.fromEntries(ASPECTS.map((a) => [a, label(i)])) }) as Labels);
 const key = rows((i) => (i % 2 ? 'positive' : 'negative'));
 const alwaysPositive = rows(() => 'positive');
 const verdict = (jev: typeof key) => {
@@ -39,10 +40,16 @@ describe('labels page, from the saved files', () => {
     expect(page).toMatch(/Negation Overall polarity right: .*?Jev \d of 6\./);
   });
 
+  it('says Portion is not beaten, and that the scoring was corrected after the first results', () => {
+    expect(page).toContain('Baseline not beaten in 1 of 8 tables: Portion.');
+    expect(page).toContain('The scoring was corrected after the first results were seen');
+  });
+
   it('names the pinned version and shows each of the 3 runs with the spread', () => {
     expect(page).toContain('jev-1.14.0');
     expect(page).toContain('Table Run 1 Run 2 Run 3 Spread');
     expect(page).toContain('Delivery speed 0.98 0.64 0.98 0.34');
+    expect(page).toContain('Order accuracy 0.96 0.64 0.96 0.32');
   });
 
   it('lists every field under the cut with Jev’s top label and its probability', () => {

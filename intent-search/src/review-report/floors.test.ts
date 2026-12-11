@@ -8,7 +8,7 @@ describe('majority class', () => {
   it('gives every review the most common label of each field of the key', () => {
     const row = (review_id, overall, taste, price) => ({
       review_id, overall, taste, price,
-      delivery_speed: 'not_mentioned', packaging: 'not_mentioned', portion: 'not_mentioned', order_accuracy: 'not_mentioned', case_type: 'none',
+      delivery_speed: 'not_mentioned' as const, packaging: 'not_mentioned' as const, portion: 'not_mentioned' as const, order_accuracy: 'not_mentioned' as const, case_type: 'none',
     });
     const labels = majorityLabels([row('a', 'negative', 'positive', 'not_mentioned'), row('b', 'positive', 'positive', 'not_mentioned'), row('c', 'positive', 'not_mentioned', 'negative')]);
     expect(labels.map((r) => r.review_id)).toEqual(['a', 'b', 'c']);

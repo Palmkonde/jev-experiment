@@ -15,6 +15,8 @@
 // So `then` must be a probability and `first` never reach IN_TOP, as Jev's relatedness and a cosine similarity do.
 // Every name that is neither must show nor either is must hide. Throws on a missing score or run, a key that cannot be
 // scored, a missing variant, or a text used twice.
+import { seededRandom } from '../lib/random.ts';
+
 const MEASURES = ['rPrecision', 'averagePrecision'] as const;
 const VARIANT_KINDS = ['typo', 'english', 'romanized', 'chatty'] as const;
 const NEGATION = 'negation';
@@ -220,17 +222,6 @@ function topNames(names: string[], mustShow: string[], either: string[], score: 
     places += judged;
   }
   return { top, tied: null };
-}
-
-// mulberry32: Math.random takes no seed.
-export function seededRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 // The mean of the per-query differences with its 95% percentile bootstrap interval, from a fixed seed.

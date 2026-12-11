@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { labelJob } from './labeller.ts';
+import type { Labels } from './scoring.ts';
 
 const reviews = [
   { id: 'a', text: 'อร่อยมาก' },
@@ -10,7 +11,7 @@ const unmentioned = Object.fromEntries(aspects.map((f) => [f, 'not_mentioned']))
 const key = [
   { review_id: 'a', overall: 'positive', ...unmentioned, taste: 'positive' },
   { review_id: 'b', overall: 'negative', ...unmentioned, delivery_speed: 'negative' },
-];
+] as Labels[];
 // What the canned Jev says about each text: the field's choice and its probability. Every other aspect is not mentioned.
 const said = {
   อร่อยมาก: { overall: ['positive', 0.9], taste: ['positive', 0.55] },
@@ -72,7 +73,8 @@ describe('labelling job', () => {
     expect(runsFile.runs[0]).not.toHaveProperty('labels');
     expect(runsFile.runs[1].labels![0].overall).toBe('neutral');
     expect(labelsFile.labels[0].overall).toBe('positive');
-    expect(runsFile.runs.map((r) => r.macroF1.overall)).toEqual([1, 0.5, 1]);
+    // Run 2 says neutral, which the key does not have: a third class, with F1 0.
+    expect(runsFile.runs.map((r) => r.macroF1.overall)).toEqual([1, 1 / 3, 1]);
     expect(runsFile.textsHash).toBe(labelsFile.textsHash);
   });
 

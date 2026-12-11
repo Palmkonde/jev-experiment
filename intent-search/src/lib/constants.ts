@@ -126,6 +126,12 @@ const foodNoul = (label: string): Question => ({
 
 export const JEV_QUESTIONS = { type: Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`type_${k}`, foodNoul(label)])) };
 
+// What a review is labelled with. FIELDS: the overall polarity, then each aspect, which can also be not mentioned.
+export const POLARITIES = ['positive', 'neutral', 'negative', 'mixed'] as const;
+export const ASPECTS = ['taste', 'delivery_speed', 'packaging', 'price', 'portion', 'order_accuracy'] as const;
+export const NOT_MENTIONED = 'not_mentioned';
+export const FIELDS = ['overall', ...ASPECTS] as const;
+
 // The labeller's Jev version, pinned so the report can name what it scored. Search stays on JEV_MODEL.
 export const LABEL_MODEL = 'jev-1.14.0';
 

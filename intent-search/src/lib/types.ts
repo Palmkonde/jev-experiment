@@ -1,5 +1,5 @@
 // The shapes the search, the API routes and the page share. Terms follow GLOSSARY.md.
-import type { ASPECTS, POLARITIES } from '../review-report/scoring.ts';
+import type { ASPECTS, NOT_MENTIONED, POLARITIES } from './constants.ts';
 
 export type Split = { outside: string; inside: string };
 export type Answer = { chosen: string[]; probabilities: Record<string, number> };
@@ -42,6 +42,9 @@ export type SearchResult = {
 export type Stars = 1 | 2 | 3 | 4 | 5;
 export type Polarity = (typeof POLARITIES)[number];
 export type Aspect = (typeof ASPECTS)[number];
+export type Field = 'overall' | Aspect;
+// What a field can be labelled: only an aspect can be not mentioned.
+export type Label = Polarity | typeof NOT_MENTIONED;
 export type ReviewLabel = { label: Polarity; byHand: boolean };
 export type Review = {
   id: string;

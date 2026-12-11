@@ -2,11 +2,13 @@
 import { createHash } from 'node:crypto';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { askJev } from '../lib/jev.ts';
+import type { Field, Label } from '../lib/types.ts';
 import { score, type Labels } from './scoring.ts';
 
 const RUNS = 3;
 type Text = { id: string; text: string };
 export type Probabilities = { review_id: string; [field: string]: string | number };
+export type UnderCut = { review_id: string; field: Field; label: Label; probability: number };
 
 // What the saved labels were made from. Stars, dates and reviewers are left out: the labeller does not see them.
 export const textsHash = (reviews: Text[]) => createHash('sha256').update(JSON.stringify(reviews.map((r) => [r.id, r.text]))).digest('hex');
@@ -19,14 +21,14 @@ export async function askLabels(text: string, apiKey: string | undefined, questi
     const { choice, probabilities } = response.answers?.[field] ?? {};
     const probability = probabilities?.[choice!];
     if (!choice || !(choice in criteria) || typeof probability !== 'number') throw new Error(`Jev's response has no ${field} label`);
-    return { field, label: choice, probability };
+    return { field: field as Field, label: choice as Label, probability };
   });
 }
 
 async function oneRun(reviews: Text[], apiKey: string | undefined, run: number) {
   const labels: Labels[] = [];
   const probabilities: Probabilities[] = [];
-  const underCut: { review_id: string; field: string; label: string; probability: number }[] = [];
+  const underCut: UnderCut[] = [];
   for (const { id, text } of reviews) {
     const fields = await askLabels(text, apiKey).catch((err: Error) => {
       throw new Error(`Run ${run}, review ${id}: ${err.message}`);

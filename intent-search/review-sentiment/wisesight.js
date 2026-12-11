@@ -3,7 +3,8 @@
 // Any message that keeps failing stops the job and saves nothing. Run from intent-search:
 //   node review-sentiment/wisesight.js
 // Needs TYPESAFE_API_KEY in intent-search/.env.
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { writeWhole } from '../src/review-report/files.ts';
 import { wisesightJob } from '../src/review-report/wisesight.ts';
 import { startTokenizerServer } from '../src/server/tokenizerServer.ts';
 
@@ -15,8 +16,7 @@ try {
   const saved = await wisesightJob(process.env.TYPESAFE_API_KEY, tokenizer.url, JSON.parse(readFileSync(here('word-list.json'), 'utf8')), {
     onProgress: (done, of) => done % 250 === 0 && console.log(`Jev ${done} of ${of}`),
   });
-  writeFileSync(here('wisesight.json.tmp'), JSON.stringify(saved) + '\n');
-  renameSync(here('wisesight.json.tmp'), here('wisesight.json'));
+  writeWhole([[here('wisesight.json'), JSON.stringify(saved) + '\n']]);
   console.log(`wisesight.json: ${saved.rows} rows, ${saved.dropped} questions dropped`);
 } finally {
   await tokenizer.stop();

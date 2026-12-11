@@ -2,14 +2,19 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import wordList from '../../review-sentiment/word-list-labels.json';
+import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
+import type { Field, Polarity } from '../lib/types.ts';
+import { parseJsonl } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
-import { ASPECTS, NOT_MENTIONED, score, type Labels, type Method } from './scoring.ts';
+import type { UnderCut } from './labeller.ts';
+import { score, type Labels, type Method } from './scoring.ts';
 
 type Review = { id: string; stars: number; text: string };
 type Table = ReturnType<typeof score>['tables'][number];
-type SavedLabels = { model: string; cut: number; labels: Labels[]; underCut: { review_id: string; field: string; label: string; probability: number }[] };
-type Runs = { runs: { run: number; macroF1: Record<string, number> }[] };
-type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: string[]; wordList: string[]; jev: string[] };
+type SavedLabels = { model: string; cut: number; labels: Labels[]; underCut: UnderCut[] };
+// Run 1's labels are not here: they are the ones in the labels file.
+type Runs = { runs: { run: number; labels?: Labels[] }[] };
+type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[] };
 
 const SMALL_CLASS = 10;
 const CASES: Record<string, string> = {
@@ -23,12 +28,12 @@ const CASES: Record<string, string> = {
 };
 
 const read = (file: string) => readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), file), 'utf8');
-const jsonl = <T,>(file: string): T[] => read(file).trim().split('\n').map((line) => JSON.parse(line));
+const jsonl = <T,>(file: string) => parseJsonl<T>(read(file));
 const json = <T,>(file: string): T => JSON.parse(read(file));
-const named = (field: string) => (field === 'pooled' ? 'All six aspects pooled' : (field[0]!.toUpperCase() + field.slice(1)).replaceAll('_', ' '));
-const said = (label: string) => (label === NOT_MENTIONED ? 'not mentioned' : label);
-const two = (v: number) => v.toFixed(2);
-const macro = (m: Table['methods'][number]) => `${two(m.macroF1)} (${two(m.low)} to ${two(m.high)})`;
+const displayName = (field: string) => (field === 'pooled' ? 'All six aspects pooled' : (field[0]!.toUpperCase() + field.slice(1)).replaceAll('_', ' '));
+const labelText = (label: string) => (label === NOT_MENTIONED ? 'not mentioned' : label);
+const twoDecimals = (v: number) => v.toFixed(2);
+const macro = (m: Table['methods'][number]) => `${twoDecimals(m.macroF1)} (${twoDecimals(m.low)} to ${twoDecimals(m.high)})`;
 
 export function LabelsPage() {
   // Read here, not at import: bad saved data must not take the search page down with it.
@@ -37,12 +42,14 @@ export function LabelsPage() {
   const floors: Method[] = [
     { name: 'Majority class', labels: majorityLabels(key) },
     { name: 'Stars only', labels: starsLabels(reviews) },
-    { name: 'Word list', labels: wordList },
+    { name: 'Word list', labels: wordList as Labels[] },
   ];
   const jev = json<SavedLabels>('seed/review-labels.json');
   const { runs } = json<Runs>('review-sentiment/label-runs.json');
   const methods = [...floors, { name: 'Jev', labels: jev.labels }];
   const { tables } = score(key, floors, methods.slice(floors.length));
+  // Scored now from each run's labels, not read from a saved score, so a corrected key moves this table with the others.
+  const { tables: runTables } = score(key, [], runs.map(({ run, labels }) => ({ name: `Run ${run}`, labels: run === 1 ? jev.labels : labels! })));
   const aspectTables = tables.filter((t) => t.field !== 'overall');
 
   return (
@@ -50,8 +57,8 @@ export function LabelsPage() {
       <header>
         <h1>Labeller check: Jev against the baseline</h1>
         <p>
-          Jev gives the restaurant page its review labels. Here it is scored on {key.length} invented reviews, beside three simple methods. The strongest of
-          them is the baseline it has to beat.
+          Jev gives the restaurant page its review labels. Here it is scored on {key.length} invented reviews, beside the baseline it has to beat: three
+          simple methods.
         </p>
         <p>
           <strong>Every score here means “agrees with this person”.</strong> Claude drafted the answer key and one person corrected it, so that person may
@@ -61,6 +68,10 @@ export function LabelsPage() {
       </header>
 
       <Verdict tables={tables} />
+      <p>
+        <strong>The scoring was corrected after the first results were seen,</strong> to scikit-learn’s definition of macro-F1 (below). The first results had
+        Jev beating the baseline in all 8 tables.
+      </p>
 
       <h2>The four methods</h2>
       <ul>
@@ -88,13 +99,18 @@ export function LabelsPage() {
         is scored only where the key says the aspect is mentioned, and a method that misses the mention counts as wrong there. “Strongest” marks the simple
         method Jev is compared with in that row.
       </p>
+      <p>
+        Which polarities are averaged follows scikit-learn: those that the key or the method uses, in the whole set and again in each re-draw. A polarity
+        the key does not have counts as 0 for a method that says it, and one that neither has is left out. “Not mentioned” is not a polarity, so it is never
+        averaged.
+      </p>
       <div className="scores">
         <table>
           <Head columns={['Table', 'Labels scored', ...methods.map((m) => m.name)]} />
           <tbody>
             {tables.map((t) => (
               <tr key={t.field}>
-                <th scope="row">{named(t.field)}</th>
+                <th scope="row">{displayName(t.field)}</th>
                 <td>{t.cells}</td>
                 {methods.map(({ name }) => {
                   const m = t.methods.find((x) => x.name === name);
@@ -110,19 +126,19 @@ export function LabelsPage() {
       <h2>The 3 runs</h2>
       <p>
         {jev.model} labelled the whole set {runs.length} times. Each run’s macro-F1, and the spread: the highest minus the lowest. Where a polarity has only
-        one or two reviews, one changed label moves macro-F1 a lot.
+        one or two reviews, or a run says one that the key does not have, one changed label moves macro-F1 a lot.
       </p>
       <div className="scores">
         <table>
           <Head columns={['Table', ...runs.map((r) => `Run ${r.run}`), 'Spread']} />
           <tbody>
-            {tables.map(({ field }) => {
-              const values = runs.map((r) => r.macroF1[field]!);
+            {runTables.map(({ field, methods: scored }) => {
+              const values = scored.map((m) => m.macroF1);
               return (
                 <tr key={field}>
-                  <th scope="row">{named(field)}</th>
-                  {values.map((v, i) => <td key={i}>{two(v)}</td>)}
-                  <td>{two(Math.max(...values) - Math.min(...values))}</td>
+                  <th scope="row">{displayName(field)}</th>
+                  {values.map((v, i) => <td key={i}>{twoDecimals(v)}</td>)}
+                  <td>{twoDecimals(Math.max(...values) - Math.min(...values))}</td>
                 </tr>
               );
             })}
@@ -131,7 +147,10 @@ export function LabelsPage() {
       </div>
 
       <h2>Each polarity</h2>
-      <p>F1, then how many the method got right out of how many times it said that polarity. “In the key” is how many there were to find.</p>
+      <p>
+        F1, then how many the method got right out of how many times it said that polarity. “In the key” is how many there were to find. – : neither the key
+        nor the method has that polarity, so it is not in the method’s macro-F1.
+      </p>
       {tables.map((t) => <ClassTable key={t.field} {...t} />)}
 
       <h2>Is the aspect mentioned?</h2>
@@ -142,10 +161,10 @@ export function LabelsPage() {
           <tbody>
             {aspectTables.map((t) => (
               <tr key={t.field}>
-                <th scope="row">{named(t.field)}</th>
+                <th scope="row">{displayName(t.field)}</th>
                 <td>{t.cells}</td>
                 {t.methods.map(({ name, mention }) => (
-                  <td key={name}>{two(mention!.f1)} · {mention!.tp} right of {mention!.predicted} said</td>
+                  <td key={name}>{twoDecimals(mention!.f1)} · {mention!.tp} right of {mention!.predicted} said</td>
                 ))}
               </tr>
             ))}
@@ -177,9 +196,9 @@ export function LabelsPage() {
                   {review_id}<br />
                   <span lang="th">{reviews.find((r) => r.id === review_id)!.text}</span>
                 </th>
-                <td>{named(field)}</td>
-                <td>{said(label)}</td>
-                <td>{two(probability)}</td>
+                <td>{displayName(field)}</td>
+                <td>{labelText(label)}</td>
+                <td>{twoDecimals(probability)}</td>
               </tr>
             ))}
           </tbody>
@@ -194,13 +213,13 @@ export function LabelsPage() {
 // Public data with its own labels, overall polarity only. No verdict here: it is not a gate (spec #3, section 4.5).
 function WisesightCheck({ saved }: { saved: Wisesight }) {
   const { dataset, split, revision, model, rows, dropped, key, wordList, jev } = saved;
-  const labels = (overall: string[]): Labels[] => overall.map((label, i) => ({ review_id: String(i), overall: label }));
-  const truth = labels(key);
+  const labels = (overall: Polarity[]): Labels[] => overall.map((label, i) => ({ review_id: String(i), overall: label }));
+  const dataKey = labels(key);
   const floors = [
-    { name: 'Majority class', labels: majorityLabels(truth) },
+    { name: 'Majority class', labels: majorityLabels(dataKey) },
     { name: 'Word list', labels: labels(wordList) },
   ];
-  const [overall] = score(truth, floors, [{ name: 'Jev', labels: labels(jev) }]).tables;
+  const [overall] = score(dataKey, floors, [{ name: 'Jev', labels: labels(jev) }]).tables;
   return (
     <>
       <h2>Sanity check on public data, not a gate</h2>
@@ -245,7 +264,7 @@ export function Verdict({ tables }: { tables: Table[] }) {
       <p>
         <strong>
           {lost.length
-            ? `Baseline not beaten in ${lost.length} of ${rows.length} tables: ${lost.map((r) => named(r.field)).join(', ')}.`
+            ? `Baseline not beaten in ${lost.length} of ${rows.length} tables: ${lost.map((r) => displayName(r.field)).join(', ')}.`
             : `Jev beats the baseline in all ${rows.length} tables.`}
         </strong>
         {lost.length > 0 && ' Jev’s labels still show on the restaurant page, and the labeller is not swapped.'}
@@ -260,10 +279,10 @@ export function Verdict({ tables }: { tables: Table[] }) {
           <tbody>
             {rows.map(({ field, jev, floor, verdict }) => (
               <tr key={field}>
-                <th scope="row">{named(field)}</th>
+                <th scope="row">{displayName(field)}</th>
                 <td>{macro(jev)}</td>
                 <td>{floor.name} {macro(floor)}</td>
-                <td>{two(jev.macroF1 - floor.macroF1)} ({two(verdict.low)} to {two(verdict.high)})</td>
+                <td>{twoDecimals(jev.macroF1 - floor.macroF1)} ({twoDecimals(verdict.low)} to {twoDecimals(verdict.high)})</td>
                 <td><strong>{result(verdict)}</strong></td>
               </tr>
             ))}
@@ -284,16 +303,20 @@ function ClassTable({ field, methods, keyColumn = 'In the key' }: Table & { keyC
   const classes = methods[0]!.classes;
   return (
     <>
-      <h3>{field === 'overall' ? 'Overall polarity' : named(field)}</h3>
+      <h3>{field === 'overall' ? 'Overall polarity' : displayName(field)}</h3>
       <div className="scores">
         <table>
           <Head columns={['Polarity', keyColumn, ...methods.map((m) => m.name)]} />
           <tbody>
             {classes.map(({ label, support }, i) => (
               <tr key={label}>
-                <th scope="row">{named(label)}</th>
+                <th scope="row">{displayName(label)}</th>
                 <td>{support}{support < SMALL_CLASS && ` · fewer than ${SMALL_CLASS}, read with care`}</td>
-                {methods.map(({ name, classes: of }) => <td key={name}>{two(of[i]!.f1)} · {of[i]!.tp} of {of[i]!.predicted}</td>)}
+                {methods.map(({ name, classes: of }) => {
+                  const { f1, tp, predicted } = of[i]!;
+                  // Neither the key nor this method has the polarity: it is not in this method's macro-F1.
+                  return <td key={name}>{predicted || support ? `${twoDecimals(f1)} · ${tp} of ${predicted}` : '–'}</td>;
+                })}
               </tr>
             ))}
             <tr>
@@ -319,8 +342,8 @@ function Planted({ title, cases, reviews, methods }: { title: string; cases: Lab
         <table>
           <Head columns={['Review', 'Key', ...methods.map((m) => m.name)]} />
           <tbody>
-            {cases.map((truth) => {
-              const review = reviews.find((r) => r.id === truth.review_id)!;
+            {cases.map((keyRow) => {
+              const review = reviews.find((r) => r.id === keyRow.review_id)!;
               return (
                 <tr key={review.id}>
                   <th scope="row">
@@ -328,17 +351,17 @@ function Planted({ title, cases, reviews, methods }: { title: string; cases: Lab
                     <span lang="th">{review.text}</span>
                   </th>
                   <td>
-                    {truth.overall}
-                    {ASPECTS.filter((a) => truth[a] !== NOT_MENTIONED).map((a) => <div key={a}>{named(a)}: {truth[a]}</div>)}
+                    {keyRow.overall}
+                    {ASPECTS.filter((a) => keyRow[a] !== NOT_MENTIONED).map((a) => <div key={a}>{displayName(a)}: {keyRow[a]}</div>)}
                   </td>
                   {answers.map(({ name, byId }) => {
                     const answer = byId.get(review.id)!;
-                    const mark = (field: string) => (answer[field] === truth[field] ? '✓' : '✗');
+                    const mark = (field: Field) => (answer[field] === keyRow[field] ? '✓' : '✗');
                     return (
                       <td key={name}>
                         {mark('overall')} {answer.overall}
-                        {ASPECTS.filter((a) => answer[a] !== undefined && (answer[a] !== NOT_MENTIONED || truth[a] !== NOT_MENTIONED)).map((a) => (
-                          <div key={a}>{mark(a)} {named(a)}: {said(answer[a]!)}</div>
+                        {ASPECTS.filter((a) => answer[a] !== undefined && (answer[a] !== NOT_MENTIONED || keyRow[a] !== NOT_MENTIONED)).map((a) => (
+                          <div key={a}>{mark(a)} {displayName(a)}: {labelText(answer[a]!)}</div>
                         ))}
                       </td>
                     );

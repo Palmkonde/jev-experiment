@@ -18,8 +18,35 @@ describe('overall polarity', () => {
     ]);
   });
 
-  it('takes macro-F1 as the plain mean over the classes the key holds', () => {
+  it('takes macro-F1 as the plain mean of the per-class F1', () => {
     expect(of(report, 'overall', 'a').macroF1).toBeCloseTo(7 / 9, 10);
+  });
+});
+
+// scikit-learn's f1_score(average='macro'): the classes are those in the key or in this method's answers, in the sample scored.
+describe('which classes macro-F1 averages', () => {
+  it('counts a polarity the key never has, but the method says, as F1 0', () => {
+    const report = score(rows('positive', 'positive', 'negative'), [
+      { name: 'says neutral', labels: rows('positive', 'neutral', 'negative') },
+      { name: 'does not', labels: rows('positive', 'positive', 'negative') },
+    ]);
+    expect(of(report, 'overall', 'says neutral').macroF1).toBeCloseTo((2 / 3 + 0 + 1) / 3, 10);
+    // A polarity that only another method says is not this method's class.
+    expect(of(report, 'overall', 'does not').macroF1).toBe(1);
+  });
+
+  it('leaves out of a re-draw a polarity that neither the key nor the method has in it', () => {
+    // One negative in 20, so many re-draws hold none.
+    const key = rows('negative', ...Array(19).fill('positive'));
+    expect(of(score(key, [{ name: 'perfect', labels: key }]), 'overall', 'perfect')).toMatchObject({ macroF1: 1, low: 1, high: 1 });
+  });
+
+  it('does not take a missed mention for a class of its own', () => {
+    const missed = 'not_mentioned' as const;
+    const none = { delivery_speed: missed, packaging: missed, price: missed, portion: missed, order_accuracy: missed };
+    const taste = (...given) => given.map((g, i) => ({ review_id: `r${i + 1}`, overall: 'neutral' as const, ...none, taste: g }));
+    const report = score(taste('positive', 'positive'), [{ name: 'a', labels: taste('positive', 'not_mentioned') }]);
+    expect(of(report, 'taste', 'a').macroF1).toBeCloseTo(2 / 3, 10);
   });
 });
 

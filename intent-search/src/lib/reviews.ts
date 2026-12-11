@@ -1,8 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { NOT_MENTIONED } from '../review-report/scoring.ts';
-import { MIN_REVIEWS_FOR_FLAG } from './constants.ts';
+import { MIN_REVIEWS_FOR_FLAG, NOT_MENTIONED } from './constants.ts';
 import { checkRestaurant } from './menu.ts';
-import type { Aspect, Polarity, Rating, Review, ReviewsReply, Stars } from './types.ts';
+import type { Field, Label, Rating, Review, ReviewsReply, Stars } from './types.ts';
 
 type Row = { id: string; stars: Stars; text: string; posted_on: string; name: string; review_count: number; average_stars: number; lowest: number; highest: number };
 
@@ -42,16 +41,16 @@ export function reviews(db: DatabaseSync, restaurantId: string): ReviewsReply {
 function labelsAt(db: DatabaseSync, restaurantId: string) {
   const rows = db
     .prepare('SELECT l.review_id, l.field, l.label FROM review_label l JOIN review v ON v.id = l.review_id WHERE v.restaurant_id = ?')
-    .all(restaurantId) as { review_id: string; field: string; label: string }[];
+    .all(restaurantId) as { review_id: string; field: Field; label: Label }[];
   const byReview = new Map<string, Pick<Review, 'overall' | 'aspects'>>();
   for (const { review_id, field, label } of rows) {
     const review = byReview.get(review_id) ?? { overall: null, aspects: {} };
     byReview.set(review_id, review);
     if (label === NOT_MENTIONED) continue;
     // byHand: always false until hand labels exist.
-    const shown = { label: label as Polarity, byHand: false };
+    const shown = { label, byHand: false };
     if (field === 'overall') review.overall = shown;
-    else review.aspects[field as Aspect] = shown;
+    else review.aspects[field] = shown;
   }
   return byReview;
 }

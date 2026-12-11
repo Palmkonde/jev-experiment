@@ -3,21 +3,20 @@
 // and saves nothing. Run from intent-search, after a review's text or the pinned model changes:
 //   node review-sentiment/label.js
 // Needs TYPESAFE_API_KEY in intent-search/.env.
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { parseJsonl, writeWhole } from '../src/review-report/files.ts';
 import { labelJob } from '../src/review-report/labeller.ts';
 
 const here = (f) => new URL(f, import.meta.url);
-const jsonl = (f) => readFileSync(here(f), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+const jsonl = (f) => parseJsonl(readFileSync(here(f), 'utf8'));
 
 process.loadEnvFile(here('../.env'));
 const { labelsFile, runsFile } = await labelJob(jsonl('../seed/reviews.jsonl'), jsonl('../seed/answer-key.jsonl'), process.env.TYPESAFE_API_KEY, (run) =>
   console.log(`run ${run}…`),
 );
 
-// Both written aside first and then renamed: an interrupt must not leave half a file.
 const files = [['../seed/review-labels.json', labelsFile], ['label-runs.json', runsFile]];
-for (const [f, body] of files) writeFileSync(here(`${f}.tmp`), JSON.stringify(body, null, 1) + '\n');
-for (const [f] of files) renameSync(here(`${f}.tmp`), here(f));
+writeWhole(files.map(([f, body]) => [here(f), JSON.stringify(body, null, 1) + '\n']));
 
 console.log(`${labelsFile.labels.length} reviews, ${labelsFile.underCut.length} fields under the cut of ${labelsFile.cut}`);
 for (const { run, macroF1 } of runsFile.runs) {

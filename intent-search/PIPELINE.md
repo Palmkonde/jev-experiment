@@ -333,6 +333,7 @@ Each one becomes a single named value in the code. A3, A4, A9 and A10 were the b
 | A18 | Top-ups shown on the restaurant page | 3, `MAX_TOP_UPS` in `src/lib/constants.ts` |
 | A19 | The unwanted cut: after the Jev parser, a menu item whose unwanted probability is strictly greater than this is hidden, and a top-up candidate over it is in no top-up | 0.5, `MAX_UNWANTED_PROBABILITY` in `src/lib/constants.ts` |
 | A20 | Thai wording of the unwanted question and its criteria, with the menu item's name only; the text inside negation is in the state as `unwanted` | `unwantedQuestion` in `src/lib/constants.ts` |
+| A21 | The labeller's cut: a review's overall polarity or aspect label whose probability is strictly under this is for a person to label by hand | 0.6, `LABEL_CUT` in `src/lib/constants.ts` |
 
 ## Data rules
 

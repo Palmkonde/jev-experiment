@@ -1,14 +1,16 @@
 // The baseline's three methods (spec #3, section 4.1). Each returns labels that scoring.ts reads.
+import { ASPECTS, FIELDS, NOT_MENTIONED } from '../lib/constants.ts';
 import { tokenize } from '../lib/split.ts';
-import { ASPECTS, NOT_MENTIONED, type Labels } from './scoring.ts';
+import type { Aspect, Field, Label, Polarity } from '../lib/types.ts';
+import type { Labels } from './scoring.ts';
 
 export function majorityLabels(key: Labels[]): Labels[] {
-  const most = (field: string) => {
-    const counts = new Map<string, number>();
+  const most = (field: Field) => {
+    const counts = new Map<Label, number>();
     for (const r of key) counts.set(r[field]!, (counts.get(r[field]!) ?? 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1])[0]![0];
   };
-  const labels = Object.fromEntries(['overall', ...ASPECTS].map((f) => [f, most(f)]));
+  const labels = Object.fromEntries(FIELDS.map((f) => [f, most(f)]));
   return key.map(({ review_id }) => ({ review_id, ...labels }) as Labels);
 }
 
@@ -43,11 +45,11 @@ function listedWords(words: string[], listed: string[]) {
   return found;
 }
 
-const polarity = (signs: boolean[]) =>
+const polarity = (signs: boolean[]): Polarity =>
   signs.includes(true) ? (signs.includes(false) ? 'mixed' : 'positive') : signs.includes(false) ? 'negative' : 'neutral';
 
 // words: one text as the tokenizer server splits it. No sarcasm handling and no training: its failures are reported, not fixed.
-export function wordListLabels(words: string[], list: WordList): { overall: string; [aspect: string]: string } {
+export function wordListLabels(words: string[], list: WordList): { overall: Polarity } & Partial<Record<Aspect, Label>> {
   const { windows, negation, positive, negative, aspects } = list;
   const found = listedWords(
     words.filter((w) => w.trim()),

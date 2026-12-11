@@ -1,5 +1,5 @@
 // What a review card's chips say (spec #3, section 6). A sign and a word on each, so colour is never the only cue.
-import { ASPECTS } from '../review-report/scoring.ts';
+import { ASPECTS } from './constants.ts';
 import type { Aspect, Polarity, Review, ReviewLabel, Stars } from './types.ts';
 
 const POLARITY_CHIPS: Record<Polarity, { sign: string; word: string }> = {
