@@ -2,11 +2,11 @@
 
 ### Issue tracker
 
-Issues and specs are local markdown files under `docs/issues/`, deleted when the feature is finished. See `docs/agents/issue-tracker.md`.
+Issues and specs are GitHub issues on `Palmkonde/jev-experiment`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-The five default triage roles, written as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+The five default triage roles, used as GitHub labels. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

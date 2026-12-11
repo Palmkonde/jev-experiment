@@ -4,7 +4,7 @@ Type: research
 Status: resolved
 Blocked by: none
 
-Map: [Reviews, sentiment analysis and a review summary](../map.md). Terms follow `intent-search/GLOSSARY.md`.
+Map: [Reviews, sentiment analysis and a review summary](https://github.com/Palmkonde/jev-experiment/issues/2). Terms follow `intent-search/GLOSSARY.md`.
 
 ## Question
 
@@ -21,13 +21,13 @@ For each app, record from screenshots or the vendor's own pages:
 - What shows when a restaurant has no reviews or only a few.
 - Anything shown about the reviewer, such as how many reviews they wrote.
 
-`research/delivery-sentiment-analysis.md` section 1 already says how apps label and summarise reviews. This ticket is about how it looks to a customer, so do not repeat that section. Mark each finding *verified* (a page or screenshot was read), *partial* or *unverified*. Say what could not be seen, such as screens behind a login.
+`research/reviews/delivery-sentiment-analysis.md` section 1 already says how apps label and summarise reviews. This ticket is about how it looks to a customer, so do not repeat that section. Mark each finding *verified* (a page or screenshot was read), *partial* or *unverified*. Say what could not be seen, such as screens behind a login.
 
-Save the findings as `research/review-sections-in-food-apps.md`.
+Save the findings as `research/reviews/review-sections-in-food-apps.md`.
 
 ## Answer
 
-Written up in `research/review-sections-in-food-apps.md` on the branch `research/review-sections-in-food-apps` (commit `63d5109`, pushed, no pull request). Research date 2026-12-09. The ticket was resolved by a subagent; the top of the note was read to check it. The subagent read page text with a text reader and saw no rendered screen and no screenshot of any app.
+Written up in `research/reviews/review-sections-in-food-apps.md` on the branch `research/review-sections-in-food-apps` (commit `63d5109`, pushed, no pull request). Research date 2026-12-09. The ticket was resolved by a subagent; the top of the note was read to check it. The subagent read page text with a text reader and saw no rendered screen and no screenshot of any app.
 
 - **Wongnai** (web; LINE MAN reuses Wongnai reviews) is the only Thai source that gave a real page. Reviews sit mid-page, after the menu and the owner message: an average with "N ratings (M reviews)", no histogram, a sort bar (default "Popular"), then long cards. A card holds reviewer name, avatar, follower / review / photo counts, an identity-verified badge, date, view count, title, text, up to 3 photos, owner reply, and like / comment / share. Reviews the system doubts are collapsed behind a notice. A restaurant with no reviews still shows a "write a review" button and no cards. This was one small restaurant, and three tiny ones in all.
 - **Uber Eats** shows customers no review list: only an average (last 91 days, at least 10 ratings, from the Ireland page).
