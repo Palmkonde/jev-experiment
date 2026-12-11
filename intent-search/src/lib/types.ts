@@ -5,9 +5,11 @@ export type Answer = { chosen: string[]; probabilities: Record<string, number> }
 // The Regex parser answers all four; the Jev parser answers type only.
 export type Answers = { type: Answer; unwanted?: Answer; wantedTags?: Answer; unwantedTags?: Answer };
 
-export type Question = { type: string; instructions: string | { candidate: string; question: string }; criteria: { true: string; false: string } };
-export type JevRequest = { state: { query?: string; unwanted?: string; basket?: string[] }; model: string; questions: Record<string, Question> };
-export type JevResponse = { answers?: Record<string, { noul?: number } | undefined>; model?: string; usage?: { input_tokens: number; output_tokens: number } };
+// A noul's criteria are true and false; a choice question's are its options.
+export type Question = { type: string; instructions: string | { candidate: string; question: string }; criteria: Record<string, string> };
+export type JevRequest = { state: { query?: string; unwanted?: string; basket?: string[]; review?: string }; model: string; questions: Record<string, Question> };
+type JevAnswer = { noul?: number; choice?: string; probabilities?: Record<string, number> };
+export type JevResponse = { answers?: Record<string, JevAnswer | undefined>; model?: string; usage?: { input_tokens: number; output_tokens: number } };
 export type JevCall = { request: JevRequest; response: JevResponse };
 
 export type Restaurant = { id: string; name: string; categories: string[] };

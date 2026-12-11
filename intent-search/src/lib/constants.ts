@@ -125,3 +125,49 @@ const foodNoul = (label: string): Question => ({
 });
 
 export const JEV_QUESTIONS = { type: Object.fromEntries(Object.entries(FOOD_TYPES).map(([k, label]) => [`type_${k}`, foodNoul(label)])) };
+
+// The labeller's Jev version, pinned so the report can name what it scored. Search stays on JEV_MODEL.
+export const LABEL_MODEL = 'jev-1.14.0';
+
+// Adjust point A21: a field whose top label is under this probability is for a person to label by hand.
+export const LABEL_CUT = 0.6;
+
+// The labeller's wording, from review-sentiment/labelling-guide.md. Frozen before the first scored run: never tune it against the answer key.
+const LABEL_RULES = `Rules:
+1. The text decides. Judge from what the review says, even where a star rating would disagree with it.
+2. Label sarcasm by what it means. "Great, only two hours late" is negative.
+3. "mixed" needs one clearly positive and one clearly negative point. A weak aside does not count: "Delicious, could be a tiny bit hotter, will order again" is positive. "Delicious, but the box leaked everywhere" is mixed.
+4. A plain "okay" is neutral. So is a review that gives only facts or a question, with no opinion.`;
+
+const polarityCriteria = {
+  positive: 'Positive: it is clearly good, and no clearly negative point counts against it.',
+  neutral: 'Neutral: a plain "okay", or only facts or a question, with no opinion.',
+  negative: 'Negative: it is clearly bad, and no clearly positive point counts for it.',
+  mixed: 'Mixed: one clearly positive point and one clearly negative point.',
+};
+
+const aspectQuestion = (aspect: string, covers: string): Question => ({
+  type: 'choice',
+  instructions: `\`review\` is a Thai review of a food delivery order. What is its polarity about one aspect, ${aspect}? ${covers}
+Pick a polarity only when the text says something about this aspect. Do not guess from the overall feeling: "Loved it!" says nothing about any aspect. A fact with no opinion ("it cost 60 baht") is neutral. "Too little for this price" is about both portion and price.
+${LABEL_RULES}`,
+  criteria: { ...polarityCriteria, not_mentioned: `Not mentioned: the text says nothing about ${aspect}.` },
+});
+
+export const LABEL_QUESTIONS: Record<string, Question> = {
+  overall: {
+    type: 'choice',
+    instructions: `\`review\` is a Thai review of a food delivery order. What is its overall polarity? Everything it says counts, including things such as the shop's service.
+${LABEL_RULES}`,
+    criteria: polarityCriteria,
+  },
+  taste: aspectQuestion('taste', 'It covers flavour, texture, freshness, and food arriving hot or cold. It does not cover how much food came.'),
+  delivery_speed: aspectQuestion('delivery speed', 'It covers how fast the order really came. It does not cover wrong or missing items.'),
+  packaging: aspectQuestion('packaging', 'It covers the box, the bag, sealing and spills.'),
+  price: aspectQuestion('price', 'It covers money: cost and value for money. It does not cover how much food came, with no word about money.'),
+  portion: aspectQuestion('portion', 'It covers how much food came: amount, size of pieces, whether it is filling enough. It does not cover price with no word about the amount.'),
+  order_accuracy: aspectQuestion(
+    'order accuracy',
+    'It covers whether what came matches the order: wrong, missing or complete items, and requests such as "less spicy" followed or ignored. It does not cover spills and damage (that is packaging), or a wrong address.',
+  ),
+};

@@ -74,7 +74,7 @@ async function askNouls(requestWithoutQuestions: Omit<JevRequest, 'questions'>, 
   return { nouls, raw: { request, response } };
 }
 
-async function askJev(request: JevRequest, apiKey: string | undefined): Promise<JevResponse> {
+export async function askJev(request: JevRequest, apiKey: string | undefined): Promise<JevResponse> {
   const key = apiKey?.trim();
   if (!key) throw new Error('The Jev parser needs an API key: set TYPESAFE_API_KEY in intent-search/.env');
   let res: Response;
