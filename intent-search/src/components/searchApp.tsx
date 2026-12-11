@@ -257,6 +257,7 @@ function Results({ result: { menuItems, hiddenMenuItems, restaurants }, showHidd
                   <button type="button" className="open" onClick={(e) => onOpen(menuItems.find((m) => m.restaurant.id === r.id)!, e.currentTarget)}>{r.name}</button>
                 </h3>
                 <p>{categoryNames(r.categories)}</p>
+                {r.averageStars != null && <p>★ {r.averageStars.toFixed(1)} · {r.reviewCount} รีวิว</p>}
                 <p>{km(r.distanceKm)} · {minutes(r.deliveryMinutes)}{r.confidence != null && ` · มั่นใจ ${pct(r.confidence)}`}</p>
                 {relatednessLine(r.relatedness)}
               </article>

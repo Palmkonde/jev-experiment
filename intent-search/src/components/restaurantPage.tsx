@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { MIN_SPEND } from '../lib/constants.ts';
+import { ReviewList, ReviewStrip } from './reviews.tsx';
 import { categoryNames, getJson, km, minutes, pct, RawPanel, unwantedLine } from './shared.tsx';
-import type { Delivery, MenuEntry, Restaurant, SearchResult, TopUpsReply } from '../lib/types.ts';
+import type { Delivery, MenuEntry, Restaurant, ReviewsReply, SearchResult, TopUpsReply } from '../lib/types.ts';
 
 // The reply to the request with these params, or null while it loads.
 type Reply<T> = Partial<T> & { error?: string; params: string };
@@ -39,7 +40,9 @@ type Props = {
 };
 
 export function RestaurantPage({ restaurant, basket, parser, status, showHidden, onToggle, onAdd, onBack }: Props) {
-  const menu = useReply<{ menuItems: MenuEntry[] }>('/api/menu', String(new URLSearchParams({ restaurant: restaurant.id })));
+  const restaurantParams = String(new URLSearchParams({ restaurant: restaurant.id }));
+  const menu = useReply<{ menuItems: MenuEntry[] }>('/api/menu', restaurantParams);
+  const reviews = useReply<ReviewsReply>('/api/reviews', restaurantParams);
 
   const inBasket = new Set(basket.items.map((m) => m.id));
   const total = basket.items.reduce((sum, m) => sum + m.price, 0);
@@ -101,19 +104,23 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
       <p>
         {categoryNames(restaurant.categories)} · {km(restaurant.distanceKm)} · {minutes(restaurant.deliveryMinutes)}
       </p>
+      <ReviewStrip reply={reviews} />
       <div className="restaurant-layout">
-        <section aria-label="เมนู">
-          <h2>เมนู</h2>
-          {!menu && <p>กำลังโหลดเมนู…</p>}
-          {menu?.error && <p className="error" role="alert">{menu.error}</p>}
-          {shownMenuItems?.map((m) => menuItemCard(m))}
-          {showHidden && !!hiddenMenuItems?.length && (
-            <section aria-label="เมนูที่ซ่อน">
-              <h3>ที่ซ่อน ({hiddenMenuItems.length})</h3>
-              {hiddenMenuItems.map((m) => menuItemCard(m, true))}
-            </section>
-          )}
-        </section>
+        <div>
+          <section aria-label="เมนู">
+            <h2>เมนู</h2>
+            {!menu && <p>กำลังโหลดเมนู…</p>}
+            {menu?.error && <p className="error" role="alert">{menu.error}</p>}
+            {shownMenuItems?.map((m) => menuItemCard(m))}
+            {showHidden && !!hiddenMenuItems?.length && (
+              <section aria-label="เมนูที่ซ่อน">
+                <h3>ที่ซ่อน ({hiddenMenuItems.length})</h3>
+                {hiddenMenuItems.map((m) => menuItemCard(m, true))}
+              </section>
+            )}
+          </section>
+          {!!reviews?.reviews?.length && <ReviewList reviews={reviews.reviews} starCounts={reviews.starCounts!} />}
+        </div>
         <aside className="side">
           <section className="card" aria-label="ตะกร้า">
             <h2>ตะกร้า</h2>

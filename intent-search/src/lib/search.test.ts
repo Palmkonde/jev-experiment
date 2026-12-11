@@ -677,3 +677,18 @@ it('Jev parser search with no API key says to set TYPESAFE_API_KEY, and the Rege
   await expect(search(db, 'ไก่ทอด', 'jev', { apiKey: ' ', tokenizerUrl })).rejects.toThrow('TYPESAFE_API_KEY');
   expect((await regex('ไก่ทอด')).menuItems).toHaveLength(14);
 });
+
+describe('recommended restaurant ratings', () => {
+  it('carries each restaurant\'s average stars and review count over all its reviews', async () => {
+    const { restaurants } = await regex('บัวลอย');
+    expect(restaurants.find((r) => r.id === 'bua-loy')).toMatchObject({ averageStars: 4, reviewCount: 3 });
+    for (const r of restaurants) expect(r.reviewCount).toBeGreaterThan(0);
+  });
+
+  it('carries no average and a count of 0 for a restaurant with no reviews', async () => {
+    const empty = rebuildDb(':memory:');
+    empty.exec("DELETE FROM review WHERE restaurant_id = 'bua-loy'");
+    const { restaurants } = await search(empty, 'บัวลอย', 'regex', { tokenizerUrl });
+    expect(restaurants.find((r) => r.id === 'bua-loy')).toMatchObject({ averageStars: null, reviewCount: 0 });
+  });
+});

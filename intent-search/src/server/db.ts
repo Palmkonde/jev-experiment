@@ -4,9 +4,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { CATEGORIES, FOOD_TYPES, TAGS } from '../lib/constants.ts';
 
 // From the working directory, intent-search: a bundled server file's own address says nothing about where the seed is.
-const SEED = resolve(process.cwd(), 'seed/restaurants.jsonl');
+const SEED = resolve(process.cwd(), 'seed');
 
 const SCHEMA = `
+DROP TABLE IF EXISTS review;
+DROP TABLE IF EXISTS reviewer;
 DROP TABLE IF EXISTS menu_item_tag;
 DROP TABLE IF EXISTS tag;
 DROP TABLE IF EXISTS menu_item_food_type;
@@ -40,9 +42,21 @@ CREATE TABLE menu_item_tag (
   menu_item_id TEXT NOT NULL REFERENCES menu_item(id),
   tag TEXT NOT NULL REFERENCES tag(name),
   PRIMARY KEY (menu_item_id, tag)
+);
+CREATE TABLE reviewer (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE review (
+  id TEXT PRIMARY KEY,
+  restaurant_id TEXT NOT NULL REFERENCES restaurant(id),
+  reviewer_id TEXT NOT NULL REFERENCES reviewer(id),
+  stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  text TEXT NOT NULL, posted_on TEXT NOT NULL
 );`;
 
-export function rebuildDb(path: string) {
+// A missing seed file throws, naming the file.
+const readSeed = (seedDir: string, file: string) =>
+  readFileSync(resolve(seedDir, file), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+
+export function rebuildDb(path: string, seedDir = SEED) {
   const db = new DatabaseSync(path, { enableForeignKeyConstraints: true });
   db.exec('BEGIN');
   try {
@@ -58,8 +72,7 @@ export function rebuildDb(path: string) {
     for (const [id, name] of Object.entries(CATEGORIES)) category.run(id, name);
     for (const [id, name] of Object.entries(FOOD_TYPES)) foodType.run(id, name);
     for (const name of TAGS) tag.run(name);
-    for (const line of readFileSync(SEED, 'utf8').split('\n').filter(Boolean)) {
-      const r = JSON.parse(line);
+    for (const r of readSeed(seedDir, 'restaurants.jsonl')) {
       restaurant.run(r.id, r.name, r.lat, r.lng, r.prep_minutes);
       for (const c of r.categories) restaurantCategory.run(r.id, c);
       for (const m of r.menu_items) {
@@ -68,6 +81,10 @@ export function rebuildDb(path: string) {
         for (const t of m.tags) menuItemTag.run(m.id, t);
       }
     }
+    const reviewer = db.prepare('INSERT INTO reviewer VALUES (?, ?)');
+    const review = db.prepare('INSERT INTO review VALUES (?, ?, ?, ?, ?, ?)');
+    for (const r of readSeed(seedDir, 'reviewers.jsonl')) reviewer.run(r.id, r.name);
+    for (const r of readSeed(seedDir, 'reviews.jsonl')) review.run(r.id, r.restaurant_id, r.reviewer_id, r.stars, r.text, r.posted_on);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

@@ -27,8 +27,9 @@
 //       then cheapest, then fastest. No factors and no confidence.
 //   hiddenMenuItems: every menu item not in menuItems, with the same fields and the same sort; after the Jev parser one
 //     hidden before the relatedness call (no wanted food type, or over a filter) has no relatedness or unwantedProbability.
-//   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence or relatedness }]
-//     those of its best menu item, its first in menuItems; at most MAX_RECOMMENDED_RESTAURANTS.
+//   restaurants: [{ id, name, categories: [key], distanceKm, deliveryMinutes, confidence or relatedness, averageStars, reviewCount }]
+//     confidence or relatedness are those of its best menu item, its first in menuItems; at most MAX_RECOMMENDED_RESTAURANTS.
+//     averageStars and reviewCount are over all its reviews; averageStars is null when it has none.
 //     After the Regex parser: highest confidence first, then fastest. After the Jev parser: in the order of their best menu items.
 // }
 // Numbers are unrounded; the page formats them.
@@ -49,8 +50,9 @@ import {
   USER_LOCATION,
 } from './constants.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Answers, MenuItem, RecommendedRestaurant, SearchResult, Split } from './types.ts';
+import type { Answers, MenuItem, RatingSummary, RecommendedRestaurant, SearchResult, Split } from './types.ts';
 import { askRelatednessAndUnwanted, makeAnswer, parseJev } from './jev.ts';
+import { ratings } from './reviews.ts';
 import { splitQuery } from './split.ts';
 
 type Options = { apiKey?: string; maxPrice?: number | null; maxMinutes?: number | null; tokenizerUrl?: string };
@@ -97,7 +99,9 @@ export async function search(
   const byRank = (a: MenuItem, b: MenuItem) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes;
   const menuItems = shown.sort(byRank);
   const hiddenMenuItems = all.filter((m) => !shown.includes(m)).sort(byRank);
-  return { split, answers, raw, relatednessAndUnwantedRaw, menuItems, hiddenMenuItems, restaurants: recommend(menuItems, parser) };
+  const rating = ratings(db);
+  const restaurants = recommend(menuItems, parser).map((r) => ({ ...r, ...(rating.get(r.id) ?? { averageStars: null, reviewCount: 0 }) }));
+  return { split, answers, raw, relatednessAndUnwantedRaw, menuItems, hiddenMenuItems, restaurants };
 }
 
 // A Jev menu item hidden before the relatedness call has no relatedness; it ranks last.
@@ -111,7 +115,7 @@ function checkFilter(name: string, value: number | null | undefined) {
   if (value != null && !(Number.isFinite(value) && value >= 0)) throw new Error(`${name} must be a number ≥ 0, got ${value}`);
 }
 
-function recommend(sortedMenuItems: MenuItem[], parser: string): RecommendedRestaurant[] {
+function recommend(sortedMenuItems: MenuItem[], parser: string): Omit<RecommendedRestaurant, keyof RatingSummary>[] {
   const best = new Map<string, MenuItem>();
   for (const m of sortedMenuItems) if (!best.has(m.restaurant.id)) best.set(m.restaurant.id, m);
   const restaurants = [...best.values()].map(({ restaurant, distanceKm, deliveryMinutes, confidence, relatedness }) => ({

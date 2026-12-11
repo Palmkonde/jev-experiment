@@ -76,6 +76,12 @@ export const MIN_SPEND = 80;
 
 export const MAX_TOP_UPS = 3;
 
+// Adjust point A23: a reviewer with this many reviews, all 1 star or all 5, carries the Reviewer flag.
+export const MIN_REVIEWS_FOR_FLAG = 5;
+
+// Adjust point A22: a restaurant with fewer reviews than this has too few to summarise.
+export const MIN_REVIEWS_FOR_SUMMARY = 5;
+
 export const JEV_MODEL = 'jev-latest';
 
 // A menu item as Jev's relatedness and unwanted questions name it: its kept tags beside its name, no tag meanings.

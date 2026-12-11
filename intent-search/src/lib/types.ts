@@ -23,7 +23,7 @@ export type MenuItem = MenuEntry &
     relatedness?: number;
     unwantedProbability?: number;
   };
-export type RecommendedRestaurant = Restaurant & Delivery & { confidence?: number; relatedness?: number };
+export type RecommendedRestaurant = Restaurant & Delivery & RatingSummary & { confidence?: number; relatedness?: number };
 
 export type SearchResult = {
   split: Split;
@@ -35,6 +35,19 @@ export type SearchResult = {
   hiddenMenuItems: MenuItem[];
   restaurants: RecommendedRestaurant[];
 };
+
+export type Stars = 1 | 2 | 3 | 4 | 5;
+export type Review = {
+  id: string;
+  stars: Stars;
+  text: string;
+  posted_on: string;
+  // reviewCount and averageStars cover every restaurant the reviewer reviewed. flag is the star of the Reviewer flag.
+  reviewer: { name: string; reviewCount: number; averageStars: number; flag: 1 | 5 | null };
+};
+// averageStars is null when there is no review.
+export type RatingSummary = { averageStars: number | null; reviewCount: number };
+export type ReviewsReply = RatingSummary & { reviews: Review[]; starCounts: Record<Stars, number> };
 
 export type TopUp = { menuItemIds: string[]; total: number };
 export type TopUpsReply = {
