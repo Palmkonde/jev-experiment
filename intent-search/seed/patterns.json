@@ -1,0 +1,35 @@
+{
+  "serial_one_star": {
+    "reviewer_id": "u07"
+  },
+  "serial_five_star": {
+    "reviewer_id": "u19"
+  },
+  "really_bad": {
+    "restaurant_id": "tam-sang-lung-wang"
+  },
+  "one_angry_reviewer": {
+    "restaurant_id": "bamee-moo-daeng",
+    "reviewer_id": "u09"
+  },
+  "split": {
+    "restaurant_id": "korean-chicken"
+  },
+  "boosted": {
+    "restaurant_id": "shabu-mor-diew",
+    "reviewer_ids": [
+      "u04",
+      "u23",
+      "u29"
+    ]
+  },
+  "improved": {
+    "restaurant_id": "kha-moo-slow"
+  },
+  "mildly_harsh": {
+    "reviewer_id": "u12"
+  },
+  "sparse": {
+    "restaurant_id": "bua-loy"
+  }
+}
