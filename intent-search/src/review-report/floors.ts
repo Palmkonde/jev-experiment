@@ -1,4 +1,5 @@
 // The baseline's three methods (spec #3, section 4.1). Each returns labels that scoring.ts reads.
+import { tokenize } from '../lib/split.ts';
 import { ASPECTS, NOT_MENTIONED, type Labels } from './scoring.ts';
 
 export function majorityLabels(key: Labels[]): Labels[] {
@@ -68,4 +69,10 @@ export function wordListLabels(words: string[], list: WordList): { overall: stri
       }),
     ),
   };
+}
+
+export async function wordListFloor(reviews: { id: string; text: string }[], tokenizerUrl: string, list: WordList) {
+  const labels: Labels[] = [];
+  for (const { id, text } of reviews) labels.push({ review_id: id, ...wordListLabels(await tokenize(text, tokenizerUrl), list) });
+  return labels;
 }

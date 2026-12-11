@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { majorityLabels, starsLabels, wordListLabels } from './floors.ts';
+import { readFileSync } from 'node:fs';
+import { describe, expect, inject, it } from 'vitest';
+import { majorityLabels, starsLabels, wordListFloor, wordListLabels } from './floors.ts';
+
+const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 describe('majority class', () => {
   it('gives every review the most common label of each field of the key', () => {
@@ -80,5 +83,14 @@ describe('Thai word list', () => {
 
   it('does not count spaces as words', () => {
     expect(wordListLabels(['ราคา', ' ', '_', ' ', '_', ' ', '_', ' ', 'ดี'], list).price).toBe('positive');
+  });
+});
+
+describe('saved word-list labels', () => {
+  it('are what the word list gives for the reviews now', async () => {
+    const reviews = read('seed/reviews.jsonl').trim().split('\n').map((line) => JSON.parse(line));
+    const list = JSON.parse(read('review-sentiment/word-list.json'));
+    const saved = JSON.parse(read('review-sentiment/word-list-labels.json'));
+    expect(saved, 'stale: run node review-sentiment/baseline.js').toEqual(await wordListFloor(reviews, inject('tokenizerUrl'), list));
   });
 });

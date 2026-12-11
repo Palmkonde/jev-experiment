@@ -7,7 +7,7 @@ export async function splitQuery(query: string, tokenizerUrl: string): Promise<S
   return splitWords(await tokenize(query, tokenizerUrl));
 }
 
-async function tokenize(text: string, url: string): Promise<string[]> {
+export async function tokenize(text: string, url: string): Promise<string[]> {
   const fail = (why: string) => new Error(`The word tokenizer at ${url} ${why}`);
   let res: Response;
   let body: string;
