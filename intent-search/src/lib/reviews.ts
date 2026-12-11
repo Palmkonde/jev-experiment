@@ -1,12 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { MIN_REVIEWS_FOR_FLAG } from './constants.ts';
-import type { RatingSummary, ReviewsReply, Stars } from './types.ts';
+import { checkRestaurant } from './menu.ts';
+import type { Rating, ReviewsReply, Stars } from './types.ts';
 
 type Row = { id: string; stars: Stars; text: string; posted_on: string; name: string; review_count: number; average_stars: number; lowest: number; highest: number };
 
 // reviews(db, restaurantId) -> ReviewsReply, newest first, ties by id. Throws on an unknown restaurant.
 export function reviews(db: DatabaseSync, restaurantId: string): ReviewsReply {
-  if (!db.prepare('SELECT 1 FROM restaurant WHERE id = ?').get(restaurantId)) throw new Error(`Unknown restaurant "${restaurantId}"`);
+  checkRestaurant(db, restaurantId);
   // `theirs` is every review by the same reviewer, at any restaurant.
   const rows = db
     .prepare(
@@ -36,7 +37,7 @@ export function reviews(db: DatabaseSync, restaurantId: string): ReviewsReply {
 export function ratings(db: DatabaseSync) {
   const rows = db.prepare('SELECT restaurant_id, AVG(stars) AS averageStars, COUNT(*) AS reviewCount FROM review GROUP BY restaurant_id').all();
   return new Map(
-    (rows as (RatingSummary & { restaurant_id: string })[]).map(({ restaurant_id, averageStars, reviewCount }) => [restaurant_id, { averageStars, reviewCount }]),
+    (rows as (Rating & { restaurant_id: string })[]).map(({ restaurant_id, averageStars, reviewCount }) => [restaurant_id, { averageStars, reviewCount }]),
   );
 }
 

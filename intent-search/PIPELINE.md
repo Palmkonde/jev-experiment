@@ -248,6 +248,10 @@ sequenceDiagram
     S->>D: load the restaurant's menu items in seed order
     D-->>S: rows
     S-->>B: menu items (never calls Jev)
+    B->>S: GET /api/reviews?restaurant=... (sent together with the menu request)
+    S->>D: load the restaurant's reviews and each reviewer's other reviews
+    D-->>S: rows
+    S-->>B: reviews, average, count per star, Reviewer flags
 ```
 
 ### 7c. Top-ups, when the restaurant page opens and after each basket change

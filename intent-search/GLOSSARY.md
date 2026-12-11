@@ -158,7 +158,7 @@ _Avoid_: excluded item, filtered-out item, rejected item
 ## Restaurant page
 
 **Restaurant page**:
-The view of one restaurant's menu items and the basket. It opens from a menu item card, or from a recommended restaurant card with that restaurant's best menu item.
+The view of one restaurant's menu items, the basket and its reviews. It opens from a menu item card, or from a recommended restaurant card with that restaurant's best menu item.
 _Avoid_: shop page, store page, restaurant detail
 
 **Basket**:

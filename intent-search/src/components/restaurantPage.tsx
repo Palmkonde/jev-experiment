@@ -42,7 +42,7 @@ type Props = {
 export function RestaurantPage({ restaurant, basket, parser, status, showHidden, onToggle, onAdd, onBack }: Props) {
   const restaurantParams = String(new URLSearchParams({ restaurant: restaurant.id }));
   const menu = useReply<{ menuItems: MenuEntry[] }>('/api/menu', restaurantParams);
-  const reviews = useReply<ReviewsReply>('/api/reviews', restaurantParams);
+  const reviewsReply = useReply<ReviewsReply>('/api/reviews', restaurantParams);
 
   const inBasket = new Set(basket.items.map((m) => m.id));
   const total = basket.items.reduce((sum, m) => sum + m.price, 0);
@@ -104,23 +104,20 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
       <p>
         {categoryNames(restaurant.categories)} · {km(restaurant.distanceKm)} · {minutes(restaurant.deliveryMinutes)}
       </p>
-      <ReviewStrip reply={reviews} />
+      <ReviewStrip reply={reviewsReply} />
       <div className="restaurant-layout">
-        <div>
-          <section aria-label="เมนู">
-            <h2>เมนู</h2>
-            {!menu && <p>กำลังโหลดเมนู…</p>}
-            {menu?.error && <p className="error" role="alert">{menu.error}</p>}
-            {shownMenuItems?.map((m) => menuItemCard(m))}
-            {showHidden && !!hiddenMenuItems?.length && (
-              <section aria-label="เมนูที่ซ่อน">
-                <h3>ที่ซ่อน ({hiddenMenuItems.length})</h3>
-                {hiddenMenuItems.map((m) => menuItemCard(m, true))}
-              </section>
-            )}
-          </section>
-          {!!reviews?.reviews?.length && <ReviewList reviews={reviews.reviews} starCounts={reviews.starCounts!} />}
-        </div>
+        <section aria-label="เมนู">
+          <h2>เมนู</h2>
+          {!menu && <p>กำลังโหลดเมนู…</p>}
+          {menu?.error && <p className="error" role="alert">{menu.error}</p>}
+          {shownMenuItems?.map((m) => menuItemCard(m))}
+          {showHidden && !!hiddenMenuItems?.length && (
+            <section aria-label="เมนูที่ซ่อน">
+              <h3>ที่ซ่อน ({hiddenMenuItems.length})</h3>
+              {hiddenMenuItems.map((m) => menuItemCard(m, true))}
+            </section>
+          )}
+        </section>
         <aside className="side">
           <section className="card" aria-label="ตะกร้า">
             <h2>ตะกร้า</h2>
@@ -146,6 +143,8 @@ export function RestaurantPage({ restaurant, basket, parser, status, showHidden,
             )}
           </section>
         </aside>
+        {/* After the basket, so on a narrow screen the basket follows the menu and not every review. */}
+        {!!reviewsReply?.reviews?.length && <ReviewList reviews={reviewsReply.reviews} starCounts={reviewsReply.starCounts!} />}
       </div>
       {reply?.raw && <RawPanel pairs={[['Goes-with', reply.raw]]} />}
     </>

@@ -50,7 +50,7 @@ import {
   USER_LOCATION,
 } from './constants.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Answers, MenuItem, RatingSummary, RecommendedRestaurant, SearchResult, Split } from './types.ts';
+import type { Answers, MenuItem, Rating, RecommendedRestaurant, SearchResult, Split } from './types.ts';
 import { askRelatednessAndUnwanted, makeAnswer, parseJev } from './jev.ts';
 import { ratings } from './reviews.ts';
 import { splitQuery } from './split.ts';
@@ -99,8 +99,8 @@ export async function search(
   const byRank = (a: MenuItem, b: MenuItem) => rank(b) - rank(a) || a.price - b.price || a.deliveryMinutes - b.deliveryMinutes;
   const menuItems = shown.sort(byRank);
   const hiddenMenuItems = all.filter((m) => !shown.includes(m)).sort(byRank);
-  const rating = ratings(db);
-  const restaurants = recommend(menuItems, parser).map((r) => ({ ...r, ...(rating.get(r.id) ?? { averageStars: null, reviewCount: 0 }) }));
+  const ratingsById = ratings(db);
+  const restaurants = recommend(menuItems, parser).map((r) => ({ ...r, ...(ratingsById.get(r.id) ?? { averageStars: null, reviewCount: 0 }) }));
   return { split, answers, raw, relatednessAndUnwantedRaw, menuItems, hiddenMenuItems, restaurants };
 }
 
@@ -115,7 +115,7 @@ function checkFilter(name: string, value: number | null | undefined) {
   if (value != null && !(Number.isFinite(value) && value >= 0)) throw new Error(`${name} must be a number ≥ 0, got ${value}`);
 }
 
-function recommend(sortedMenuItems: MenuItem[], parser: string): Omit<RecommendedRestaurant, keyof RatingSummary>[] {
+function recommend(sortedMenuItems: MenuItem[], parser: string): Omit<RecommendedRestaurant, keyof Rating>[] {
   const best = new Map<string, MenuItem>();
   for (const m of sortedMenuItems) if (!best.has(m.restaurant.id)) best.set(m.restaurant.id, m);
   const restaurants = [...best.values()].map(({ restaurant, distanceKm, deliveryMinutes, confidence, relatedness }) => ({

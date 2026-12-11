@@ -57,7 +57,7 @@ export function ReviewList({ reviews, starCounts }: Pick<ReviewsReply, 'reviews'
     </button>
   );
   return (
-    <section className="reviews" aria-label="รีวิว">
+    <section aria-label="รีวิว">
       <h2>รีวิว</h2>
       <div className="star-filter" role="group" aria-label="กรองตามดาว">
         {choice(null, 'ทั้งหมด', reviews.length)}

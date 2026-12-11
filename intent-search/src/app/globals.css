@@ -41,7 +41,9 @@ summary { cursor: pointer; }
 .restaurant-name { margin: 12px 0 0; }
 .restaurant-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 800px) {
-  .restaurant-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  /* Two rows on the left, menu then reviews, beside the basket column; 1fr so a tall basket opens no gap between them. */
+  .restaurant-layout { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; align-items: start; }
+  .side { grid-column: 2; grid-row: 1 / span 2; }
   /* Its own scroll, or a column taller than the window shows its lower part only at the end of the page. */
   .side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
 }
@@ -57,7 +59,6 @@ summary { cursor: pointer; }
 .star-graph li { display: grid; grid-template-columns: 2.5em 1fr 2em; align-items: center; gap: 8px; }
 .star-graph meter { width: 100%; }
 .stars { color: #b45309; letter-spacing: 1px; }
-.reviews { margin-top: 16px; }
 .star-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .star-filter button { padding: 4px 12px; border: 1px solid #bbb; border-radius: 999px; background: #fff; font: inherit; color: inherit; cursor: pointer; }
 .star-filter button[aria-pressed=true] { background: #1d1d1b; border-color: #1d1d1b; color: #fff; }
