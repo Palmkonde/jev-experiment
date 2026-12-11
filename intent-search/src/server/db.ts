@@ -1,12 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CATEGORIES, FOOD_TYPES, TAGS } from '../lib/constants.ts';
+import { ASPECTS, NOT_MENTIONED, POLARITIES } from '../review-report/scoring.ts';
 
 // From the working directory, intent-search: a bundled server file's own address says nothing about where the seed is.
 const SEED = resolve(process.cwd(), 'seed');
 
 const SCHEMA = `
+DROP TABLE IF EXISTS review_label;
 DROP TABLE IF EXISTS review;
 DROP TABLE IF EXISTS reviewer;
 DROP TABLE IF EXISTS menu_item_tag;
@@ -50,11 +52,40 @@ CREATE TABLE review (
   reviewer_id TEXT NOT NULL REFERENCES reviewer(id),
   stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
   text TEXT NOT NULL, posted_on TEXT NOT NULL
+);
+CREATE TABLE review_label (
+  review_id TEXT NOT NULL REFERENCES review(id) ON DELETE CASCADE,
+  field TEXT NOT NULL, label TEXT NOT NULL, probability REAL NOT NULL,
+  PRIMARY KEY (review_id, field)
 );`;
 
 // A missing seed file throws, naming the file.
 const readSeed = (seedDir: string, file: string) =>
   readFileSync(resolve(seedDir, file), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+
+// The labeller's saved labels. No file means no labels yet; a file that exists must be whole.
+function loadLabels(db: DatabaseSync, seedDir: string) {
+  const path = resolve(seedDir, 'review-labels.json');
+  if (!existsSync(path)) return;
+  const { labels, probabilities } = JSON.parse(readFileSync(path, 'utf8'));
+  const byReview = (rows: any[]) => new Map(rows.map((r) => [r.review_id, r]));
+  const label = byReview(labels);
+  const probability = byReview(probabilities);
+  const ids = db.prepare('SELECT id FROM review ORDER BY id').all().map((r) => r.id as string);
+  const wrong = (what: string) => new Error(`review-labels.json ${what}. Re-run: node review-sentiment/label.js`);
+  const unknown = [...label.keys()].find((id) => !ids.includes(id));
+  if (unknown) throw wrong(`labels ${unknown}, which is not a review`);
+  const insert = db.prepare('INSERT INTO review_label VALUES (?, ?, ?, ?)');
+  for (const id of ids) {
+    for (const field of ['overall', ...ASPECTS]) {
+      const said = label.get(id)?.[field];
+      const p = probability.get(id)?.[field];
+      const allowed: readonly string[] = field === 'overall' ? POLARITIES : [...POLARITIES, NOT_MENTIONED];
+      if (!allowed.includes(said) || typeof p !== 'number') throw wrong(`has no valid ${field} label for ${id}`);
+      insert.run(id, field, said, p);
+    }
+  }
+}
 
 export function rebuildDb(path: string, seedDir = SEED) {
   const db = new DatabaseSync(path, { enableForeignKeyConstraints: true });
@@ -85,6 +116,7 @@ export function rebuildDb(path: string, seedDir = SEED) {
     const review = db.prepare('INSERT INTO review VALUES (?, ?, ?, ?, ?, ?)');
     for (const r of readSeed(seedDir, 'reviewers.jsonl')) reviewer.run(r.id, r.name);
     for (const r of readSeed(seedDir, 'reviews.jsonl')) review.run(r.id, r.restaurant_id, r.reviewer_id, r.stars, r.text, r.posted_on);
+    loadLabels(db, seedDir);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

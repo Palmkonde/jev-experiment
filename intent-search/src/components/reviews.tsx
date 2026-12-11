@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { aspectChips, disagrees, polarityText } from '../lib/chips.ts';
 import { MIN_REVIEWS_FOR_SUMMARY } from '../lib/constants.ts';
 import type { Review, ReviewsReply, Stars } from '../lib/types.ts';
 
@@ -69,7 +70,8 @@ export function ReviewList({ reviews, starCounts }: Pick<ReviewsReply, 'reviews'
   );
 }
 
-function ReviewCard({ review: { stars, text, posted_on, reviewer } }: { review: Review }) {
+function ReviewCard({ review: { stars, text, posted_on, reviewer, overall, aspects } }: { review: Review }) {
+  const mentioned = aspectChips(aspects);
   return (
     <article className="card">
       <p className="calc">
@@ -78,10 +80,17 @@ function ReviewCard({ review: { stars, text, posted_on, reviewer } }: { review: 
       </p>
       <p>
         <StarRow value={stars} />
+        {overall && <span className={`chip ${overall.label}`}>{polarityText(overall.label)}</span>}
         {/* A reviewer reviews a restaurant once, so their review count is how many restaurants they reviewed. */}
         {reviewer.flag && <span className="flag">⚑ ให้ {reviewer.flag} ดาวทุกร้าน ({reviewer.reviewCount} ร้าน)</span>}
+        {disagrees(stars, overall) && <span className="chip warn">ดาวกับข้อความไม่ตรงกัน</span>}
       </p>
       <p>{text}</p>
+      {mentioned.length > 0 && (
+        <p className="aspect-chips">
+          {mentioned.map((c) => <span key={c.aspect} className={`chip ${c.polarity}`}>{c.text}</span>)}
+        </p>
+      )}
     </article>
   );
 }

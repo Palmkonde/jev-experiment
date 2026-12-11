@@ -63,6 +63,13 @@ summary { cursor: pointer; }
 .star-filter button { padding: 4px 12px; border: 1px solid #bbb; border-radius: 999px; background: #fff; font: inherit; color: inherit; cursor: pointer; }
 .star-filter button[aria-pressed=true] { background: #1d1d1b; border-color: #1d1d1b; color: #fff; }
 .flag { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px dashed #b45309; border-radius: 999px; background: #fffbeb; color: #92400e; font-size: 0.85rem; }
+.chip { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid #bbb; border-radius: 999px; background: #f0f0ee; color: #1d1d1b; font-size: 0.85rem; }
+.chip.positive { background: #e6f3e8; border-color: #8cc596; }
+.chip.negative { background: #fdecec; border-color: #e0a0a0; }
+.chip.mixed { background: #fff4de; border-color: #e3bd78; }
+.chip.warn { background: #fef08a; border-color: #ca8a04; }
+.card .aspect-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.aspect-chips .chip { margin: 0; }
 .error { background: #fde8e8; border: 1px solid #e6a6a6; border-radius: 8px; padding: 10px 14px; }
 .raw { margin-top: 16px; }
 .scores { overflow-x: auto; margin-bottom: 16px; }

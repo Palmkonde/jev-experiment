@@ -1,4 +1,5 @@
 // The shapes the search, the API routes and the page share. Terms follow GLOSSARY.md.
+import type { ASPECTS, POLARITIES } from '../review-report/scoring.ts';
 
 export type Split = { outside: string; inside: string };
 export type Answer = { chosen: string[]; probabilities: Record<string, number> };
@@ -39,11 +40,17 @@ export type SearchResult = {
 };
 
 export type Stars = 1 | 2 | 3 | 4 | 5;
+export type Polarity = (typeof POLARITIES)[number];
+export type Aspect = (typeof ASPECTS)[number];
+export type ReviewLabel = { label: Polarity; byHand: boolean };
 export type Review = {
   id: string;
   stars: Stars;
   text: string;
   posted_on: string;
+  // The labeller's: overall is null when there are no labels, and an aspect the review does not mention is left out.
+  overall: ReviewLabel | null;
+  aspects: Partial<Record<Aspect, ReviewLabel>>;
   // reviewCount and averageStars cover every restaurant the reviewer reviewed. flag is the star of the Reviewer flag.
   reviewer: { name: string; reviewCount: number; averageStars: number; flag: 1 | 5 | null };
 };
