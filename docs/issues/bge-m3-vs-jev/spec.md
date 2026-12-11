@@ -137,5 +137,5 @@ The page shows the numbers and gives no pass or fail. The person reads them and 
 - The key of เผ็ด changed after the arms had run: ลาบหมู, ลาบเป็ด, น้ำตกเนื้อ and ส้มตำลาว became must show, on 2026-12-08. The page states this.
 - The key of เพิ่งออกกำลังกายเสร็จ was widened after the arms had run, on 2026-12-08, from marks Claude suggested and the person accepted: 5 more must show and 22 either. Claude had seen that all arms scored about zero on it. The page states this.
 - The feasibility check must use queries that are not among the base queries.
-- `research/charts` holds an earlier flow chart of this test. It shows 95 menu items, three arms and a verdict step, all now outdated. Update or delete it.
-- Background: `research/search-evaluation-metrics.md`, `research/open-ended-food-query-understanding.md`.
+- `research/search/charts` holds an earlier flow chart of this test. It shows 95 menu items, three arms and a verdict step, all now outdated. Update or delete it.
+- Background: `research/search/search-evaluation-metrics.md`, `research/search/open-ended-food-query-understanding.md`.

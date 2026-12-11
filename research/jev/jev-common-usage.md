@@ -143,7 +143,7 @@ The list itself warns that "a listing is not an endorsement" and to treat "same-
 | [lindfors.no](https://lindfors.no/blog/a-first-look-at-typesafes-jev/) | Coding 24 Norwegian public-hearing responses: stance, respondent type, arguments | Cost half a cent. Agreement with a frontier model's labels about matched DeepSeek. Calibration held up |
 | [HiddenLayer](https://www.hiddenlayer.com/research/system-one-model-security) | Security of a browser-agent click choice and of toxicity scoring | Attacker-controlled page text redirected the agent's click. TokenBreak-style edits lowered toxicity scores |
 
-**This updates the earlier note.** [hallucination-mitigation-vs-jev.md](hallucination-mitigation-vs-jev.md) calls Deußer et al. "the only independent evaluation found". The table above lists several more, so that line is now out of date.
+**This updates the earlier note.** [hallucination-mitigation-vs-jev.md](../hallucination/hallucination-mitigation-vs-jev.md) calls Deußer et al. "the only independent evaluation found". The table above lists several more, so that line is now out of date.
 
 **Research volume.** An arXiv abstract search for "Jev" returned 216 results on 2026-11-09, almost all posted after the Sep 15 launch. 24 of them also mention "TypeSafe". Many evaluate open look-alikes or "decision models" in general, not the hosted JEV. An early review counted 28 papers in JEV's first nine days ([Tang & Zheng 2026](https://arxiv.org/abs/2609.32160)).
 

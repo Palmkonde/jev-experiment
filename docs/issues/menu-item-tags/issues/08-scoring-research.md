@@ -19,7 +19,7 @@ Save findings under `research/`.
 
 ## Answer
 
-Researched on 2026-12-04; findings in [`research/search-evaluation-metrics.md`](../../../../research/search-evaluation-metrics.md). Paper claims rest on abstracts and `trec_eval`'s source: ACM and the Stanford IR book host refused the fetch.
+Researched on 2026-12-04; findings in [`research/search/search-evaluation-metrics.md`](../../../../research/search/search-evaluation-metrics.md). Paper claims rest on abstracts and `trec_eval`'s source: ACM and the Stanford IR book host refused the fetch.
 
 - **Score per case, both parsers:** the error count (must-show hidden plus must-hide shown) is TREC's set utility measure with weights (0, -1, -1, 0). Log misses and false shows apart.
 - **Either:** dropped before scoring, Sakai's condensed list (`trec_eval -J`); better than bpref. nDCG adds nothing: the answer key is yes/no, not graded.

@@ -2,7 +2,7 @@
 
 Date: 2026-12-04
 
-Question from [ticket 08](../docs/issues/menu-item-tags/issues/08-scoring-research.md): how to turn the 8 planted cases with an answer key (must show, must hide, either) from [ticket 04](../docs/issues/menu-item-tags/issues/04-better-search-criteria.md) into numbers and charts that compare today's code (baseline) with tags, on the Regex parser and the Jev parser. Terms follow `intent-search/GLOSSARY.md`.
+Question from [ticket 08](../../docs/issues/menu-item-tags/issues/08-scoring-research.md): how to turn the 8 planted cases with an answer key (must show, must hide, either) from [ticket 04](../../docs/issues/menu-item-tags/issues/04-better-search-criteria.md) into numbers and charts that compare today's code (baseline) with tags, on the Regex parser and the Jev parser. Terms follow `intent-search/GLOSSARY.md`.
 
 ## TL;DR
 
@@ -80,12 +80,12 @@ After the Jev parser, menu items are "sorted by [relatedness] first. It hides no
   The draft bar admits "5 improve, 3 slightly worse", which is the 0.36 row: no better than a coin. "5 improve, none worse" is the 0.03 row. This is the main reason to tighten "worse" in §6.
 
 - **The Jev parser's 5 runs.**
-  - Run-to-run variation is real but small. TypeSafe's consistency tests found that a borderline decision changes about 4% of the time ([jev-sampling-parameters.md §1.4](./jev-sampling-parameters.md)).
+  - Run-to-run variation is real but small. TypeSafe's consistency tests found that a borderline decision changes about 4% of the time ([jev-sampling-parameters.md §1.4](../jev/jev-sampling-parameters.md)).
   - Here the borderline items are concentrated. In the probe, หมูกรอบ names scored .54–.63 for "ของทอด", right at the A19 cut (`intent-search/PIPELINE.md`, Known issues). So case 2 on the Jev parser will be the noisiest.
   - Per query and variant, report the mean of the 5 error counts (the score, as drafted) together with min and max. With n = 5, min–max is more honest than a standard deviation.
   - The delta is mean(tags) − mean(baseline). Its range runs from min(tags) − max(baseline) to max(tags) − min(baseline).
   - "Clear" means the two sets of 5 do not overlap. If the variants did not differ, that would happen with probability 1/C(10,5) = 1/252 in one direction, the exact Mann–Whitney U = 0 case ([Mann & Whitney 1947](https://doi.org/10.1214/aoms/1177730491)). Tied integer counts make this conservative.
-  - Record the Jev version each run answered as, already in the draft. An alias change between baseline and tags runs would confound the comparison ([jev-sampling-parameters.md §1.3](./jev-sampling-parameters.md)). Run the baseline and tags back to back on the same day.
+  - Record the Jev version each run answered as, already in the draft. An alias change between baseline and tags runs would confound the comparison ([jev-sampling-parameters.md §1.3](../jev/jev-sampling-parameters.md)). Run the baseline and tags back to back on the same day.
 
 ## 5. Charts
 
@@ -145,4 +145,4 @@ Skip per-run ROC curves, 11-point interpolated precision–recall curves and cro
 - [`usnistgov/trec_eval`](https://github.com/usnistgov/trec_eval): [`m_utility.c`](https://github.com/usnistgov/trec_eval/blob/master/m_utility.c) · [`m_Rprec.c`](https://github.com/usnistgov/trec_eval/blob/master/m_Rprec.c) · [`m_bpref.c`](https://github.com/usnistgov/trec_eval/blob/master/m_bpref.c) · [`m_set_F.c`](https://github.com/usnistgov/trec_eval/blob/master/m_set_F.c) · [`m_P.c`](https://github.com/usnistgov/trec_eval/blob/master/m_P.c) · [`trec_eval.c`](https://github.com/usnistgov/trec_eval/blob/master/trec_eval.c) (`-J`)
 
 **This repo**
-- `docs/issues/menu-item-tags/issues/04-better-search-criteria.md` (planted cases, draft score and bar), `intent-search/GLOSSARY.md`, `intent-search/PIPELINE.md` (§1, §5, Known issues), [jev-sampling-parameters.md](./jev-sampling-parameters.md) (Jev run-to-run variation).
+- `docs/issues/menu-item-tags/issues/04-better-search-criteria.md` (planted cases, draft score and bar), `intent-search/GLOSSARY.md`, `intent-search/PIPELINE.md` (§1, §5, Known issues), [jev-sampling-parameters.md](../jev/jev-sampling-parameters.md) (Jev run-to-run variation).

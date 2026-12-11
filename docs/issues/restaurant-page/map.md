@@ -10,7 +10,7 @@ Label: wayfinder:map
 
 **Domain.** The intent search proof of concept. Terms follow `intent-search/GLOSSARY.md`: Restaurant page, Basket, Minimum spend and Top-up were added while charting. The page labels top-ups แนะนำ, but in code and docs they are never "recommended": that word belongs to Recommended restaurant.
 
-**Read before any ticket.** `intent-search/GLOSSARY.md`, `intent-search/PIPELINE.md` (the relatedness call in chart 5 is the closest existing Jev call), `intent-search/docs/adr/`, and `research/jev-multi-answer.md` (Jev's question types and the one-noul-per-thing pattern).
+**Read before any ticket.** `intent-search/GLOSSARY.md`, `intent-search/PIPELINE.md` (the relatedness call in chart 5 is the closest existing Jev call), `intent-search/docs/adr/`, and `research/jev/jev-multi-answer.md` (Jev's question types and the one-noul-per-thing pattern).
 
 **Skills.** Grilling tickets: call the Skill tool for `grilling` and `domain-modeling`. Prototype tickets: `prototype`. Research tickets: `research`, with findings saved under `research/` like the existing notes.
 

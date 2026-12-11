@@ -103,7 +103,7 @@ Facts that matter (all *verified*):
 4. **F1** combines precision and recall for one class.
 5. **Macro-F1** is the plain average of F1 over classes. A rare class counts as much as a common one ([scikit-learn](https://scikit-learn.org/stable/modules/model_evaluation.html)).
 
-Do not rely on accuracy alone. If most reviews are positive, "always positive" scores high and is useless. Also compare against a simple baseline (word list, or stars only). More background: `research/search-evaluation-metrics.md`.
+Do not rely on accuracy alone. If most reviews are positive, "always positive" scores high and is useless. Also compare against a simple baseline (word list, or stars only). More background: `research/search/search-evaluation-metrics.md`.
 
 ### 2.4 What makes Thai (and reviews) hard
 

@@ -47,4 +47,4 @@ The 85 real names cost 122 input tokens per question. Every question after those
 
 **BM25 is a low floor on Thai.** AttaCut keeps ซูชิแซลมอน and เมนูแซลมอน as one word each, so เมนูแซลมอน matches no name, and neither does อยากกินเส้น: on 2 of the 3 queries every name scores 0 and BM25 is at chance. BM25 follows the spec as written.
 
-The outdated flow chart was deleted from `research/charts/`. Jev spend for the check was about $0.02.
+The outdated flow chart was deleted from `research/search/charts/`. Jev spend for the check was about $0.02.

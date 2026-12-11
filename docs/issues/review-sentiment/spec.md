@@ -245,7 +245,7 @@ The text is frozen before the first scored run. Output parsing: each line starti
 
 A script (`review-sentiment/main-points.js`) derives them from the answer key before any summary exists, into `review-sentiment/main-points.json`. An aspect needs at least 3 mentions. Its direction is the polarity that at least two thirds of the mentions share, otherwise "opinions split". The list is frozen once a summary has been seen. The method is the researcher's idea, not a published one, and the report says so.
 
-### 8.5 How the person scores ([ticket](issues/12-checking-summaries.md), worked example in [assets/12-scoring-explained.md](assets/12-scoring-explained.md), research in `research/review-summary-scoring.md`)
+### 8.5 How the person scores ([ticket](issues/12-checking-summaries.md), worked example in [assets/12-scoring-explained.md](assets/12-scoring-explained.md), research in `research/reviews/review-summary-scoring.md`)
 
 **Rubric.** Each **bullet** gets one label: supported, partly supported, or not supported by the reviews. Each **summary** gets a tick for every Main point (present or absent) and one fluency score (natural, odd, broken). The bullet count is recorded automatically. There is no separate sentiment criterion: a bullet with the wrong direction is "not supported", and a Main point counts as present only if the direction matches (for "opinions split": the summary shows the split).
 
@@ -302,7 +302,7 @@ Each job writes a hash of its inputs into its output: `label.js` the review text
 
 **The gate:** p95 of the **server time** of the one API call that returns a restaurant's saved summary, `GET /api/review-summary`, is **under 500 ms**. Not the page load, not the first token. The summary is written ahead of time and saved; page view only reads it. (The supervisor answered "whole page if possible" and "written earlier"; the person kept the gate on the API call and added the page load as a reported number below.)
 
-**Method** (section 6 of `research/small-model-review-summary.md`):
+**Method** (section 6 of `research/reviews/small-model-review-summary.md`):
 - `npm run build`, then `npm run start`. Never `next dev`.
 - 50 warm-up requests thrown away. The first cold request is reported separately.
 - At least 1,000 measured requests, at 1 and at 8 at once, rotating over all 20 restaurants (the ones with no saved summary return `null` and are timed too).

@@ -2,7 +2,7 @@
 
 Date: 2026-11-27
 
-Context: the intent search Jev parser (`intent-search/`). Terms follow [`intent-search/GLOSSARY.md`](../intent-search/GLOSSARY.md) and the root [`GLOSSARY.md`](../GLOSSARY.md).
+Context: the intent search Jev parser (`intent-search/`). Terms follow [`intent-search/GLOSSARY.md`](../../intent-search/GLOSSARY.md) and the root [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ## TL;DR
 

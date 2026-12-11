@@ -17,11 +17,11 @@ Find out:
 - Whether the original query can sit beside the basket in `state` without steering a "goes with" question.
 - The limits that apply to a few `noul`s with a basket in `state`, about 6 per restaurant in the seed: the per-request and per-question context limits, and the documented input-token cost and latency.
 
-`research/jev-multi-answer.md` already covers the question types and the one-noul-per-thing pattern: link it, don't repeat it. Save the findings as one Markdown file under `research/`, with a source for every claim. Leave the choice of wording to [What does Jev ask to judge whether a menu item goes with the basket?](02-goes-with-question.md).
+`research/jev/jev-multi-answer.md` already covers the question types and the one-noul-per-thing pattern: link it, don't repeat it. Save the findings as one Markdown file under `research/`, with a source for every claim. Leave the choice of wording to [What does Jev ask to judge whether a menu item goes with the basket?](02-goes-with-question.md).
 
 ## Answer
 
-Findings: [Asking Jev whether a menu item goes with the basket](../../../../research/jev-goes-with.md).
+Findings: [Asking Jev whether a menu item goes with the basket](../../../../research/jev/jev-goes-with.md).
 
 - **Basket in `state`.** A string, an object or an array is allowed. TypeSafe recommends an object for most requests, so a question can point at `` `basket` ``. Send only the fields the question needs and keep arithmetic in code. No source compares shapes for accuracy or tokens.
 - **Pairing pattern.** None is documented. The closest shape is one `noul` per candidate menu item in one request, with the candidate in that question's `instructions`. A `choice` ranks something first even when nothing fits. A `noul` is a yes-probability, not a degree, though the re-ranking cookbook sorts by it.

@@ -10,7 +10,7 @@ A decision, backed by measured results, on two questions: do tags make the searc
 
 **Domain.** The intent search proof of concept. Terms follow `intent-search/GLOSSARY.md`. Tag, Tag list, Starter tag, Owner, Tag probability and Suggested tag were added while charting. "Tag" belongs to menu items only: restaurants have categories.
 
-**Read before any ticket.** `intent-search/GLOSSARY.md`; `intent-search/PIPELINE.md`, especially chart 5 (the unwanted question, the closest Jev call to a tag noul) and Known issues (the หมูกรอบ / ของทอด miss and the per-question token cost); `intent-search/docs/adr/`; `research/jev-multi-answer.md` (one noul per thing).
+**Read before any ticket.** `intent-search/GLOSSARY.md`; `intent-search/PIPELINE.md`, especially chart 5 (the unwanted question, the closest Jev call to a tag noul) and Known issues (the หมูกรอบ / ของทอด miss and the per-question token cost); `intent-search/docs/adr/`; `research/jev/jev-multi-answer.md` (one noul per thing).
 
 **Skills.** Grilling tickets: call the Skill tool for `grilling` and `domain-modeling`. Prototype tickets: `prototype`. Research tickets: `research`, with findings saved under `research/`.
 

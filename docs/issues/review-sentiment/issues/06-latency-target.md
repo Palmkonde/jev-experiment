@@ -8,7 +8,7 @@ Map: [Reviews, sentiment analysis and a review summary](../map.md). Terms follow
 
 ## Question
 
-The person wants a quick **Review summary** from a really small model, with p95 under 500 ms. `research/small-model-review-summary.md` assumed 200 ms and recommends writing the summary ahead of time. Decide what the target is about.
+The person wants a quick **Review summary** from a really small model, with p95 under 500 ms. `research/reviews/small-model-review-summary.md` assumed 200 ms and recommends writing the summary ahead of time. Decide what the target is about.
 
 - **What is timed.** The API call that returns a restaurant's summary at the server; the whole page load; the model's own inference; or the first token?
 - **When the summary is written.** When a restaurant's reviews change, and saved (page view only reads it), or live at page view? If both are tried, which one carries the target?
@@ -28,7 +28,7 @@ Settled with the person on 2026-12-09. The supervisor has since answered ([Ask t
 
 **Where the output lives.** Like `intent-search/bge-m3-vs-jev/`: the offline step saves its results to JSON in its own folder, and a separate report page (the pattern of `src/app/bge-m3-vs-jev/` and `src/comparison/`) shows each candidate's summary text next to the template summary, with token counts and times, so a person can check each one. The restaurant page still shows the one chosen summary, read from the saved file at page view. The look of that box is ticket [What should the review section of the restaurant page look like?](05-review-section-look.md).
 
-**How it is measured.** Section 6 of `research/small-model-review-summary.md`, with these values:
+**How it is measured.** Section 6 of `research/reviews/small-model-review-summary.md`, with these values:
 
 - `npm run build`, then `npm run start`. Never `next dev`.
 - 50 warm-up requests thrown away. The first cold request is reported separately.

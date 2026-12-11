@@ -20,11 +20,11 @@ Look at least at:
 
 Mark each finding *verified* (the owner's page was read), *partial* or *unverified*. Prefer first-party sources. For each method say what it needs: only the stars, the text, the reviewer's other reviews, or order data. The mock-up has stars, text and a reviewer id, and no order data.
 
-Save the findings as `research/harsh-reviewer-vs-bad-restaurant.md`.
+Save the findings as `research/reviews/harsh-reviewer-vs-bad-restaurant.md`.
 
 ## Answer
 
-Written up in `research/harsh-reviewer-vs-bad-restaurant.md` on the branch `research/harsh-reviewer-vs-bad-restaurant` (commit `bc6ad52`, pushed, no pull request). Research date 2026-12-09. The ticket was resolved by a subagent; the top of the note was read to check it.
+Written up in `research/reviews/harsh-reviewer-vs-bad-restaurant.md` on the branch `research/harsh-reviewer-vs-bad-restaurant` (commit `bc6ad52`, pushed, no pull request). Research date 2026-12-09. The ticket was resolved by a subagent; the top of the note was read to check it.
 
 - The two cases look the same on one restaurant page. They differ only across restaurants, so telling them apart needs each reviewer's other stars. The mock-up has a reviewer id and stars, so it can, but only if each reviewer id appears on several restaurants.
 - Shrunk averages, medians and minimum review counts (IMDb, Just Eat, Yandex Eats) fix small samples only. They do not separate a harsh reviewer from a bad restaurant. They need only stars.

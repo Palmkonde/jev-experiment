@@ -146,7 +146,7 @@ The mock-up needs **several reviews per reviewer id** for sections 2 and 3 to wo
 1. For each reviewer: count, mean, spread of stars. Flag "5 or more reviews, all the same extreme star".
 2. For each restaurant: separate the 1-star reviews into those from reviewers who give other stars as well, and those from always-low reviewers. Many 1-stars from reviewers who rate others higher points to a bad restaurant.
 3. Show a shrunk average next to the plain average. Show the review count.
-4. Use the text to cross-check. A 1-star with a specific complaint ("ส่งช้า", "ของเย็น") about the restaurant is evidence about the restaurant. A 1-star with no content, or text that praises, is not. This is where Jev could be used on the text, as in `research/delivery-sentiment-analysis.md`. Whether Jev separates specific from empty complaints in Thai is *unverified*.
+4. Use the text to cross-check. A 1-star with a specific complaint ("ส่งช้า", "ของเย็น") about the restaurant is evidence about the restaurant. A 1-star with no content, or text that praises, is not. This is where Jev could be used on the text, as in `research/reviews/delivery-sentiment-analysis.md`. Whether Jev separates specific from empty complaints in Thai is *unverified*.
 5. Do not hide reviews. Down-weight and label them. Yelp and Wongnai both hide, and both get outside criticism or appeals for it (Yelp audit above; Wongnai offers a report-back route).
 
 ## 7. Summary table

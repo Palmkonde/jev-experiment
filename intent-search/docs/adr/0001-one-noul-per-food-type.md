@@ -6,7 +6,7 @@ Status: accepted, partly replaced. The one-request decision is replaced by [ADR 
 
 ## Context
 
-The Jev parser asked each of its two questions, wanted food types and unwanted food types, as one Jev `choice`. A `choice` selects one option and spreads one probability over all of them. "อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่" split it ข้าวมันไก่ .75, เบอร์เกอร์/พิซซ่า .21, so the search could not tell two unwanted food types from one unwanted food type and an unsure guess. Jev has no multi-select. The options and test calls are in [research/jev-multi-answer.md](../../../research/jev-multi-answer.md).
+The Jev parser asked each of its two questions, wanted food types and unwanted food types, as one Jev `choice`. A `choice` selects one option and spreads one probability over all of them. "อะไรก็ได้ที่ไม่ใช่พิซซ่ากับข้าวมันไก่" split it ข้าวมันไก่ .75, เบอร์เกอร์/พิซซ่า .21, so the search could not tell two unwanted food types from one unwanted food type and an unsure guess. Jev has no multi-select. The options and test calls are in [research/jev/jev-multi-answer.md](../../../research/jev/jev-multi-answer.md).
 
 ## Decision
 

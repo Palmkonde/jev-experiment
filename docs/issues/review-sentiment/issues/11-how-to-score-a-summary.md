@@ -20,11 +20,11 @@ Look at least at:
 
 The setup: 20 restaurants, at least 7 invented reviews each, about 6 small models, 2 no-model floors (a template and extractive sentences), 1 to 5 bullets per summary, one person scoring, no second rater by default.
 
-Mark each finding *verified* (the owner's page was read), *partial* or *unverified*. Prefer first-party sources and papers. Save the findings as `research/review-summary-scoring.md`.
+Mark each finding *verified* (the owner's page was read), *partial* or *unverified*. Prefer first-party sources and papers. Save the findings as `research/reviews/review-summary-scoring.md`.
 
 ## Answer
 
-Findings are in `research/review-summary-scoring.md` on branch `research/review-summary-scoring` (commit 25e3419, pushed, no PR, not merged).
+Findings are in `research/reviews/review-summary-scoring.md` on branch `research/review-summary-scoring` (commit 25e3419, pushed, no PR, not merged).
 
 - **No standard rubric for opinion summaries, and none in Thai.** Nearest: SummEval (news), SummEval-Op and OpinSummEval (reviews). All score 1 to 5 by people. Dimensions that repeat: faithfulness, coverage or relevance, sentiment consistency, fluency; SummEval-Op also has specificity.
 - **Whole-summary 1 to 5 ratings agreed least** (alpha 0.41 to 0.49 in SummEval; kappa 0.15 to 0.26 in one opinion study). Counting did better: per-claim support (full / partial / no), atomic-unit coverage (alpha 0.76), best-worst scaling. This ranking is inferred from separate studies on other tasks; none compared them head to head on opinion summaries.

@@ -11,7 +11,7 @@ Labels used below:
 - *unverified*: I could not check it.
 - *my inference* / *my recommendation*: my own judgement, not a fact from a source.
 
-Plain words used below. A **class** is one possible label (positive, neutral, negative, mixed). The **Answer key** is the person-written correct labels (see `intent-search/GLOSSARY.md`). A **baseline** is a simple method any real model must beat. Context: `research/delivery-sentiment-analysis.md` sections 2.1, 2.3, 4.2 and 5.2.
+Plain words used below. A **class** is one possible label (positive, neutral, negative, mixed). The **Answer key** is the person-written correct labels (see `intent-search/GLOSSARY.md`). A **baseline** is a simple method any real model must beat. Context: `research/reviews/delivery-sentiment-analysis.md` sections 2.1, 2.3, 4.2 and 5.2.
 
 ## Short answer
 
@@ -147,7 +147,7 @@ All from the dataset's own [repository README](https://github.com/PyThaiNLP/wise
 | How to load | The Hub repo holds parquet files (train, validation, test) with fields `texts` and `category` (0 pos, 1 neu, 2 neg, 3 q), so the standard Hugging Face `datasets` loader should read it (*my inference*; the card shows no load line and **I did not run it**). The GitHub repo also has plain text files, one message per line, and a Kaggle-format copy. |
 | Built-in baseline | The repo ships `test_majority.csv`, a sample submission that predicts "neu" for every message. *verified*. |
 
-Published scores to compare with (from `research/delivery-sentiment-analysis.md` 5.2, taken from the WangchanBERTa paper's Table 6): WangchanBERTa 76.19 micro-F1 / 67.05 macro-F1; NB-SVM 72.03 / 54.67. These are on four classes including question.
+Published scores to compare with (from `research/reviews/delivery-sentiment-analysis.md` 5.2, taken from the WangchanBERTa paper's Table 6): WangchanBERTa 76.19 micro-F1 / 67.05 macro-F1; NB-SVM 72.03 / 54.67. These are on four classes including question.
 
 ### B2. Could it score our labels?
 

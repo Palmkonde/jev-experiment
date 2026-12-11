@@ -2,7 +2,7 @@
 
 Research date: 2026-12-09. Web pages were read on this date. Page dates are given where the page shows one.
 
-This note is about how the review part of a restaurant page **looks** to a customer. How apps label and summarise reviews is in `research/delivery-sentiment-analysis.md` section 1 and is not repeated here.
+This note is about how the review part of a restaurant page **looks** to a customer. How apps label and summarise reviews is in `research/reviews/delivery-sentiment-analysis.md` section 1 and is not repeated here.
 
 Labels used below:
 

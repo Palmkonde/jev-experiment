@@ -2,7 +2,7 @@
 
 Research date: 2026-12-09. Papers, abstract pages and repo pages were read on this date.
 
-Question: the person will read each **Review summary** and give it a score. What published methods say how a person should score a summary of many opinions, and what does each need? Setup: 20 restaurants, at least 7 invented reviews each, about 6 small models plus 2 no-model floors (a template and extractive sentences), 1 to 5 bullets per summary, one person scoring, no second rater by default. Terms follow `intent-search/GLOSSARY.md`. Context: `research/small-model-review-summary.md`, `research/baseline-scoring-and-public-thai-sets.md`.
+Question: the person will read each **Review summary** and give it a score. What published methods say how a person should score a summary of many opinions, and what does each need? Setup: 20 restaurants, at least 7 invented reviews each, about 6 small models plus 2 no-model floors (a template and extractive sentences), 1 to 5 bullets per summary, one person scoring, no second rater by default. Terms follow `intent-search/GLOSSARY.md`. Context: `research/reviews/small-model-review-summary.md`, `research/reviews/baseline-scoring-and-public-thai-sets.md`.
 
 Labels used below:
 

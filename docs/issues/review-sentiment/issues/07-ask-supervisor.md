@@ -8,7 +8,7 @@ Map: [Reviews, sentiment analysis and a review summary](../map.md). Terms follow
 
 ## Question
 
-This is human work: the person asks their supervisor and writes the answers in the answer section. These questions come from `research/small-model-review-summary.md` section 7, cut to the ones the map needs.
+This is human work: the person asks their supervisor and writes the answers in the answer section. These questions come from `research/reviews/small-model-review-summary.md` section 7, cut to the ones the map needs.
 
 1. What does "sentiment analysis" mean here: one label per review, a label per aspect, a score, or something else? Is there an output format in mind?
 2. What does the 500 ms p95 measure: the whole page, the summary API call, model inference, or the first token? Measured at the server, or on a phone?
