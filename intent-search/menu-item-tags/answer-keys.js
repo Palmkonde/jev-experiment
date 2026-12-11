@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const SEED = new URL('../../../../intent-search/seed/restaurants.jsonl', import.meta.url);
+const SEED = new URL('../seed/restaurants.jsonl', import.meta.url);
 const items = readFileSync(SEED, 'utf8').split('\n').filter(Boolean).flatMap((l) => JSON.parse(l).menu_items);
 assert.equal(items.length, 95);
 

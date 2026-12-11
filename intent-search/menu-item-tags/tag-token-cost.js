@@ -1,10 +1,10 @@
 // The extra input tokens kept tags add to Jev's relatedness and unwanted questions (ticket 07).
 // Asks both questions about all 85 seed names in one request, once with bare names and once with tags beside them,
 // and compares the input tokens Jev reports. Run from intent-search/ with TYPESAFE_API_KEY set:
-//   node ../docs/issues/menu-item-tags/assets/tag-token-cost.js
-import { nameWithTags, relatednessQuestion, unwantedQuestion, JEV_MODEL } from '../../../../intent-search/src/constants.js';
-import { rebuildDb } from '../../../../intent-search/src/db.js';
-import { readMenuItems } from '../../../../intent-search/src/search.js';
+//   node menu-item-tags/tag-token-cost.js
+import { nameWithTags, relatednessQuestion, unwantedQuestion, JEV_MODEL } from '../src/constants.js';
+import { rebuildDb } from '../src/db.js';
+import { readMenuItems } from '../src/search.js';
 
 const items = [...new Map(readMenuItems(rebuildDb(':memory:')).map((m) => [m.name, m])).values()];
 const state = { query: 'อะไรก็ได้ที่ไม่ใช่ของทอด', unwanted: 'ของทอด' };

@@ -4,7 +4,7 @@ Type: grilling
 Status: resolved
 Blocked by: 02
 
-Map: [Reviews, sentiment analysis and a review summary](../map.md). Terms follow `intent-search/GLOSSARY.md`.
+Map: [Reviews, sentiment analysis and a review summary](https://github.com/Palmkonde/jev-experiment/issues/2). Terms follow `intent-search/GLOSSARY.md`.
 
 ## Question
 

@@ -1,6 +1,6 @@
 # Keep or drop ทะเล: every seed menu item name
 
-For [ticket 06](../issues/06-add-first-tag.md). Put `x` where the name has ทะเล, as its owner would. Leave the rest empty.
+For [ticket 06](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/06-add-first-tag.md). Put `x` where the name has ทะเล, as its owner would. Leave the rest empty.
 The other tags are already kept and are not shown. Do not open `added-tag.json` until this is joined.
 When done: `node keep-tags.js thale-join`.
 

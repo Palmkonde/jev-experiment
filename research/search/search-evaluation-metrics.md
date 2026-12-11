@@ -2,7 +2,7 @@
 
 Date: 2026-12-04
 
-Question from [ticket 08](../../docs/issues/menu-item-tags/issues/08-scoring-research.md): how to turn the 8 planted cases with an answer key (must show, must hide, either) from [ticket 04](../../docs/issues/menu-item-tags/issues/04-better-search-criteria.md) into numbers and charts that compare today's code (baseline) with tags, on the Regex parser and the Jev parser. Terms follow `intent-search/GLOSSARY.md`.
+Question from [ticket 08](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/08-scoring-research.md): how to turn the 8 planted cases with an answer key (must show, must hide, either) from [ticket 04](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/04-better-search-criteria.md) into numbers and charts that compare today's code (baseline) with tags, on the Regex parser and the Jev parser. Terms follow `intent-search/GLOSSARY.md`.
 
 ## TL;DR
 

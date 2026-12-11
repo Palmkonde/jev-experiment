@@ -1,6 +1,6 @@
 # Baseline: the 8 planted cases on today's search (no tags)
 
-For [ticket 04](../issues/04-better-search-criteria.md). Run 2026-12-04 (06:55 UTC) on the current code, unchanged. Jev model `jev-latest`, which answered as **`jev-1.14.0`** on all 75 calls. Regex parser once, Jev parser 5 times per query.
+For [ticket 04](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/04-better-search-criteria.md). Run 2026-12-04 (06:55 UTC) on the current code, unchanged. Jev model `jev-latest`, which answered as **`jev-1.14.0`** on all 75 calls. Regex parser once, Jev parser 5 times per query.
 
 - Answer keys: [answer-keys.json](answer-keys.json), built by [answer-keys.js](answer-keys.js) from the ticket's names and food types; every one of the 95 seed menu items is in exactly one list per query (asserted).
 - Raw runs: [baseline.json](baseline.json), built by [baseline.js](baseline.js): per query, per parser, per run, the shown and hidden menu item ids in display order with match confidence (Regex) or relatedness and unwanted probability (Jev), the split, the parser answers, ms, and each Jev response's `model` and `usage`.

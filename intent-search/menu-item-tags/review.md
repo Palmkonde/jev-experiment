@@ -1,6 +1,6 @@
 # Keep or drop: every seed menu item name
 
-For [ticket 02](../issues/02-keep-seed-tags.md). Put `x` under every tag the name has, as its owner would. Leave the rest empty.
+For [ticket 02](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/02-keep-seed-tags.md). Put `x` under every tag the name has, as its owner would. Leave the rest empty.
 Tags are in tag list order: cooking, main ingredient, taste, temperature. เนื้อ means beef. ไข่ means a chicken or duck egg.
 ดิบ means meat or fish eaten raw. ปลา means fish meat, not fish sauce. Do not open `suggested-tags.json` until this is joined.
 When done: `node keep-tags.js join`.

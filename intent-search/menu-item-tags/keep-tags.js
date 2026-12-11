@@ -32,7 +32,7 @@ const tagNoul = (name, tag, meaning = TAG_MEANING[tag]) => ({
   },
 });
 
-const seed = readFileSync(here('../../../../intent-search/seed/restaurants.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+const seed = readFileSync(here('../seed/restaurants.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
 const NAMES = [...new Set(seed.flatMap((r) => r.menu_items.map((m) => m.name)))];
 
 async function askJev(apiKey, questions) {
@@ -49,13 +49,13 @@ async function askJev(apiKey, questions) {
 }
 
 function apiKeyFromEnv() {
-  process.loadEnvFile(here('../../../../intent-search/.env'));
+  process.loadEnvFile(here('../.env'));
   if (!process.env.TYPESAFE_API_KEY) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
   return process.env.TYPESAFE_API_KEY;
 }
 
 async function ask() {
-  process.loadEnvFile(here('../../../../intent-search/.env'));
+  process.loadEnvFile(here('../.env'));
   const apiKey = process.env.TYPESAFE_API_KEY;
   if (!apiKey) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
   const p = Object.fromEntries(NAMES.map((n) => [n, {}]));
@@ -84,7 +84,7 @@ function sheet() {
   const lines = [
     '# Keep or drop: every seed menu item name',
     '',
-    'For [ticket 02](../issues/02-keep-seed-tags.md). Put `x` under every tag the name has, as its owner would. Leave the rest empty.',
+    'For [ticket 02](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/02-keep-seed-tags.md). Put `x` under every tag the name has, as its owner would. Leave the rest empty.',
     'Tags are in tag list order: cooking, main ingredient, taste, temperature. เนื้อ means beef. ไข่ means a chicken or duck egg.',
     'ดิบ means meat or fish eaten raw. ปลา means fish meat, not fish sauce. Do not open `suggested-tags.json` until this is joined.',
     'When done: `node keep-tags.js join`.',
@@ -204,7 +204,7 @@ function thaleSheet() {
   const lines = [
     `# Keep or drop ${NEW_TAG}: every seed menu item name`,
     '',
-    `For [ticket 06](../issues/06-add-first-tag.md). Put \`x\` where the name has ${NEW_TAG}, as its owner would. Leave the rest empty.`,
+    `For [ticket 06](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/menu-item-tags/issues/06-add-first-tag.md). Put \`x\` where the name has ${NEW_TAG}, as its owner would. Leave the rest empty.`,
     'The other tags are already kept and are not shown. Do not open `added-tag.json` until this is joined.',
     'When done: `node keep-tags.js thale-join`.',
     '',

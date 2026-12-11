@@ -5,9 +5,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
-import { rebuildDb } from '../../../../intent-search/src/db.js';
-import { search } from '../../../../intent-search/src/search.js';
-import { startTokenizerServer } from '../../../../intent-search/src/tokenizerServer.js';
+import { rebuildDb } from '../src/db.js';
+import { search } from '../src/search.js';
+import { startTokenizerServer } from '../src/tokenizerServer.js';
 
 const JEV_RUNS = 5;
 const here = (f) => new URL(f, import.meta.url);
@@ -15,7 +15,7 @@ const oldRoot = process.argv[2];
 if (!oldRoot) throw new Error('usage: node tags-run.js <checkout before tags>');
 const oldSrc = (f) => pathToFileURL(`${oldRoot}/intent-search/src/${f}`).href;
 const old = { rebuildDb: (await import(oldSrc('db.js'))).rebuildDb, search: (await import(oldSrc('search.js'))).search };
-process.loadEnvFile(here('../../../../intent-search/.env'));
+process.loadEnvFile(here('../.env'));
 const apiKey = process.env.TYPESAFE_API_KEY;
 if (!apiKey) throw new Error('Set TYPESAFE_API_KEY in intent-search/.env');
 const keys = JSON.parse(readFileSync(here('answer-keys.json'), 'utf8'));

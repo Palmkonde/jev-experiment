@@ -2,7 +2,7 @@
 
 Date: 2026-12-01
 
-Context: ticket [01](../../docs/issues/restaurant-page/issues/01-jev-goes-with-sources.md) of [Restaurant page and Jev top-ups](../../docs/issues/restaurant-page/map.md). Terms follow [`intent-search/GLOSSARY.md`](../../intent-search/GLOSSARY.md). Question types and the one-noul-per-thing pattern are in [jev-multi-answer.md](./jev-multi-answer.md) and are not repeated here. Question wording is left to ticket 02. No live Jev calls were made.
+Context: ticket [01](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/restaurant-page/issues/01-jev-goes-with-sources.md) of [Restaurant page and Jev top-ups](https://github.com/Palmkonde/jev-experiment/blob/ebfa3ae/docs/issues/restaurant-page/map.md). Terms follow [`intent-search/GLOSSARY.md`](../../intent-search/GLOSSARY.md). Question types and the one-noul-per-thing pattern are in [jev-multi-answer.md](./jev-multi-answer.md) and are not repeated here. Question wording is left to ticket 02. No live Jev calls were made.
 
 ## TL;DR
 

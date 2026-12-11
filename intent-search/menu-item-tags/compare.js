@@ -3,8 +3,8 @@
 // prints per case and parser the verdict (improve / same / worse), the bar from ticket 04, and the menu items still wrong with tags.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { rebuildDb } from '../../../../intent-search/src/db.js';
-import { readMenuItems } from '../../../../intent-search/src/search.js';
+import { rebuildDb } from '../src/db.js';
+import { readMenuItems } from '../src/search.js';
 import { score, scoreOptions } from './score.js';
 
 const here = (f) => new URL(f, import.meta.url);
