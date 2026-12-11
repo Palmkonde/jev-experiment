@@ -1,0 +1,65 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { LabelsPage, Verdict } from './labelsPage.tsx';
+import { ASPECTS, score } from './scoring.ts';
+
+const text = (element) => renderToStaticMarkup(element).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+// Canned: 20 reviews, half positive and half negative in every field.
+const rows = (label: (i: number) => string) =>
+  Array.from({ length: 20 }, (_, i) => ({ review_id: `r${i}`, overall: label(i), ...Object.fromEntries(ASPECTS.map((a) => [a, label(i)])) }));
+const key = rows((i) => (i % 2 ? 'positive' : 'negative'));
+const alwaysPositive = rows(() => 'positive');
+const verdict = (jev: typeof key) => {
+  const { tables } = score(key, [{ name: 'Word list', labels: alwaysPositive }], [{ name: 'Jev', labels: jev }]);
+  return text(createElement(Verdict, { tables }));
+};
+
+describe('verdict', () => {
+  it('says the baseline was not beaten when Jev does no better than the strongest method', () => {
+    const page = verdict(alwaysPositive);
+    expect(page).toContain('Baseline not beaten');
+    expect(page).toContain('no clear difference at this size');
+  });
+
+  it('has no such notice when Jev beats the strongest method in every table', () => {
+    const page = verdict(key);
+    expect(page).toContain('Jev beats the baseline in all 8 tables');
+    expect(page).not.toContain('not beaten');
+  });
+});
+
+describe('labels page, from the saved files', () => {
+  const page = text(createElement(LabelsPage));
+
+  it('scores Jev beside the three simple methods, planted cases included', () => {
+    expect(page).toContain('Does Jev beat the baseline?');
+    expect(page).toContain('Majority class Stars only Word list Jev');
+    expect(page).toMatch(/Negation Overall polarity right: .*?Jev \d of 6\./);
+  });
+
+  it('names the pinned version and shows each of the 3 runs with the spread', () => {
+    expect(page).toContain('jev-1.14.0');
+    expect(page).toContain('Table Run 1 Run 2 Run 3 Spread');
+    expect(page).toContain('Delivery speed 0.98 0.64 0.98 0.34');
+  });
+
+  it('lists every field under the cut with Jev’s top label and its probability', () => {
+    expect(page).toContain('30 fields are under the cut of 0.6');
+    expect(page).toMatch(/r007 .*? Packaging positive 0\.46/);
+  });
+
+  it('shows wisesight as a sanity check, not a gate, with the neutral caveat', () => {
+    expect(page).toContain('Sanity check on public data, not a gate');
+    expect(page).toContain('2671 messages');
+    expect(page).toContain('news and ads');
+    expect(page).toContain('Polarity In the data Majority class Word list Jev');
+  });
+
+  it('says the key is unchecked and which compared models are missing', () => {
+    expect(page).toContain('The key is unchecked');
+    expect(page).not.toMatch(/self.?relabel|kappa of/i);
+    expect(page).toContain('a general LLM, OpenThai-SystemOne and WangchanBERTa');
+  });
+});

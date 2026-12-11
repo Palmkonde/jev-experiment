@@ -18,7 +18,7 @@ const canned = [
 const realFetch = fetch;
 let asked: any[] = [];
 // The dataset and Jev are canned; the tokenizer server is real. `jevDown(n)` fails Jev's request number n (from 1).
-function stub({ rows = canned, jevDown = (_: number) => false } = {}) {
+function stub({ rows = canned, jevDown = (_: number): boolean => false } = {}) {
   asked = [];
   vi.stubGlobal('fetch', async (url: string, init) => {
     const { hostname, pathname, searchParams } = new URL(url);

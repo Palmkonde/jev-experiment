@@ -1,4 +1,4 @@
-// The labeller check at /review-sentiment/labels: the baseline scored against the answer key. Saved files only: no API call, no model.
+// The labeller check at /review-sentiment/labels: Jev and the baseline scored against the answer key. Saved files only: no API call, no model.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import wordList from '../../review-sentiment/word-list-labels.json';
@@ -7,6 +7,9 @@ import { ASPECTS, NOT_MENTIONED, score, type Labels, type Method } from './scori
 
 type Review = { id: string; stars: number; text: string };
 type Table = ReturnType<typeof score>['tables'][number];
+type SavedLabels = { model: string; cut: number; labels: Labels[]; underCut: { review_id: string; field: string; label: string; probability: number }[] };
+type Runs = { runs: { run: number; macroF1: Record<string, number> }[] };
+type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: string[]; wordList: string[]; jev: string[] };
 
 const SMALL_CLASS = 10;
 const CASES: Record<string, string> = {
@@ -19,8 +22,11 @@ const CASES: Record<string, string> = {
   no_opinion: 'No opinion',
 };
 
-const jsonl = <T,>(file: string): T[] => readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), file), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+const read = (file: string) => readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), file), 'utf8');
+const jsonl = <T,>(file: string): T[] => read(file).trim().split('\n').map((line) => JSON.parse(line));
+const json = <T,>(file: string): T => JSON.parse(read(file));
 const named = (field: string) => (field === 'pooled' ? 'All six aspects pooled' : (field[0]!.toUpperCase() + field.slice(1)).replaceAll('_', ' '));
+const said = (label: string) => (label === NOT_MENTIONED ? 'not mentioned' : label);
 const two = (v: number) => v.toFixed(2);
 const macro = (m: Table['methods'][number]) => `${two(m.macroF1)} (${two(m.low)} to ${two(m.high)})`;
 
@@ -33,20 +39,19 @@ export function LabelsPage() {
     { name: 'Stars only', labels: starsLabels(reviews) },
     { name: 'Word list', labels: wordList },
   ];
-  const { tables } = score(key, floors);
+  const jev = json<SavedLabels>('seed/review-labels.json');
+  const { runs } = json<Runs>('review-sentiment/label-runs.json');
+  const methods = [...floors, { name: 'Jev', labels: jev.labels }];
+  const { tables } = score(key, floors, methods.slice(floors.length));
   const aspectTables = tables.filter((t) => t.field !== 'overall');
 
   return (
     <main lang="en">
       <header>
-        <h1>Labeller check: the baseline</h1>
+        <h1>Labeller check: Jev against the baseline</h1>
         <p>
-          How far three simple methods get on {key.length} invented reviews. A labeller has to beat the strongest of them. No labeller is scored on this
-          page yet.
-        </p>
-        <p>
-          A labeller beats the baseline only when the 95% interval of its macro-F1 minus the strongest method’s is above zero, and it is not clearly worse
-          than that method at finding any one polarity.
+          Jev gives the restaurant page its review labels. Here it is scored on {key.length} invented reviews, beside three simple methods. The strongest of
+          them is the baseline it has to beat.
         </p>
         <p>
           <strong>Every score here means “agrees with this person”.</strong> Claude drafted the answer key and one person corrected it, so that person may
@@ -55,8 +60,15 @@ export function LabelsPage() {
         </p>
       </header>
 
-      <h2>The three methods</h2>
+      <Verdict tables={tables} />
+
+      <h2>The four methods</h2>
       <ul>
+        <li>
+          <strong>Jev:</strong> the labeller, pinned to {jev.model}. It reads the review text only, never the stars, with instructions frozen before it was
+          first scored. The scores are of run 1, whose labels the restaurant page shows. Every top label is scored, however unsure Jev was, so the cut does
+          not change the test.
+        </li>
         <li><strong>Majority class:</strong> always the key’s most common label of each field. For an aspect that label can be “not mentioned”.</li>
         <li><strong>Stars only:</strong> 1 to 2 stars negative, 3 neutral, 4 to 5 positive. Overall polarity only.</li>
         <li>
@@ -65,22 +77,26 @@ export function LabelsPage() {
           a little high.
         </li>
       </ul>
+      <p>
+        Not compared: a general LLM, OpenThai-SystemOne and WangchanBERTa were optional and none of them was run, so this page says nothing about how Jev
+        stands against them.
+      </p>
 
       <h2>Macro-F1</h2>
       <p>
         The plain mean of the F1 of each polarity, from 0 to 1, with a 95% bootstrap interval (2,000 re-draws of the reviews, seed 1). An aspect’s polarity
-        is scored only where the key says the aspect is mentioned, and a method that misses the mention counts as wrong there. “Strongest” marks the floor a
-        labeller is compared with in that row.
+        is scored only where the key says the aspect is mentioned, and a method that misses the mention counts as wrong there. “Strongest” marks the simple
+        method Jev is compared with in that row.
       </p>
       <div className="scores">
         <table>
-          <Head columns={['Table', 'Labels scored', ...floors.map((f) => f.name)]} />
+          <Head columns={['Table', 'Labels scored', ...methods.map((m) => m.name)]} />
           <tbody>
             {tables.map((t) => (
               <tr key={t.field}>
                 <th scope="row">{named(t.field)}</th>
                 <td>{t.cells}</td>
-                {floors.map(({ name }) => {
+                {methods.map(({ name }) => {
                   const m = t.methods.find((x) => x.name === name);
                   return <td key={name}>{!m ? '–' : name === t.strongestFloor ? <strong>{macro(m)} · strongest</strong> : macro(m)}</td>;
                 })}
@@ -90,6 +106,29 @@ export function LabelsPage() {
         </table>
       </div>
       <p>– : stars only labels no aspects.</p>
+
+      <h2>The 3 runs</h2>
+      <p>
+        {jev.model} labelled the whole set {runs.length} times. Each run’s macro-F1, and the spread: the highest minus the lowest. Where a polarity has only
+        one or two reviews, one changed label moves macro-F1 a lot.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Table', ...runs.map((r) => `Run ${r.run}`), 'Spread']} />
+          <tbody>
+            {tables.map(({ field }) => {
+              const values = runs.map((r) => r.macroF1[field]!);
+              return (
+                <tr key={field}>
+                  <th scope="row">{named(field)}</th>
+                  {values.map((v, i) => <td key={i}>{two(v)}</td>)}
+                  <td>{two(Math.max(...values) - Math.min(...values))}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       <h2>Each polarity</h2>
       <p>F1, then how many the method got right out of how many times it said that polarity. “In the key” is how many there were to find.</p>
@@ -120,9 +159,118 @@ export function LabelsPage() {
         agrees with the key, ✗ does not.
       </p>
       {Object.entries(CASES).map(([type, title]) => (
-        <Planted key={type} title={title} cases={key.filter((r) => r.case_type === type)} reviews={reviews} methods={floors} />
+        <Planted key={type} title={title} cases={key.filter((r) => r.case_type === type)} reviews={reviews} methods={methods} />
       ))}
+
+      <h2>Fields Jev was unsure about</h2>
+      <p>
+        {jev.underCut.length} fields are under the cut of {jev.cut}: the probability of Jev’s top label in run 1 is below it, so a person should label
+        them by hand.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Review', 'Field', 'Jev’s label', 'Probability']} />
+          <tbody>
+            {jev.underCut.map(({ review_id, field, label, probability }) => (
+              <tr key={`${review_id} ${field}`}>
+                <th scope="row">
+                  {review_id}<br />
+                  <span lang="th">{reviews.find((r) => r.id === review_id)!.text}</span>
+                </th>
+                <td>{named(field)}</td>
+                <td>{said(label)}</td>
+                <td>{two(probability)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <WisesightCheck saved={json<Wisesight>('review-sentiment/wisesight.json')} />
     </main>
+  );
+}
+
+// Public data with its own labels, overall polarity only. No verdict here: it is not a gate (spec #3, section 4.5).
+function WisesightCheck({ saved }: { saved: Wisesight }) {
+  const { dataset, split, revision, model, rows, dropped, key, wordList, jev } = saved;
+  const labels = (overall: string[]): Labels[] => overall.map((label, i) => ({ review_id: String(i), overall: label }));
+  const truth = labels(key);
+  const floors = [
+    { name: 'Majority class', labels: majorityLabels(truth) },
+    { name: 'Word list', labels: labels(wordList) },
+  ];
+  const [overall] = score(truth, floors, [{ name: 'Jev', labels: labels(jev) }]).tables;
+  return (
+    <>
+      <h2>Sanity check on public data, not a gate</h2>
+      <p>
+        The {split} split of <code>{dataset}</code> (revision {revision.slice(0, 7)}): Thai social media messages that other people labelled. Of its {rows}{' '}
+        messages, the {dropped} questions are dropped, leaving {key.length}. Every method gets the same three choices: positive, neutral, negative. It
+        cannot decide whether Jev beats the baseline.
+      </p>
+      <p>
+        <strong>Its “neutral” is not quite ours:</strong> it includes news and ads, so it may differ from the neutral in the answer key.
+      </p>
+      <ul>
+        <li>Majority class is the most common label of these messages. Stars only cannot run: there are no stars.</li>
+        <li>The word list is the same frozen one. Where it says mixed, that counts as neutral.</li>
+        <li>
+          {model} got the labeller’s overall question with the mixed choice taken out. The rest of the wording is unchanged, so it still calls each message
+          a review of a food delivery order and still mentions mixed. One run.
+        </li>
+      </ul>
+      <ClassTable {...overall!} keyColumn="In the data" />
+    </>
+  );
+}
+
+// What the rule said about one table (spec #3, section 4.4).
+function result({ beats, low, high, worseRecall }: NonNullable<Table['methods'][number]['verdict']>) {
+  if (beats) return 'Beats it';
+  const recall = worseRecall.length ? `clearly worse at finding ${worseRecall.join(' and ')}` : '';
+  const difference = high < 0 ? 'clearly worse' : low <= 0 ? 'no clear difference at this size' : '';
+  return `Not beaten: ${[difference, recall].filter(Boolean).join(', ')}`;
+}
+
+export function Verdict({ tables }: { tables: Table[] }) {
+  const rows = tables.map((t) => {
+    const jev = t.methods.find((m) => !m.floor)!;
+    return { field: t.field, jev, floor: t.methods.find((m) => m.name === t.strongestFloor)!, verdict: jev.verdict! };
+  });
+  const lost = rows.filter((r) => !r.verdict.beats);
+  return (
+    <>
+      <h2>Does Jev beat the baseline?</h2>
+      <p>
+        <strong>
+          {lost.length
+            ? `Baseline not beaten in ${lost.length} of ${rows.length} tables: ${lost.map((r) => named(r.field)).join(', ')}.`
+            : `Jev beats the baseline in all ${rows.length} tables.`}
+        </strong>
+        {lost.length > 0 && ' Jev’s labels still show on the restaurant page, and the labeller is not swapped.'}
+      </p>
+      <p>
+        Jev beats the baseline in a table only when the 95% paired-bootstrap interval of its macro-F1 minus the strongest simple method’s is above zero, and
+        it is not clearly worse than that method at finding any one polarity.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Table', 'Jev macro-F1', 'Strongest simple method', 'Difference (95% interval)', 'Result']} />
+          <tbody>
+            {rows.map(({ field, jev, floor, verdict }) => (
+              <tr key={field}>
+                <th scope="row">{named(field)}</th>
+                <td>{macro(jev)}</td>
+                <td>{floor.name} {macro(floor)}</td>
+                <td>{two(jev.macroF1 - floor.macroF1)} ({two(verdict.low)} to {two(verdict.high)})</td>
+                <td><strong>{result(verdict)}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -132,14 +280,14 @@ const Head = ({ columns }: { columns: string[] }) => (
   </thead>
 );
 
-function ClassTable({ field, methods }: Table) {
+function ClassTable({ field, methods, keyColumn = 'In the key' }: Table & { keyColumn?: string }) {
   const classes = methods[0]!.classes;
   return (
     <>
       <h3>{field === 'overall' ? 'Overall polarity' : named(field)}</h3>
       <div className="scores">
         <table>
-          <Head columns={['Polarity', 'In the key', ...methods.map((m) => m.name)]} />
+          <Head columns={['Polarity', keyColumn, ...methods.map((m) => m.name)]} />
           <tbody>
             {classes.map(({ label, support }, i) => (
               <tr key={label}>
@@ -184,13 +332,13 @@ function Planted({ title, cases, reviews, methods }: { title: string; cases: Lab
                     {ASPECTS.filter((a) => truth[a] !== NOT_MENTIONED).map((a) => <div key={a}>{named(a)}: {truth[a]}</div>)}
                   </td>
                   {answers.map(({ name, byId }) => {
-                    const said = byId.get(review.id)!;
-                    const mark = (field: string) => (said[field] === truth[field] ? '✓' : '✗');
+                    const answer = byId.get(review.id)!;
+                    const mark = (field: string) => (answer[field] === truth[field] ? '✓' : '✗');
                     return (
                       <td key={name}>
-                        {mark('overall')} {said.overall}
-                        {ASPECTS.filter((a) => said[a] !== undefined && (said[a] !== NOT_MENTIONED || truth[a] !== NOT_MENTIONED)).map((a) => (
-                          <div key={a}>{mark(a)} {named(a)}: {said[a] === NOT_MENTIONED ? 'not mentioned' : said[a]}</div>
+                        {mark('overall')} {answer.overall}
+                        {ASPECTS.filter((a) => answer[a] !== undefined && (answer[a] !== NOT_MENTIONED || truth[a] !== NOT_MENTIONED)).map((a) => (
+                          <div key={a}>{mark(a)} {named(a)}: {said(answer[a]!)}</div>
                         ))}
                       </td>
                     );
