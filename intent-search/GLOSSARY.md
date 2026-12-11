@@ -192,7 +192,7 @@ The person who wrote a **Review**. One reviewer can review many restaurants.
 _Avoid_: customer, user, rater
 
 **Aspect**:
-One topic a **Review** can speak about, from a fixed list: taste, delivery speed, packaging, price and rider. Delivery speed is how fast the order really came, not the estimated **Delivery time**.
+One topic a **Review** can speak about, from a fixed list: taste, delivery speed, packaging, price, portion and order accuracy. Portion is how much food came, and order accuracy is whether it matches what was ordered. Delivery speed is how fast the order really came, not the estimated **Delivery time**.
 _Avoid_: topic, feature, category (that is a restaurant's)
 
 **Polarity**:
