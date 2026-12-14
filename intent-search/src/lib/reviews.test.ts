@@ -181,6 +181,12 @@ describe('hand labels', () => {
     expect(newest!.aspects).toStrictEqual({ taste: { label: 'positive', byHand: false } });
   });
 
+  it('go when their review is deleted', () => {
+    const db = rebuildDb(':memory:', seedWith(cannedLabels(), { r147: { price: 'negative' } }));
+    db.exec("DELETE FROM review WHERE id = 'r147'");
+    expect(db.prepare('SELECT COUNT(*) AS n FROM review_hand_label').get()).toEqual({ n: 0 });
+  });
+
   it('never change the labeller’s saved label', () => {
     const db = rebuildDb(':memory:', seedWith(cannedLabels(), { r147: { price: 'negative' } }));
     expect(db.prepare("SELECT label FROM review_label WHERE review_id = 'r147' AND field = 'price'").get()).toEqual({ label: 'mixed' });

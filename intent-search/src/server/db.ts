@@ -60,7 +60,7 @@ CREATE TABLE review_label (
   PRIMARY KEY (review_id, field)
 );
 CREATE TABLE review_hand_label (
-  review_id TEXT NOT NULL REFERENCES review(id),
+  review_id TEXT NOT NULL REFERENCES review(id) ON DELETE CASCADE,
   field TEXT NOT NULL, label TEXT NOT NULL,
   PRIMARY KEY (review_id, field)
 );`;

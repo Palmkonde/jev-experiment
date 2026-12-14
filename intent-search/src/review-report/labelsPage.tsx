@@ -209,7 +209,7 @@ export function UnderCutFields({ cut, underCut, reviews, hand }: UnderCutProps) 
           <Head columns={['Review', 'Field', 'Jev’s label', 'Probability', 'Hand label']} />
           <tbody>
             {underCut.map(({ review_id, field, label, probability }) => {
-              const byHand = hand[review_id]?.[field];
+              const handLabel = hand[review_id]?.[field];
               return (
                 <tr key={`${review_id} ${field}`}>
                   <th scope="row">
@@ -219,7 +219,7 @@ export function UnderCutFields({ cut, underCut, reviews, hand }: UnderCutProps) 
                   <td>{displayName(field)}</td>
                   <td>{labelText(label)}</td>
                   <td>{twoDecimals(probability)}</td>
-                  <td>{byHand ? labelText(byHand) : 'none yet'}</td>
+                  <td>{handLabel ? labelText(handLabel) : 'none yet'}</td>
                 </tr>
               );
             })}

@@ -53,7 +53,7 @@ export type Review = {
   stars: Stars;
   text: string;
   posted_on: string;
-  // The labeller's: overall is null when there are no labels, and an aspect the review does not mention is left out.
+  // The labeller's, or a hand label in its place: overall is null when there are no labels, and an aspect the review does not mention is left out.
   overall: ReviewLabel | null;
   aspects: Partial<Record<Aspect, ReviewLabel>>;
   // A field has a hand label, even one that says an aspect is not mentioned and so is left out above.
