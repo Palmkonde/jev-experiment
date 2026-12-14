@@ -1,0 +1,80 @@
+{
+ "r007": {
+  "packaging": "positive"
+ },
+ "r023": {
+  "overall": "neutral",
+  "delivery_speed": "neutral"
+ },
+ "r032": {
+  "overall": "neutral"
+ },
+ "r035": {
+  "portion": "not_mentioned"
+ },
+ "r036": {
+  "packaging": "negative",
+  "portion": "not_mentioned"
+ },
+ "r043": {
+  "order_accuracy": "not_mentioned"
+ },
+ "r052": {
+  "order_accuracy": "negative"
+ },
+ "r070": {
+  "portion": "not_mentioned"
+ },
+ "r072": {
+  "taste": "neutral"
+ },
+ "r075": {
+  "taste": "positive"
+ },
+ "r091": {
+  "order_accuracy": "not_mentioned"
+ },
+ "r094": {
+  "portion": "not_mentioned"
+ },
+ "r099": {
+  "order_accuracy": "not_mentioned"
+ },
+ "r107": {
+  "overall": "negative",
+  "order_accuracy": "not_mentioned"
+ },
+ "r108": {
+  "delivery_speed": "not_mentioned"
+ },
+ "r110": {
+  "portion": "negative"
+ },
+ "r112": {
+  "taste": "not_mentioned"
+ },
+ "r116": {
+  "overall": "negative",
+  "taste": "negative"
+ },
+ "r117": {
+  "taste": "not_mentioned",
+  "delivery_speed": "not_mentioned",
+  "portion": "positive"
+ },
+ "r126": {
+  "packaging": "not_mentioned"
+ },
+ "r132": {
+  "portion": "negative"
+ },
+ "r137": {
+  "taste": "not_mentioned"
+ },
+ "r141": {
+  "order_accuracy": "negative"
+ },
+ "r147": {
+  "packaging": "positive"
+ }
+}
