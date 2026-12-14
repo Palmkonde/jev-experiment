@@ -8,7 +8,7 @@ const POLARITY_CHIPS: Record<Polarity, { sign: string; word: string }> = {
   neutral: { sign: '○', word: 'กลางๆ' },
   mixed: { sign: '±', word: 'ผสม' },
 };
-const ASPECT_NAMES: Record<Aspect, string> = {
+export const ASPECT_NAMES: Record<Aspect, string> = {
   taste: 'รสชาติ',
   delivery_speed: 'ความเร็วในการส่ง',
   packaging: 'บรรจุภัณฑ์',

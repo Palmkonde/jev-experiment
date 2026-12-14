@@ -1,0 +1,354 @@
+{
+ "inputsHash": "6a1df3b3304ba0645a3f529d563715b6879f3e167036494e12e66287b1fce6be",
+ "restaurants": {
+  "near-fried-chicken": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 7
+   },
+   {
+    "aspect": "portion",
+    "polarity": "positive",
+    "mentions": 4
+   },
+   {
+    "aspect": "delivery_speed",
+    "polarity": "negative",
+    "mentions": 3
+   },
+   {
+    "aspect": "price",
+    "polarity": "positive",
+    "mentions": 3
+   }
+  ],
+  "near-chicken-rice": [
+   {
+    "aspect": "taste",
+    "polarity": "positive",
+    "mentions": 6
+   }
+  ],
+  "far-fried-chicken": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 6
+   },
+   {
+    "aspect": "delivery_speed",
+    "polarity": "negative",
+    "mentions": 6
+   },
+   {
+    "aspect": "portion",
+    "polarity": "negative",
+    "mentions": 4
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "negative",
+    "mentions": 3
+   },
+   {
+    "aspect": "price",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "kha-moo-fast": [
+   {
+    "aspect": "taste",
+    "polarity": "positive",
+    "mentions": 6
+   },
+   {
+    "aspect": "delivery_speed",
+    "polarity": "positive",
+    "mentions": 4
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "positive",
+    "mentions": 3
+   }
+  ],
+  "kha-moo-slow": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 8
+   },
+   {
+    "aspect": "delivery_speed",
+    "polarity": "negative",
+    "mentions": 3
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "negative",
+    "mentions": 3
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "shabu-ari": [
+   {
+    "aspect": "taste",
+    "polarity": "positive",
+    "mentions": 4
+   },
+   {
+    "aspect": "price",
+    "polarity": "split",
+    "mentions": 4
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "positive",
+    "mentions": 3
+   },
+   {
+    "aspect": "portion",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "isan-nua": [
+   {
+    "aspect": "taste",
+    "polarity": "positive",
+    "mentions": 7
+   },
+   {
+    "aspect": "portion",
+    "polarity": "positive",
+    "mentions": 4
+   },
+   {
+    "aspect": "price",
+    "polarity": "positive",
+    "mentions": 3
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "larb-lung-chan": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 6
+   },
+   {
+    "aspect": "portion",
+    "polarity": "split",
+    "mentions": 4
+   }
+  ],
+  "boat-noodle": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 5
+   },
+   {
+    "aspect": "portion",
+    "polarity": "split",
+    "mentions": 4
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "bamee-moo-daeng": [
+   {
+    "aspect": "taste",
+    "polarity": "positive",
+    "mentions": 8
+   },
+   {
+    "aspect": "portion",
+    "polarity": "positive",
+    "mentions": 4
+   },
+   {
+    "aspect": "price",
+    "polarity": "positive",
+    "mentions": 3
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "positive",
+    "mentions": 3
+   }
+  ],
+  "krua-pa-nid": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 6
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "split",
+    "mentions": 4
+   },
+   {
+    "aspect": "price",
+    "polarity": "positive",
+    "mentions": 3
+   }
+  ],
+  "tam-sang-lung-wang": [
+   {
+    "aspect": "taste",
+    "polarity": "negative",
+    "mentions": 6
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "negative",
+    "mentions": 5
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "negative",
+    "mentions": 3
+   },
+   {
+    "aspect": "price",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "burger-baan-suan": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 7
+   },
+   {
+    "aspect": "portion",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "pizza-tao-tan": [
+   {
+    "aspect": "taste",
+    "polarity": "positive",
+    "mentions": 6
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "split",
+    "mentions": 4
+   },
+   {
+    "aspect": "portion",
+    "polarity": "positive",
+    "mentions": 3
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ],
+  "korean-chicken": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 6
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "negative",
+    "mentions": 4
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "positive",
+    "mentions": 3
+   },
+   {
+    "aspect": "price",
+    "polarity": "negative",
+    "mentions": 3
+   },
+   {
+    "aspect": "portion",
+    "polarity": "positive",
+    "mentions": 3
+   }
+  ],
+  "sushi-oto": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 7
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "positive",
+    "mentions": 3
+   },
+   {
+    "aspect": "portion",
+    "polarity": "split",
+    "mentions": 3
+   }
+  ],
+  "don-ten": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 5
+   },
+   {
+    "aspect": "portion",
+    "polarity": "split",
+    "mentions": 4
+   }
+  ],
+  "cafe-tai-ton-mai": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 5
+   },
+   {
+    "aspect": "order_accuracy",
+    "polarity": "negative",
+    "mentions": 4
+   },
+   {
+    "aspect": "packaging",
+    "polarity": "positive",
+    "mentions": 3
+   }
+  ],
+  "bua-loy": [],
+  "shabu-mor-diew": [
+   {
+    "aspect": "taste",
+    "polarity": "split",
+    "mentions": 6
+   },
+   {
+    "aspect": "delivery_speed",
+    "polarity": "negative",
+    "mentions": 3
+   }
+  ]
+ }
+}

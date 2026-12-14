@@ -1,10 +1,10 @@
 // The labeller check at /review-sentiment/labels: Jev and the baseline scored against the answer key. Saved files only: no API call, no model.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
-import { parseJsonl } from './files.ts';
+import { parseJsonl, readApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
 import { score, type Labels, type Method } from './scoring.ts';
@@ -27,9 +27,8 @@ const CASES: Record<string, string> = {
   no_opinion: 'No opinion',
 };
 
-const read = (file: string) => readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), file), 'utf8');
-const jsonl = <T,>(file: string) => parseJsonl<T>(read(file));
-const json = <T,>(file: string): T => JSON.parse(read(file));
+const jsonl = <T,>(file: string) => parseJsonl<T>(readApp(file));
+const json = <T,>(file: string): T => JSON.parse(readApp(file));
 // The person writes this file by hand: none until they have started.
 const handLabels = (): HandLabels => (existsSync(resolve(/*turbopackIgnore: true*/ process.cwd(), HAND_FILE)) ? json(HAND_FILE) : {});
 const HAND_FILE = 'seed/review-hand-labels.json';

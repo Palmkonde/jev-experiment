@@ -77,6 +77,10 @@ summary { cursor: pointer; }
 .aspect-chips .chip { margin: 0; }
 .error { background: #fde8e8; border: 1px solid #e6a6a6; border-radius: 8px; padding: 10px 14px; }
 .raw { margin-top: 16px; }
+.floors { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; align-items: start; }
+.floors ul { padding-left: 1.2em; margin: 0; }
+.floors h3 { margin: 0 0 6px; font-size: 0.9rem; }
+@media (max-width: 800px) { .floors { grid-template-columns: minmax(0, 1fr); } }
 .scores { overflow-x: auto; margin-bottom: 16px; }
 .scores table { border-collapse: collapse; background: #fff; font-variant-numeric: tabular-nums; }
 .scores th, .scores td { border: 1px solid #ddd; padding: 6px 12px; text-align: left; }

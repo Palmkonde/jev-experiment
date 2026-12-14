@@ -7,6 +7,7 @@ const PAGES = [
   ['/', 'ค้นหาอาหาร'],
   ['/bge-m3-vs-jev', 'BGE-M3 vs Jev'],
   ['/review-sentiment/labels', 'Labeller check'],
+  ['/review-sentiment/summaries', 'Summary report'],
 ] as const;
 
 export function Nav() {

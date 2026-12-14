@@ -1,0 +1,8 @@
+[project]
+name = "review-sentiment"
+version = "0.0.0"
+description = "PyThaiNLP extractive summaries of the reviews, the extractive floor"
+requires-python = "==3.12.*"
+dependencies = [
+    "pythainlp==5.4.0",
+]
