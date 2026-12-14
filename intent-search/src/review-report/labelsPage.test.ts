@@ -80,6 +80,10 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('Polarity In the data Majority class Word list Jev');
   });
 
+  it('says that key labels were changed after Jev’s results were known', () => {
+    expect(page).toContain('5 labels in 4 reviews of the key were changed after Jev’s results were known');
+  });
+
   it('says the key is unchecked and which compared models are missing', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);

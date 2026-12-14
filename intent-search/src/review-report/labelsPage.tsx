@@ -68,6 +68,10 @@ export function LabelsPage() {
           lean toward the draft. <strong>The key is unchecked:</strong> the planned 40-review check was never done, so there is no agreement or kappa
           number for it.
         </p>
+        <p>
+          <strong>5 labels in 4 reviews of the key were changed after Jev’s results were known.</strong> The same person labelled those fields again on a
+          later day, among the fields Jev was unsure about, and kept the later label.
+        </p>
       </header>
 
       <Verdict tables={tables} />
