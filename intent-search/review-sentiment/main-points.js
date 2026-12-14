@@ -11,7 +11,7 @@ const out = here('main-points.json');
 const body = JSON.stringify(mainPointsFile(jsonl('../seed/reviews.jsonl'), jsonl('../seed/answer-key.jsonl')), null, 1) + '\n';
 
 if (existsSync(out) && readFileSync(out, 'utf8') !== body) {
-  throw new Error('main-points.json is frozen and would change. Delete it by hand only if no summary has been scored, then re-run.');
+  throw new Error('main-points.json is frozen and would change. Delete it by hand only if no summary has been seen, then re-run.');
 }
 writeWhole([[out, body]]);
 console.log('main-points.json written');

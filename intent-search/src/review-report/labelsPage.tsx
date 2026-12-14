@@ -1,10 +1,8 @@
 // The labeller check at /review-sentiment/labels: Jev and the baseline scored against the answer key. Saved files only: no API call, no model.
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
-import { parseJsonl, readApp } from './files.ts';
+import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
 import { score, type Labels, type Method } from './scoring.ts';
@@ -27,11 +25,6 @@ const CASES: Record<string, string> = {
   no_opinion: 'No opinion',
 };
 
-const jsonl = <T,>(file: string) => parseJsonl<T>(readApp(file));
-const json = <T,>(file: string): T => JSON.parse(readApp(file));
-// The person writes this file by hand: none until they have started.
-const handLabels = (): HandLabels => (existsSync(resolve(/*turbopackIgnore: true*/ process.cwd(), HAND_FILE)) ? json(HAND_FILE) : {});
-const HAND_FILE = 'seed/review-hand-labels.json';
 const displayName = (field: string) => (field === 'pooled' ? 'All six aspects pooled' : (field[0]!.toUpperCase() + field.slice(1)).replaceAll('_', ' '));
 const labelText = (label: string) => (label === NOT_MENTIONED ? 'not mentioned' : label);
 const twoDecimals = (v: number) => v.toFixed(2);
@@ -39,15 +32,15 @@ const macro = (m: Table['methods'][number]) => `${twoDecimals(m.macroF1)} (${two
 
 export function LabelsPage() {
   // Read here, not at import: bad saved data must not take the search page down with it.
-  const key = jsonl<Labels>('seed/answer-key.jsonl');
-  const reviews = jsonl<Review>('seed/reviews.jsonl');
+  const key = jsonlApp<Labels>('seed/answer-key.jsonl');
+  const reviews = jsonlApp<Review>('seed/reviews.jsonl');
   const floors: Method[] = [
     { name: 'Majority class', labels: majorityLabels(key) },
     { name: 'Stars only', labels: starsLabels(reviews) },
     { name: 'Word list', labels: wordList as Labels[] },
   ];
-  const jev = json<SavedLabels>('seed/review-labels.json');
-  const { runs } = json<Runs>('review-sentiment/label-runs.json');
+  const jev = jsonApp<SavedLabels>('seed/review-labels.json');
+  const { runs } = jsonApp<Runs>('review-sentiment/label-runs.json');
   const methods = [...floors, { name: 'Jev', labels: jev.labels }];
   const { tables } = score(key, floors, methods.slice(floors.length));
   // Scored now from each run's labels, not read from a saved score, so a corrected key moves this table with the others.
@@ -189,7 +182,7 @@ export function LabelsPage() {
 
       <UnderCutFields cut={jev.cut} underCut={jev.underCut} reviews={reviews} hand={handLabels()} />
 
-      <WisesightCheck saved={json<Wisesight>('review-sentiment/wisesight.json')} />
+      <WisesightCheck saved={jsonApp<Wisesight>('review-sentiment/wisesight.json')} />
     </main>
   );
 }

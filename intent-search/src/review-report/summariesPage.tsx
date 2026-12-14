@@ -1,15 +1,10 @@
 // The summary report at /review-sentiment/summaries: each restaurant's reviews beside the two no-model floors. Saved files only: no Python, no model.
-import { existsSync } from 'node:fs';
-import type { HandLabels } from '../lib/types.ts';
-import { parseJsonl, readApp } from './files.ts';
+import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { textsHash } from './labeller.ts';
 import { templateBullets, type AspectLabels } from './mainPoints.ts';
 
 type Review = { id: string; restaurant_id: string; stars: number; text: string; posted_on: string };
 type Extractive = { textsHash: string; restaurants: Record<string, string[]> };
-
-const jsonl = <T,>(file: string) => parseJsonl<T>(readApp(file));
-const json = <T,>(file: string): T => JSON.parse(readApp(file));
 
 // The saved sentences by restaurant id. Throws when they were made from other review texts.
 export function extractiveSentences(saved: Extractive, reviews: { id: string; text: string }[]) {
@@ -20,13 +15,13 @@ export function extractiveSentences(saved: Extractive, reviews: { id: string; te
 }
 
 export function SummariesPage() {
-  const reviews = jsonl<Review>('seed/reviews.jsonl');
-  const restaurants = jsonl<{ id: string; name: string }>('seed/restaurants.jsonl');
-  const extractive = extractiveSentences(json<Extractive>('review-sentiment/extractive.json'), reviews);
+  const reviews = jsonlApp<Review>('seed/reviews.jsonl');
+  const restaurants = jsonlApp<{ id: string; name: string }>('seed/restaurants.jsonl');
+  const extractive = extractiveSentences(jsonApp<Extractive>('review-sentiment/extractive.json'), reviews);
   // The labels the restaurant page shows: a hand label in place of Jev's. Never the answer key.
-  const hand: HandLabels = existsSync('seed/review-hand-labels.json') ? json('seed/review-hand-labels.json') : {};
+  const hand = handLabels();
   const shown = new Map(
-    json<{ labels: ({ review_id: string } & AspectLabels)[] }>('seed/review-labels.json').labels.map((r) => [r.review_id, { ...r, ...hand[r.review_id] } as AspectLabels]),
+    jsonApp<{ labels: ({ review_id: string } & AspectLabels)[] }>('seed/review-labels.json').labels.map((r) => [r.review_id, { ...r, ...hand[r.review_id] } as AspectLabels]),
   );
 
   return (
