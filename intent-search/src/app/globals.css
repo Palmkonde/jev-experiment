@@ -72,6 +72,7 @@ summary { cursor: pointer; }
 .chip.negative { background: #fdecec; border-color: #e0a0a0; }
 .chip.mixed { background: #fff4de; border-color: #e3bd78; }
 .chip.warn { background: #fef08a; border-color: #ca8a04; }
+.chip.by-hand { background: #e3efff; border-color: #7aa7e0; }
 .card .aspect-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .aspect-chips .chip { margin: 0; }
 .error { background: #fde8e8; border: 1px solid #e6a6a6; border-radius: 8px; padding: 10px 14px; }

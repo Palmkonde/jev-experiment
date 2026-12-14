@@ -70,7 +70,7 @@ export function ReviewList({ reviews, starCounts }: Pick<ReviewsReply, 'reviews'
   );
 }
 
-function ReviewCard({ review: { stars, text, posted_on, reviewer, overall, aspects } }: { review: Review }) {
+function ReviewCard({ review: { stars, text, posted_on, reviewer, overall, aspects, byHand } }: { review: Review }) {
   const mentioned = aspectChips(aspects);
   return (
     <article className="card">
@@ -84,6 +84,7 @@ function ReviewCard({ review: { stars, text, posted_on, reviewer, overall, aspec
         {/* A reviewer reviews a restaurant once, so their review count is how many restaurants they reviewed. */}
         {reviewer.flag && <span className="flag">⚑ ให้ {reviewer.flag} ดาวทุกร้าน ({reviewer.reviewCount} ร้าน)</span>}
         {disagrees(stars, overall) && <span className="chip warn">ดาวกับข้อความไม่ตรงกัน</span>}
+        {byHand && <span className="chip by-hand">ตรวจโดยคน</span>}
       </p>
       <p>{text}</p>
       {mentioned.length > 0 && (

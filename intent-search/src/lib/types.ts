@@ -46,6 +46,8 @@ export type Field = 'overall' | Aspect;
 // What a field can be labelled: only an aspect can be not mentioned.
 export type Label = Polarity | typeof NOT_MENTIONED;
 export type ReviewLabel = { label: Polarity; byHand: boolean };
+// The person's labels, as seed/review-hand-labels.json holds them: by review id, then field.
+export type HandLabels = Record<string, Partial<Record<Field, Label>>>;
 export type Review = {
   id: string;
   stars: Stars;
@@ -54,6 +56,8 @@ export type Review = {
   // The labeller's: overall is null when there are no labels, and an aspect the review does not mention is left out.
   overall: ReviewLabel | null;
   aspects: Partial<Record<Aspect, ReviewLabel>>;
+  // A field has a hand label, even one that says an aspect is not mentioned and so is left out above.
+  byHand: boolean;
   // reviewCount and averageStars cover every restaurant the reviewer reviewed. flag is the star of the Reviewer flag.
   reviewer: { name: string; reviewCount: number; averageStars: number; flag: 1 | 5 | null };
 };

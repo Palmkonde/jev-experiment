@@ -2,11 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CATEGORIES, FIELDS, FOOD_TYPES, NOT_MENTIONED, POLARITIES, TAGS } from '../lib/constants.ts';
+import type { HandLabels } from '../lib/types.ts';
 
 // From the working directory, intent-search: a bundled server file's own address says nothing about where the seed is.
 const SEED = resolve(process.cwd(), 'seed');
 
 const SCHEMA = `
+DROP TABLE IF EXISTS review_hand_label;
 DROP TABLE IF EXISTS review_label;
 DROP TABLE IF EXISTS review;
 DROP TABLE IF EXISTS reviewer;
@@ -56,11 +58,37 @@ CREATE TABLE review_label (
   review_id TEXT NOT NULL REFERENCES review(id) ON DELETE CASCADE,
   field TEXT NOT NULL, label TEXT NOT NULL, probability REAL NOT NULL,
   PRIMARY KEY (review_id, field)
+);
+CREATE TABLE review_hand_label (
+  review_id TEXT NOT NULL REFERENCES review(id),
+  field TEXT NOT NULL, label TEXT NOT NULL,
+  PRIMARY KEY (review_id, field)
 );`;
 
 // A missing seed file throws, naming the file.
 const readSeed = (seedDir: string, file: string) =>
   readFileSync(resolve(seedDir, file), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+
+// What a field can be labelled: only an aspect can be not mentioned.
+const allowedLabels = (field: string): readonly string[] => (field === 'overall' ? POLARITIES : [...POLARITIES, NOT_MENTIONED]);
+
+// The person's labels for fields the labeller was unsure of. No file means none yet.
+function loadHandLabels(db: DatabaseSync, seedDir: string) {
+  const path = resolve(seedDir, 'review-hand-labels.json');
+  if (!existsSync(path)) return;
+  const hand: HandLabels = JSON.parse(readFileSync(path, 'utf8'));
+  const exists = db.prepare('SELECT 1 FROM review WHERE id = ?');
+  const insert = db.prepare('INSERT INTO review_hand_label VALUES (?, ?, ?)');
+  for (const [id, fields] of Object.entries(hand)) {
+    const wrong = (what: string) => new Error(`review-hand-labels.json ${what}`);
+    if (!exists.get(id)) throw wrong(`labels ${id}, which is not a review`);
+    for (const [field, label] of Object.entries(fields)) {
+      if (!(FIELDS as readonly string[]).includes(field)) throw wrong(`labels ${id} ${field}, which is not a field`);
+      if (!allowedLabels(field).includes(label)) throw wrong(`has no valid label for ${id} ${field}: ${label}`);
+      insert.run(id, field, label);
+    }
+  }
+}
 
 // The labeller's saved labels. No file means no labels yet; a file that exists must be whole.
 function loadLabels(db: DatabaseSync, seedDir: string) {
@@ -79,8 +107,7 @@ function loadLabels(db: DatabaseSync, seedDir: string) {
     for (const field of FIELDS) {
       const said = label.get(id)?.[field];
       const p = probability.get(id)?.[field];
-      const allowed: readonly string[] = field === 'overall' ? POLARITIES : [...POLARITIES, NOT_MENTIONED];
-      if (!allowed.includes(said) || typeof p !== 'number') throw wrong(`has no valid ${field} label for ${id}`);
+      if (!allowedLabels(field).includes(said) || typeof p !== 'number') throw wrong(`has no valid ${field} label for ${id}`);
       insert.run(id, field, said, p);
     }
   }
@@ -116,6 +143,7 @@ export function rebuildDb(path: string, seedDir = SEED) {
     for (const r of readSeed(seedDir, 'reviewers.jsonl')) reviewer.run(r.id, r.name);
     for (const r of readSeed(seedDir, 'reviews.jsonl')) review.run(r.id, r.restaurant_id, r.reviewer_id, r.stars, r.text, r.posted_on);
     loadLabels(db, seedDir);
+    loadHandLabels(db, seedDir);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

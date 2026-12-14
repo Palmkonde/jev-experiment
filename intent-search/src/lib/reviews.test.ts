@@ -9,11 +9,12 @@ const db = rebuildDb(':memory:');
 const patterns = JSON.parse(readFileSync(new URL('../../seed/patterns.json', import.meta.url), 'utf8'));
 const restaurantIds = db.prepare('SELECT id FROM restaurant').all().map((r) => r.id as string);
 
-// A copy of the seed with these labels as review-labels.json, or with no labels file.
-function seedWith(labelsFile?: unknown) {
+// A copy of the seed with these labels as review-labels.json, or with no labels file. The same for hand labels.
+function seedWith(labelsFile?: unknown, handFile?: unknown) {
   const dir = mkdtempSync(join(tmpdir(), 'seed-'));
   for (const file of ['restaurants.jsonl', 'reviews.jsonl', 'reviewers.jsonl']) copyFileSync(new URL(`../../seed/${file}`, import.meta.url), join(dir, file));
   if (labelsFile) writeFileSync(join(dir, 'review-labels.json'), JSON.stringify(labelsFile));
+  if (handFile) writeFileSync(join(dir, 'review-hand-labels.json'), JSON.stringify(handFile));
   return dir;
 }
 
@@ -51,6 +52,7 @@ describe('reviews request', () => {
           reviewer: { name: 'ครูเล็ก', reviewCount: 5, averageStars: 2.8, flag: null },
           overall: null,
           aspects: {},
+          byHand: false,
         },
         {
           id: 'r146',
@@ -60,6 +62,7 @@ describe('reviews request', () => {
           reviewer: { name: 'นัทตี้', reviewCount: 5, averageStars: 4.2, flag: null },
           overall: null,
           aspects: {},
+          byHand: false,
         },
         {
           id: 'r145',
@@ -69,6 +72,7 @@ describe('reviews request', () => {
           reviewer: { name: 'อาร์ม สายแซ่บ', reviewCount: 10, averageStars: 5, flag: 5 },
           overall: null,
           aspects: {},
+          byHand: false,
         },
       ],
       averageStars: 4,
@@ -154,6 +158,41 @@ describe('saved labels', () => {
     const file = cannedLabels();
     spoil(file);
     expect(() => rebuildDb(':memory:', seedWith(file))).toThrow(new RegExp(`${named}.*node review-sentiment/label.js`));
+  });
+});
+
+describe('hand labels', () => {
+  const at = (hand: unknown) => reviews(rebuildDb(':memory:', seedWith(cannedLabels(), hand)), 'bua-loy').reviews;
+
+  it('are shown in place of the labeller’s, by hand, and leave the other fields and reviews alone', () => {
+    const [newest, older] = at({ r147: { overall: 'mixed', portion: 'negative' } });
+    expect(newest).toMatchObject({ byHand: true, overall: { label: 'mixed', byHand: true } });
+    expect(newest!.aspects).toStrictEqual({
+      taste: { label: 'positive', byHand: false },
+      price: { label: 'mixed', byHand: false },
+      portion: { label: 'negative', byHand: true },
+    });
+    expect(older).toMatchObject({ byHand: false, overall: { label: 'neutral', byHand: false } });
+  });
+
+  it('mark the review even when the only one says the aspect is not mentioned', () => {
+    const [newest] = at({ r147: { price: 'not_mentioned' } });
+    expect(newest!.byHand).toBe(true);
+    expect(newest!.aspects).toStrictEqual({ taste: { label: 'positive', byHand: false } });
+  });
+
+  it('never change the labeller’s saved label', () => {
+    const db = rebuildDb(':memory:', seedWith(cannedLabels(), { r147: { price: 'negative' } }));
+    expect(db.prepare("SELECT label FROM review_label WHERE review_id = 'r147' AND field = 'price'").get()).toEqual({ label: 'mixed' });
+  });
+
+  it.each<[string, unknown, string]>([
+    ['a review that does not exist', { r999: { overall: 'neutral' } }, 'r999'],
+    ['a field that does not exist', { r147: { rider: 'negative' } }, 'r147 rider'],
+    ['a polarity that does not exist', { r147: { price: 'great' } }, 'r147 price'],
+    ['an overall polarity of not mentioned', { r147: { overall: 'not_mentioned' } }, 'r147 overall'],
+  ])('stop the rebuild when one names %s', (_, hand, named) => {
+    expect(() => rebuildDb(':memory:', seedWith(cannedLabels(), hand))).toThrow(new RegExp(`review-hand-labels.json.*${named}`));
   });
 });
 

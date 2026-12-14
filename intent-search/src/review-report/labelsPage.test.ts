@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LabelsPage, Verdict } from './labelsPage.tsx';
+import { LabelsPage, UnderCutFields, Verdict } from './labelsPage.tsx';
 import { ASPECTS } from '../lib/constants.ts';
 import { score, type Labels } from './scoring.ts';
 
@@ -28,6 +28,22 @@ describe('verdict', () => {
     const page = verdict(key);
     expect(page).toContain('Jev beats the baseline in all 8 tables');
     expect(page).not.toContain('not beaten');
+  });
+});
+
+describe('fields under the cut', () => {
+  const underCut = [
+    { review_id: 'r007', field: 'packaging' as const, label: 'positive' as const, probability: 0.46 },
+    { review_id: 'r043', field: 'order_accuracy' as const, label: 'not_mentioned' as const, probability: 0.54 },
+  ];
+  const reviews = [{ id: 'r007', text: 'ก' }, { id: 'r043', text: 'ข' }];
+
+  it('counts the hand-labelled ones apart and shows each hand label beside Jev’s', () => {
+    const page = text(createElement(UnderCutFields, { cut: 0.6, underCut, reviews, hand: { r043: { order_accuracy: 'negative' as const } } }));
+    expect(page).toContain('2 fields are under the cut of 0.6');
+    expect(page).toContain('1 of 2 have a hand label');
+    expect(page).toMatch(/Packaging positive 0\.46 none yet/);
+    expect(page).toMatch(/Order accuracy not mentioned 0\.54 negative/);
   });
 });
 

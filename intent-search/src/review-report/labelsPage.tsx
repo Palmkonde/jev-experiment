@@ -1,9 +1,9 @@
 // The labeller check at /review-sentiment/labels: Jev and the baseline scored against the answer key. Saved files only: no API call, no model.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
-import type { Field, Polarity } from '../lib/types.ts';
+import type { Field, HandLabels, Polarity } from '../lib/types.ts';
 import { parseJsonl } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
@@ -30,6 +30,9 @@ const CASES: Record<string, string> = {
 const read = (file: string) => readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), file), 'utf8');
 const jsonl = <T,>(file: string) => parseJsonl<T>(read(file));
 const json = <T,>(file: string): T => JSON.parse(read(file));
+// The person writes this file by hand: none until they have started.
+const handLabels = (): HandLabels => (existsSync(resolve(/*turbopackIgnore: true*/ process.cwd(), HAND_FILE)) ? json(HAND_FILE) : {});
+const HAND_FILE = 'seed/review-hand-labels.json';
 const displayName = (field: string) => (field === 'pooled' ? 'All six aspects pooled' : (field[0]!.toUpperCase() + field.slice(1)).replaceAll('_', ' '));
 const labelText = (label: string) => (label === NOT_MENTIONED ? 'not mentioned' : label);
 const twoDecimals = (v: number) => v.toFixed(2);
@@ -181,32 +184,49 @@ export function LabelsPage() {
         <Planted key={type} title={title} cases={key.filter((r) => r.case_type === type)} reviews={reviews} methods={methods} />
       ))}
 
-      <h2>Fields Jev was unsure about</h2>
-      <p>
-        {jev.underCut.length} fields are under the cut of {jev.cut}: the probability of Jev’s top label in run 1 is below it, so a person should label
-        them by hand.
-      </p>
-      <div className="scores">
-        <table>
-          <Head columns={['Review', 'Field', 'Jev’s label', 'Probability']} />
-          <tbody>
-            {jev.underCut.map(({ review_id, field, label, probability }) => (
-              <tr key={`${review_id} ${field}`}>
-                <th scope="row">
-                  {review_id}<br />
-                  <span lang="th">{reviews.find((r) => r.id === review_id)!.text}</span>
-                </th>
-                <td>{displayName(field)}</td>
-                <td>{labelText(label)}</td>
-                <td>{twoDecimals(probability)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <UnderCutFields cut={jev.cut} underCut={jev.underCut} reviews={reviews} hand={handLabels()} />
 
       <WisesightCheck saved={json<Wisesight>('review-sentiment/wisesight.json')} />
     </main>
+  );
+}
+
+type UnderCutProps = { cut: number; underCut: UnderCut[]; reviews: { id: string; text: string }[]; hand: HandLabels };
+
+// The fields for a person, each with Jev's label and, once written, the hand label the restaurant page shows in its place.
+export function UnderCutFields({ cut, underCut, reviews, hand }: UnderCutProps) {
+  const labelled = underCut.filter((u) => hand[u.review_id]?.[u.field]).length;
+  return (
+    <>
+      <h2>Fields Jev was unsure about</h2>
+      <p>
+        {underCut.length} fields are under the cut of {cut}: the probability of Jev’s top label in run 1 is below it, so a person labels them by hand.{' '}
+        {labelled} of {underCut.length} have a hand label. The restaurant page shows a hand label in place of Jev’s. Every score on this page is of Jev’s
+        labels alone.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Review', 'Field', 'Jev’s label', 'Probability', 'Hand label']} />
+          <tbody>
+            {underCut.map(({ review_id, field, label, probability }) => {
+              const byHand = hand[review_id]?.[field];
+              return (
+                <tr key={`${review_id} ${field}`}>
+                  <th scope="row">
+                    {review_id}<br />
+                    <span lang="th">{reviews.find((r) => r.id === review_id)!.text}</span>
+                  </th>
+                  <td>{displayName(field)}</td>
+                  <td>{labelText(label)}</td>
+                  <td>{twoDecimals(probability)}</td>
+                  <td>{byHand ? labelText(byHand) : 'none yet'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

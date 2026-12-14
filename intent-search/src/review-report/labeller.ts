@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { askJev } from '../lib/jev.ts';
-import type { Field, Label } from '../lib/types.ts';
+import type { Field, HandLabels, Label } from '../lib/types.ts';
 import { score, type Labels } from './scoring.ts';
 
 const RUNS = 3;
@@ -12,6 +12,16 @@ export type UnderCut = { review_id: string; field: Field; label: Label; probabil
 
 // What the saved labels were made from. Stars, dates and reviewers are left out: the labeller does not see them.
 export const textsHash = (reviews: Text[]) => createHash('sha256').update(JSON.stringify(reviews.map((r) => [r.id, r.text]))).digest('hex');
+
+// What is wrong with the hand labels: each field under the cut needs one, and no other field may have one.
+export function handLabelProblems(underCut: UnderCut[], hand: HandLabels) {
+  const under = new Set(underCut.map((u) => `${u.review_id} ${u.field}`));
+  const labelled = Object.entries(hand).flatMap(([id, fields]) => Object.keys(fields).map((field) => `${id} ${field}`));
+  return [
+    ...[...under].filter((u) => !labelled.includes(u)).map((u) => `${u}: no hand label`),
+    ...labelled.filter((l) => !under.has(l)).map((l) => `${l}: not under the cut`),
+  ];
+}
 
 // One request: each field's top label and its probability. Throws when any field has none.
 export async function askLabels(text: string, apiKey: string | undefined, questions = LABEL_QUESTIONS) {

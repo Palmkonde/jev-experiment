@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-const by = (label: string) => ({ label, byHand: false });
+const by = (label: string, byHand = false) => ({ label, byHand });
 const reviewer = (name: string) => ({ name, reviewCount: 3, averageStars: 3, flag: null });
-const review = (name: string, stars: number, overall: unknown, aspects = {}) => ({
-  id: name, stars, text: `ข้อความของ ${name}`, posted_on: '2026-10-30', reviewer: reviewer(name), overall, aspects,
+const review = (name: string, stars: number, overall: unknown, aspects = {}, byHand = false) => ({
+  id: name, stars, text: `ข้อความของ ${name}`, posted_on: '2026-10-30', reviewer: reviewer(name), overall, aspects, byHand,
 });
 // Canned, so the test does not depend on what the labeller said about the seed reviews.
 const reply = {
@@ -13,6 +13,7 @@ const reply = {
     review('ดาวต่ำข้อความดี', 2, by('positive')),
     review('กลางๆ', 1, by('neutral')),
     review('ยังไม่ติดป้าย', 1, null),
+    review('คนตรวจแล้ว', 3, by('neutral', true), {}, true),
   ],
   averageStars: 2.6,
   reviewCount: 5,
@@ -40,4 +41,10 @@ test('the stars-and-text-disagree chip shows only where the rule applies', async
   await expect(card('ดาวสูงข้อความแย่').locator('.chip')).toHaveText(['－ แย่', DISAGREE, 'ความเร็วในการส่ง －']);
   await expect(card('ดาวต่ำข้อความดี').locator('.chip')).toHaveText(['＋ ดี', DISAGREE]);
   await expect(page.getByText(DISAGREE)).toHaveCount(2);
+});
+
+test('the checked-by-a-person chip shows only on a review with a hand-labelled field', async ({ page }) => {
+  const card = (name: string) => page.getByRole('article').filter({ hasText: `ข้อความของ ${name}` });
+  await expect(card('คนตรวจแล้ว').locator('.chip')).toHaveText(['○ กลางๆ', 'ตรวจโดยคน']);
+  await expect(card('กลางๆ').getByText('ตรวจโดยคน')).toHaveCount(0);
 });

@@ -28,6 +28,7 @@ export function reviews(db: DatabaseSync, restaurantId: string): ReviewsReply {
       posted_on: r.posted_on,
       overall: null,
       aspects: {},
+      byHand: false,
       ...labels.get(r.id),
       reviewer: { name: r.name, reviewCount: r.review_count, averageStars: r.average_stars, flag: flag(r) },
     })),
@@ -38,17 +39,24 @@ export function reviews(db: DatabaseSync, restaurantId: string): ReviewsReply {
 }
 
 // Each labelled review's overall polarity and the polarities of the aspects it mentions, by review id.
+// A hand label takes the place of the labeller's.
 function labelsAt(db: DatabaseSync, restaurantId: string) {
   const rows = db
-    .prepare('SELECT l.review_id, l.field, l.label FROM review_label l JOIN review v ON v.id = l.review_id WHERE v.restaurant_id = ?')
-    .all(restaurantId) as { review_id: string; field: Field; label: Label }[];
-  const byReview = new Map<string, Pick<Review, 'overall' | 'aspects'>>();
-  for (const { review_id, field, label } of rows) {
-    const review = byReview.get(review_id) ?? { overall: null, aspects: {} };
+    .prepare(
+      `SELECT l.review_id, l.field, COALESCE(h.label, l.label) AS label, h.label IS NOT NULL AS by_hand
+      FROM review_label l JOIN review v ON v.id = l.review_id
+      LEFT JOIN review_hand_label h ON h.review_id = l.review_id AND h.field = l.field
+      WHERE v.restaurant_id = ?`,
+    )
+    .all(restaurantId) as { review_id: string; field: Field; label: Label; by_hand: 0 | 1 }[];
+  const byReview = new Map<string, Pick<Review, 'overall' | 'aspects' | 'byHand'>>();
+  for (const { review_id, field, label, by_hand } of rows) {
+    const review = byReview.get(review_id) ?? { overall: null, aspects: {}, byHand: false };
     byReview.set(review_id, review);
+    const byHand = by_hand === 1;
+    review.byHand ||= byHand;
     if (label === NOT_MENTIONED) continue;
-    // byHand: always false until hand labels exist.
-    const shown = { label, byHand: false };
+    const shown = { label, byHand };
     if (field === 'overall') review.overall = shown;
     else review.aspects[field] = shown;
   }
