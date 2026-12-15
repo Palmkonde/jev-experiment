@@ -8,6 +8,10 @@ Terms used in this repo's reports on Jev, TypeSafe's typed-decision model, and o
 TypeSafe's hosted model that answers typed questions with a probability for every allowed answer and never writes free text.
 _Avoid_: JEV, Jev AI (except in a title)
 
+**Typed-decision model**:
+A model that answers typed questions (`noul`, `choice`, `score`) with a probability for every allowed answer and never writes free text. **Jev** is a hosted one; OpenThai-SystemOne is an open-weight one.
+_Avoid_: decision model, classifier, Jev-like model
+
 **LLM**:
 A large general-purpose text-generating model (Claude, GPT, Gemini).
 _Avoid_: AI, chatbot
