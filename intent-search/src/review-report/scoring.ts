@@ -109,7 +109,9 @@ export function score(key: Labels[], floors: Method[], compared: Method[] = [], 
     const verdict = (samples: (typeof scored)[number]['samples'], base: (typeof scored)[number]) => {
       const difference = interval(samples.map((s, d) => s.macroF1 - base.samples[d]!.macroF1));
       const worseRecall = POLARITIES.filter((_, c) => interval(samples.map((s, d) => s.recall[c]! - base.samples[d]!.recall[c]!)).high < 0);
-      return { against: base.name, ...difference, worseRecall, beats: difference.low > 0 && worseRecall.length === 0 };
+      // The interval alone decides `outcome`; `beats` also needs that no class is clearly worse.
+      const outcome = difference.low > 0 ? 'clearly better' : difference.high < 0 ? 'clearly worse' : 'no clear difference';
+      return { against: base.name, ...difference, outcome, worseRecall, beats: difference.low > 0 && worseRecall.length === 0 };
     };
     return {
       field,

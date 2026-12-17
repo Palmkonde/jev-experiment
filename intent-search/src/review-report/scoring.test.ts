@@ -125,6 +125,7 @@ describe('the interval and the rule for beating the baseline', () => {
     const verdict = verdictOf(answer('perfect', (truth) => truth));
     expect(verdict).toMatchObject({ beats: true, against: 'always positive', worseRecall: [] });
     expect(verdict.low).toBeGreaterThan(0);
+    expect(verdict.outcome).toBe('clearly better');
   });
 
   it('is not beaten when the interval of the difference includes zero', () => {
@@ -132,6 +133,7 @@ describe('the interval and the rule for beating the baseline', () => {
     expect(verdict.beats).toBe(false);
     expect(verdict.low).toBe(0);
     expect(verdict.high).toBeGreaterThan(0);
+    expect(verdict.outcome).toBe('no clear difference');
   });
 
   it('is not beaten when one class has clearly worse recall, however high the macro-F1', () => {
@@ -168,6 +170,11 @@ describe('the paired verdict against Jev', () => {
     const verdict = versus(answer('one better', (truth, i) => (i % 2 || i === 0 ? truth : 'positive')));
     expect(verdict.low).toBeLessThanOrEqual(0);
     expect(verdict.beats).toBe(false);
+    expect(verdict.outcome).toBe('no clear difference');
+  });
+
+  it('is clearly worse when the interval of the difference is below zero', () => {
+    expect(versus(answer('always positive', () => 'positive')).outcome).toBe('clearly worse');
   });
 
   it('is given to every compared labeller but Jev, and to no floor', () => {
