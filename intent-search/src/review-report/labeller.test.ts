@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LABEL_QUESTIONS } from '../lib/constants.ts';
 import { chooseLabeller, labelJob, savedFiles, type Labeller } from './labeller.ts';
 import type { Labels } from './scoring.ts';
+
+// The job starts llama-server itself and hashes its model file: neither happens here.
+const processes = vi.hoisted(() => ({ spawn: vi.fn(), execFileSync: vi.fn() }));
+vi.mock('node:child_process', () => processes);
 
 const reviews = [
   { id: 'a', text: 'อร่อยมาก' },
@@ -101,7 +106,7 @@ describe('labelling job', () => {
     expect(runsFile).toMatchObject({ labeller: 'fake', model: 'fake-0.1' });
     expect(runsFile.runs[0]!.costPerReview).toBe(0.5);
     expect(chooseLabeller('jev', 'dummy')).toMatchObject({ name: 'jev', model: 'jev-1.14.0' });
-    expect(() => chooseLabeller('typhoon', 'dummy')).toThrow('Unknown labeller "typhoon"');
+    expect(() => chooseLabeller('claude', 'dummy')).toThrow('Unknown labeller "claude"');
   });
 
   it('records, for each run, the median time per review and the cost per review', async () => {
@@ -243,6 +248,85 @@ describe('WangchanBERTa, through its local server', () => {
   ])('refuses a reply with %s', async (_, body, message) => {
     cannedServer('pos', (url) => (url.endsWith('/classify') ? new Response(JSON.stringify(body)) : undefined));
     await expect(run()).rejects.toThrow(message);
+  });
+});
+
+describe('Typhoon, through llama-server', () => {
+  const MODEL = 'typhoon-ai/typhoon2.5-qwen3-4b-gguf@386874d02430a544367cb0878687f8983751bbd2/typhoon2.5-qwen3-4b-q4_k_m.gguf';
+  const SHA = 'b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511';
+  const fields = Object.keys(LABEL_QUESTIONS);
+  let requests: any[] = [];
+  let kill: ReturnType<typeof vi.fn>;
+  // A canned server, down until it is spawned. It gives each grammar's first answer, or `answer` when set.
+  function cannedServer({ answer, up = false, sha = SHA }: { answer?: string; up?: boolean; sha?: string } = {}) {
+    requests = [];
+    kill = vi.fn();
+    processes.spawn.mockReset().mockImplementation(() => ((up = true), { pid: 42, exitCode: null, kill, on: vi.fn() }));
+    processes.execFileSync.mockReset().mockImplementation((command: string) => (command === 'ps' ? ' 2000\n' : `${sha}  model.gguf\n`));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (!up) throw new TypeError('fetch failed');
+      const reply = (b: unknown) => new Response(JSON.stringify(b));
+      if (url.endsWith('/health')) return reply({ status: 'ok' });
+      if (url.endsWith('/props')) return reply({ build_info: 'b12977' });
+      const body = JSON.parse(init!.body as string);
+      requests.push(body);
+      return reply({ model: MODEL, choices: [{ message: { content: answer ?? body.grammar.match(/"(\w+)"/)[1] } }] });
+    });
+  }
+  const run = () => labelJob(reviews, null, chooseLabeller('typhoon', undefined));
+
+  it("asks Jev's 7 questions as text, each held by a grammar to its own answers, at temperature 0", async () => {
+    cannedServer();
+    await run();
+    expect(requests).toHaveLength(3 * reviews.length * fields.length);
+    fields.forEach((field, i) => {
+      const { instructions, criteria } = LABEL_QUESTIONS[field]!;
+      const { messages, grammar, temperature } = requests[i];
+      expect(temperature).toBe(0);
+      expect(grammar).toBe(`root ::= ${Object.keys(criteria).map((c) => `"${c}"`).join(' | ')}`);
+      const [{ content }] = messages;
+      expect(content).toContain(reviews[0]!.text);
+      expect(content).toContain(instructions);
+      for (const [answer, meaning] of Object.entries(criteria)) expect(content).toContain(`${answer}: ${meaning}`);
+    });
+  });
+
+  it('saves every reply as a label, with no probabilities and nothing under the cut', async () => {
+    cannedServer();
+    const { labelsFile } = await run();
+    expect(labelsFile.labels[0]).toEqual({ review_id: 'a', ...Object.fromEntries(fields.map((f) => [f, 'positive'])) });
+    expect(labelsFile.probabilities[0]).toEqual({ review_id: 'a' });
+    expect(labelsFile.underCut).toEqual([]);
+  });
+
+  it('starts the server with reasoning off, saves its load and the frozen prompts, and stops it', async () => {
+    cannedServer();
+    const { labelsFile, runsFile } = await run();
+    const [command, args] = processes.spawn.mock.calls[0]!;
+    expect(command).toBe('llama-server');
+    expect(args.join(' ')).toContain('--reasoning off');
+    const loaded = { memoryBytes: 2000 * 1024, quantization: 'Q4_K_M', digest: SHA, runtime: 'llama.cpp b12977' };
+    expect(labelsFile).toMatchObject({ labeller: 'typhoon', model: MODEL, costPerReview: 0, ...loaded });
+    expect(runsFile).toMatchObject({ labeller: 'typhoon', model: MODEL, ...loaded });
+    expect(labelsFile.loadMs).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(labelsFile.prompts!)).toEqual(fields);
+    expect(labelsFile.prompts!.overall!.prompt).toContain('{review}');
+    expect(kill).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a reply that is not an allowed answer', { answer: 'great' }, /no overall label/],
+    ['a model file with another hash', { sha: 'abc' }, /not the pinned file/],
+  ])('stops on %s, and stops the server', async (_, options, message) => {
+    cannedServer(options);
+    await expect(run()).rejects.toThrow(message);
+    expect(kill).toHaveBeenCalled();
+  });
+
+  it('will not time a server that was already running', async () => {
+    cannedServer({ up: true });
+    await expect(run()).rejects.toThrow(/already/);
+    expect(processes.spawn).not.toHaveBeenCalled();
   });
 });
 

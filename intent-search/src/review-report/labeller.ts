@@ -1,5 +1,7 @@
 // The labeller's offline job (spec #3, section 5): a labeller labels every review, the whole set 3 times. Run by review-sentiment/label.js.
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { askJev } from '../lib/jev.ts';
 import type { Field, HandLabels, JevResponse, Label, Question } from '../lib/types.ts';
@@ -16,6 +18,12 @@ const WANGCHANBERTA_URL = 'http://127.0.0.1:8766';
 const WANGCHANBERTA_MODEL = 'thitiwutsuk/thai-sentiment-wangchanberta@cd22e447a16579d82c0e6c70c905ef487abc22f2';
 // The checkpoint's four classes, as its card names them. We have no question label, so a question counts as neutral.
 const WANGCHANBERTA_CLASSES: Record<string, Label> = { pos: 'positive', neu: 'neutral', neg: 'negative', q: 'neutral' };
+// Typhoon: the publisher's 4-bit file, pinned by revision and hash, run by a llama-server that the job starts itself.
+const TYPHOON_MODEL = 'typhoon-ai/typhoon2.5-qwen3-4b-gguf@386874d02430a544367cb0878687f8983751bbd2/typhoon2.5-qwen3-4b-q4_k_m.gguf';
+const TYPHOON_FILE = `${homedir()}/.cache/typhoon/typhoon2.5-qwen3-4b-q4_k_m.gguf`;
+const TYPHOON_SHA256 = 'b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511';
+const TYPHOON_PORT = 8767;
+const TYPHOON_URL = `http://127.0.0.1:${TYPHOON_PORT}`;
 // Jev's published price: $0.042 per million input tokens, output free.
 const JEV_USD_PER_INPUT_TOKEN = 0.042 / 1e6;
 type Text = { id: string; text: string };
@@ -67,20 +75,24 @@ async function askLocal(who: string, base: string, path: string, body?: unknown)
 }
 const ollama = (path: string, body?: unknown) => askLocal('Ollama', OLLAMA_URL, path, body);
 const wangchanberta = (path: string, body?: unknown) => askLocal('WangchanBERTa', WANGCHANBERTA_URL, path, body);
+const llama = (path: string, body?: unknown) => askLocal('llama-server', TYPHOON_URL, path, body);
 
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
 // ask gives the fields' labels and what the call cost in US dollars.
 // load, for a model on this machine, loads it once before the runs and says what was loaded and how long it took.
-export type LabelledFields = Awaited<ReturnType<typeof askLabels>>['fields'];
+// probability is missing from a labeller that only writes the answer.
+export type LabelledFields = { field: Field; label: Label; probability?: number }[];
 export type Labeller = {
   name: string;
   model: string;
   load?: () => Promise<Loaded>;
+  // Stops what load started.
+  close?: () => void;
   ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }>;
 };
 // memoryBytes is what the server says the loaded model takes; digest names its build, from the publisher's model it was made from.
 // normaliser and maxLength are what WangchanBERTa's server does to a text before the model.
-type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string; normaliser?: string; maxLength?: number };
+type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string; normaliser?: string; maxLength?: number; prompts?: typeof TYPHOON_PROMPTS };
 
 // Unloads first, so that the time is a whole load.
 async function loadOllama(model: string): Promise<Loaded> {
@@ -113,6 +125,67 @@ async function loadWangchanberta(): Promise<Loaded> {
   return loaded;
 }
 
+// Jev's questions as text, each with a grammar that allows its answers only. Frozen: saved with every run.
+const TYPHOON_PROMPTS = Object.fromEntries(
+  Object.entries(LABEL_QUESTIONS).map(([field, { instructions, criteria }]) => [
+    field,
+    {
+      prompt: `\`review\`:\n{review}\n\n${instructions}\n\nReply with one of these words only:\n${Object.entries(criteria).map(([answer, meaning]) => `${answer}: ${meaning}`).join('\n')}`,
+      grammar: `root ::= ${Object.keys(criteria).map((answer) => `"${answer}"`).join(' | ')}`,
+    },
+  ]),
+);
+
+function typhoon(): Labeller {
+  let server: ChildProcess | undefined;
+  return {
+    name: 'typhoon',
+    model: TYPHOON_MODEL,
+    load: async () => {
+      const healthy = () => llama('/health').then(() => true, () => false);
+      // The load is timed, and the memory read, from a server of our own.
+      if (await healthy()) throw new Error(`A server is already answering on ${TYPHOON_URL}: stop it first`);
+      const start = performance.now();
+      // No prompt cache: it would make runs 2 and 3 faster than run 1, and hold memory that the model does not need.
+      server = spawn('llama-server', ['-m', TYPHOON_FILE, '--alias', TYPHOON_MODEL, '--port', String(TYPHOON_PORT), '--reasoning', 'off', '-c', '4096', '-np', '1', '--cache-ram', '0'], { stdio: 'ignore' });
+      let failed: Error | undefined;
+      server.on('error', (err) => (failed = err));
+      while (!(await healthy())) {
+        if (failed || server.exitCode !== null) throw new Error(`llama-server did not start: ${failed?.message ?? `exit ${server.exitCode}`}`);
+        if (performance.now() - start > LOCAL_TIMEOUT_MS) throw new Error('llama-server took too long to load');
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      const loadMs = performance.now() - start;
+      // ps counts in kilobytes.
+      const memoryBytes = Number(execFileSync('ps', ['-o', 'rss=', '-p', String(server.pid)], { encoding: 'utf8' })) * 1024;
+      const digest = execFileSync('shasum', ['-a', '256', TYPHOON_FILE], { encoding: 'utf8' }).split(' ')[0]!;
+      if (digest !== TYPHOON_SHA256) throw new Error(`${TYPHOON_FILE} is not the pinned file: its SHA-256 is ${digest}`);
+      const { build_info } = await llama('/props');
+      return { loadMs, memoryBytes, quantization: 'Q4_K_M', digest, from: TYPHOON_MODEL, runtime: `llama.cpp ${build_info}`, prompts: TYPHOON_PROMPTS };
+    },
+    close: () => void server?.kill(),
+    // One request a question. It runs here, so a call costs nothing.
+    ask: async (text) => {
+      const fields: LabelledFields = [];
+      for (const [field, { prompt, grammar }] of Object.entries(TYPHOON_PROMPTS)) {
+        const response = await llama('/v1/chat/completions', {
+          // A function, so that a $ in a review is not read as a replacement pattern.
+          messages: [{ role: 'user', content: prompt.replace('{review}', () => text) }],
+          grammar,
+          temperature: 0,
+          max_tokens: 16,
+          cache_prompt: false,
+        });
+        checkModel(TYPHOON_MODEL, response.model);
+        const label = response.choices?.[0]?.message?.content;
+        if (!Object.hasOwn(LABEL_QUESTIONS[field]!.criteria, label)) throw new Error(`Typhoon's response has no ${field} label: ${JSON.stringify(label)}`);
+        fields.push({ field: field as Field, label });
+      }
+      return { fields, costUsd: 0 };
+    },
+  };
+}
+
 const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
   jev: (apiKey) => ({
     name: 'jev',
@@ -134,6 +207,8 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
       return { fields: fieldsOf(response, SYSTEMONE_MODEL, LABEL_QUESTIONS, 'SystemOne'), costUsd: 0 };
     },
   }),
+  // An SLM + guard: a model that writes text, held to the allowed answers. Its labels have no probabilities.
+  typhoon,
   // A fine-tuned sentiment model, which takes no questions: it gives the overall polarity only. It runs here too.
   wangchanberta: () => ({
     name: 'wangchanberta',
@@ -178,7 +253,8 @@ async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
     costs.push(costUsd);
     labels.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.label])) } as Labels);
     probabilities.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.probability])) });
-    underCut.push(...fields.filter((f) => f.probability < LABEL_CUT).map((f) => ({ review_id: id, ...f })));
+    // A label with no probability is never under the cut.
+    underCut.push(...fields.flatMap(({ probability, ...f }) => (probability !== undefined && probability < LABEL_CUT ? [{ review_id: id, ...f, probability }] : [])));
   }
   return { labels, probabilities, underCut, medianMsPerReview: median(msPerReview), costPerReview: costs.reduce((a, b) => a + b, 0) / costs.length };
 }
@@ -196,11 +272,16 @@ const macroF1 = (key: Labels[], labels: Labels[], name: string) =>
 // The two files to save. Any failed call rejects, so there is nothing partial to save.
 // With no key, nothing is scored.
 export async function labelJob(reviews: Text[], key: Labels[] | null, labeller: Labeller, onRun: (run: number) => void = () => {}) {
-  const loaded = await labeller.load?.();
+  let loaded: Loaded | undefined;
   const runs = [];
-  for (let run = 1; run <= RUNS; run++) {
-    onRun(run);
-    runs.push(await oneRun(reviews, labeller, run));
+  try {
+    loaded = await labeller.load?.();
+    for (let run = 1; run <= RUNS; run++) {
+      onRun(run);
+      runs.push(await oneRun(reviews, labeller, run));
+    }
+  } finally {
+    labeller.close?.();
   }
   const made = { labeller: labeller.name, model: labeller.model, ...loaded, textsHash: textsHash(reviews) };
   const [first] = runs;

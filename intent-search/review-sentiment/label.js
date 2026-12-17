@@ -1,11 +1,14 @@
 // A labeller labels every review, the whole set 3 times: run 1 to one file, runs 2 and 3 to another for the
 // report page. Any failed call stops the job and saves nothing. Run from intent-search, after a review's text or
 // the pinned model changes:
-//   node review-sentiment/label.js [jev|systemone|wangchanberta]   (jev is the default; savedFiles() says where each one saves)
+//   node review-sentiment/label.js [jev|systemone|typhoon|wangchanberta]   (jev is the default; savedFiles() says where each one saves)
 // jev needs TYPESAFE_API_KEY in intent-search/.env, and its files also hold each run's macro-F1.
 // systemone needs `ollama serve` and, once: ollama pull hf.co/iapp/OpenThai-SystemOne-Ollama:Q8_0
 //   ollama create openthai-systemone:0.8b-q8_0 -f review-sentiment/systemone.Modelfile
 // Its build was tested on Ollama 0.35.1; 0.40.22 rejected it.
+// typhoon needs its model file, once (the job checks its hash), and llama-server on the PATH; the job starts and stops it:
+//   curl -L --create-dirs -o ~/.cache/typhoon/typhoon2.5-qwen3-4b-q4_k_m.gguf https://huggingface.co/typhoon-ai/typhoon2.5-qwen3-4b-gguf/resolve/386874d02430a544367cb0878687f8983751bbd2/typhoon2.5-qwen3-4b-q4_k_m.gguf
+//   nix shell nixpkgs#llama-cpp -c node review-sentiment/label.js typhoon
 // wangchanberta needs its server: see wangchanberta/server.py. It gives the overall polarity only.
 // Only Jev's runs are scored here: the others' wait until the label-set rule is picked (#25).
 import { readFileSync } from 'node:fs';
