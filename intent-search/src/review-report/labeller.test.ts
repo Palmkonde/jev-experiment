@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chooseLabeller, labelJob, type Labeller } from './labeller.ts';
+import { chooseLabeller, labelJob, savedFiles, type Labeller } from './labeller.ts';
 import type { Labels } from './scoring.ts';
 
 const reviews = [
@@ -80,7 +80,7 @@ describe('labelling job', () => {
     expect(runsFile.runs[1].labels![0].overall).toBe('neutral');
     expect(labelsFile.labels[0].overall).toBe('positive');
     // Run 2 says neutral, which the key does not have: a third class, with F1 0.
-    expect(runsFile.runs.map((r) => r.macroF1.overall)).toEqual([1, 1 / 3, 1]);
+    expect(runsFile.runs.map((r) => r.macroF1!.overall)).toEqual([1, 1 / 3, 1]);
     expect(runsFile.textsHash).toBe(labelsFile.textsHash);
   });
 
@@ -130,4 +130,71 @@ describe('labelling job', () => {
     cannedJev((n) => (n === 6 ? bad.clone() : undefined));
     await expect(labelJob(reviews, key, chooseLabeller('jev', 'dummy'))).rejects.toThrow(new RegExp(`Run 3, review b: .*${message}`));
   });
+});
+
+describe('SystemOne, through Ollama', () => {
+  const MODEL = 'openthai-systemone:0.8b-q8_0';
+  let requests: { url: string; body: any; raw: string }[] = [];
+  // A canned Ollama: every question is answered with its first option. `broken` may replace a reply by its URL.
+  function cannedOllama(broken: (url: string) => Response | undefined = () => undefined) {
+    requests = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const raw = (init?.body as string) ?? '';
+      const body = raw ? JSON.parse(raw) : undefined;
+      requests.push({ url, body, raw });
+      const bad = broken(url);
+      if (bad) return bad;
+      const reply = (b: unknown) => new Response(JSON.stringify(b));
+      if (url.endsWith('/v1/systemone')) {
+        const answers = Object.fromEntries(
+          Object.entries<any>(body.questions).map(([field, q]) => {
+            const choice = Object.keys(q.criteria)[0]!;
+            return [field, { type: 'choice', choice, probabilities: { [choice]: 0.9 } }];
+          }),
+        );
+        return reply({ model: MODEL, answers, usage: { input_tokens: 18000 } });
+      }
+      if (url.endsWith('/api/version')) return reply({ version: '0.35.1' });
+      if (url.endsWith('/api/ps')) return reply({ models: [{ name: MODEL, size: 1022749571 }] });
+      if (url.endsWith('/api/tags')) return reply({ models: [{ name: MODEL, digest: '7e99', details: { quantization_level: 'Q8_0', parent_model: 'hf.co/x:Q8_0' } }] });
+      // Loading takes 1.3 s (fake time), unloading none.
+      if (body.keep_alive !== 0) vi.advanceTimersByTime(1300);
+      return reply({ done: true });
+    });
+  }
+  const asked = () => requests.filter((r) => r.url === 'http://127.0.0.1:11434/v1/systemone');
+
+  it("gets exactly Jev's questions, byte for byte, with the text only", async () => {
+    cannedJev();
+    await labelJob(reviews, key, chooseLabeller('jev', 'dummy'));
+    const jev = sent[0];
+    cannedOllama();
+    await labelJob(reviews, null, chooseLabeller('systemone', undefined));
+    expect(asked()).toHaveLength(6);
+    expect(asked()[0]!.raw).toBe(JSON.stringify({ ...jev, model: MODEL }));
+  });
+
+  it('unloads, then times one load, and saves it with memory use, quantization and versions', async () => {
+    cannedOllama();
+    const { labelsFile, runsFile } = await labelJob(reviews, null, chooseLabeller('systemone', undefined));
+    expect(requests.filter((r) => r.url.endsWith('/api/generate')).map((r) => r.body)).toEqual([
+      { model: MODEL, keep_alive: 0 },
+      { model: MODEL },
+    ]);
+    const loaded = { loadMs: 1300, memoryBytes: 1022749571, quantization: 'Q8_0', digest: '7e99', from: 'hf.co/x:Q8_0', runtime: 'ollama 0.35.1' };
+    expect(labelsFile).toMatchObject({ labeller: 'systemone', model: MODEL, costPerReview: 0, ...loaded });
+    expect(runsFile).toMatchObject({ labeller: 'systemone', model: MODEL, ...loaded });
+    expect(runsFile.runs).toHaveLength(3);
+    for (const run of runsFile.runs) expect(run).not.toHaveProperty('macroF1');
+  });
+
+  it.each(['/api/generate', '/api/ps', '/v1/systemone'])('stops when %s fails, and returns nothing to save', async (path) => {
+    cannedOllama((url) => (url.endsWith(path) ? new Response(JSON.stringify({ error: 'broke' }), { status: 500 }) : undefined));
+    await expect(labelJob(reviews, null, chooseLabeller('systemone', undefined))).rejects.toThrow(/Ollama error 500.*broke/);
+  });
+});
+
+it("saves another labeller's runs apart from Jev's, which the page loads", () => {
+  expect(savedFiles('jev')).toEqual({ labels: 'seed/review-labels.json', runs: 'review-sentiment/label-runs.json' });
+  expect(savedFiles('systemone')).toEqual({ labels: 'review-sentiment/systemone-labels.json', runs: 'review-sentiment/systemone-label-runs.json' });
 });

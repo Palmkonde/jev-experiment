@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rebuildDb } from '../server/db.ts';
-import { handLabelProblems, textsHash } from './labeller.ts';
+import { handLabelProblems, savedFiles, textsHash } from './labeller.ts';
 
 const url = (path: string) => new URL(`../../${path}`, import.meta.url);
 const saved = existsSync(url('seed/review-labels.json'));
@@ -22,6 +22,16 @@ describe.skipIf(!saved)('saved labels', () => {
 
   it('loads whole into the database', () => {
     expect(rebuildDb(':memory:').prepare('SELECT COUNT(*) AS n FROM review_label').get()).toEqual({ n: 155 * 7 });
+  });
+});
+
+// The other labellers' runs, where they have been made. A stale one must not be scored.
+const others = ['systemone'].flatMap((name) => Object.values(savedFiles(name))).filter((file) => existsSync(url(file)));
+
+describe.skipIf(!others.length)("other labellers' saved labels", () => {
+  it.each(others)('%s was made from the review texts as they are now', (file) => {
+    const reviews = read('seed/reviews.jsonl').trim().split('\n').map((line) => JSON.parse(line));
+    expect(JSON.parse(read(file)).textsHash, 'A review text changed since the labels were made. Re-run: node review-sentiment/label.js systemone').toBe(textsHash(reviews));
   });
 });
 

@@ -2,10 +2,15 @@
 import { createHash } from 'node:crypto';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { askJev } from '../lib/jev.ts';
-import type { Field, HandLabels, Label } from '../lib/types.ts';
+import type { Field, HandLabels, JevResponse, Label, Question } from '../lib/types.ts';
 import { score, type Labels } from './scoring.ts';
 
 const RUNS = 3;
+// Ollama on this machine, and the model that review-sentiment/systemone.Modelfile creates.
+const OLLAMA_URL = 'http://127.0.0.1:11434';
+const SYSTEMONE_MODEL = 'openthai-systemone:0.8b-q8_0';
+// Seven prompts to a small model on a laptop, so far longer than Jev is given.
+const OLLAMA_TIMEOUT_MS = 120_000;
 // Jev's published price: $0.042 per million input tokens, output free.
 const JEV_USD_PER_INPUT_TOKEN = 0.042 / 1e6;
 type Text = { id: string; text: string };
@@ -25,25 +30,69 @@ export function handLabelProblems(underCut: UnderCut[], hand: HandLabels) {
   ];
 }
 
-// One request: each field's top label and its probability. Throws when any field has none.
-export async function askLabels(text: string, apiKey: string | undefined, questions = LABEL_QUESTIONS) {
-  const response = await askJev({ model: LABEL_MODEL, state: { review: text }, questions }, apiKey);
-  if (response?.model !== LABEL_MODEL) throw new Error(`Asked ${LABEL_MODEL}, answered by ${response?.model}`);
-  const fields = Object.entries(questions).map(([field, { criteria }]) => {
+// Each field's top label and its probability, from a System One reply. Throws when any field has none.
+function fieldsOf(response: JevResponse, model: string, questions: Record<string, Question>, who: string) {
+  if (response?.model !== model) throw new Error(`Asked ${model}, answered by ${response?.model}`);
+  return Object.entries(questions).map(([field, { criteria }]) => {
     const { choice, probabilities } = response.answers?.[field] ?? {};
     const probability = probabilities?.[choice!];
-    if (!choice || !(choice in criteria) || typeof probability !== 'number') throw new Error(`Jev's response has no ${field} label`);
+    if (!choice || !(choice in criteria) || typeof probability !== 'number') throw new Error(`${who}'s response has no ${field} label`);
     return { field: field as Field, label: choice as Label, probability };
   });
-  return { fields, inputTokens: response.usage?.input_tokens };
+}
+
+// One request to Jev.
+export async function askLabels(text: string, apiKey: string | undefined, questions = LABEL_QUESTIONS) {
+  const response = await askJev({ model: LABEL_MODEL, state: { review: text }, questions }, apiKey);
+  return { fields: fieldsOf(response, LABEL_MODEL, questions, 'Jev'), inputTokens: response.usage?.input_tokens };
+}
+
+async function ollama(path: string, body?: unknown): Promise<any> {
+  const res = await fetch(OLLAMA_URL + path, {
+    ...(body !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Ollama error ${res.status} on ${path}: ${(await res.text()).slice(0, 200)}`);
+  return res.json();
 }
 
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
 // ask gives the fields' labels and what the call cost in US dollars.
+// load, for a model on this machine, loads it once before the runs and says what was loaded and how long it took.
 export type LabelledFields = Awaited<ReturnType<typeof askLabels>>['fields'];
-export type Labeller = { name: string; model: string; ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }> };
+export type Labeller = {
+  name: string;
+  model: string;
+  load?: () => Promise<Loaded>;
+  ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }>;
+};
+// memoryBytes is what Ollama says the loaded model takes; digest names its build, from the publisher's model it was made from.
+type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string };
 
-// Jev is the only labeller so far.
+// Unloads first, so that the time is a whole load.
+async function loadOllama(model: string): Promise<Loaded> {
+  const { version } = await ollama('/api/version');
+  await ollama('/api/generate', { model, keep_alive: 0 });
+  const start = performance.now();
+  await ollama('/api/generate', { model });
+  const loadMs = performance.now() - start;
+  const find = async (path: string) => {
+    const found = (await ollama(path)).models?.find((m: { name: string }) => m.name === model);
+    if (!found) throw new Error(`Ollama's ${path} does not list ${model}`);
+    return found;
+  };
+  // /api/ps says how big the loaded model is; /api/tags knows the quantization.
+  const [running, installed] = [await find('/api/ps'), await find('/api/tags')];
+  return {
+    loadMs,
+    memoryBytes: running.size,
+    quantization: installed.details.quantization_level,
+    digest: installed.digest,
+    from: installed.details.parent_model,
+    runtime: `ollama ${version}`,
+  };
+}
+
 const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
   jev: (apiKey) => ({
     name: 'jev',
@@ -55,6 +104,16 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
       return { fields, costUsd: inputTokens * JEV_USD_PER_INPUT_TOKEN };
     },
   }),
+  // OpenThai-SystemOne takes Jev's request as it is. It runs here, so a call costs nothing (hardware is not counted).
+  systemone: () => ({
+    name: 'systemone',
+    model: SYSTEMONE_MODEL,
+    load: () => loadOllama(SYSTEMONE_MODEL),
+    ask: async (text) => {
+      const response = await ollama('/v1/systemone', { model: SYSTEMONE_MODEL, state: { review: text }, questions: LABEL_QUESTIONS });
+      return { fields: fieldsOf(response, SYSTEMONE_MODEL, LABEL_QUESTIONS, 'SystemOne'), costUsd: 0 };
+    },
+  }),
 };
 
 export function chooseLabeller(name: string, apiKey: string | undefined) {
@@ -62,6 +121,12 @@ export function chooseLabeller(name: string, apiKey: string | undefined) {
   if (!make) throw new Error(`Unknown labeller "${name}". Choose one of: ${Object.keys(labellers).join(', ')}`);
   return make(apiKey);
 }
+
+// Where a labeller's runs are saved, from intent-search. Jev's first file is the one the page loads.
+export const savedFiles = (name: string) =>
+  name === 'jev'
+    ? { labels: 'seed/review-labels.json', runs: 'review-sentiment/label-runs.json' }
+    : { labels: `review-sentiment/${name}-labels.json`, runs: `review-sentiment/${name}-label-runs.json` };
 
 async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
   const labels: Labels[] = [];
@@ -94,13 +159,15 @@ const macroF1 = (key: Labels[], labels: Labels[], name: string) =>
   Object.fromEntries(score(key, [], [{ name, labels }]).tables.map((t) => [t.field, t.methods[0]!.macroF1]));
 
 // The two files to save. Any failed call rejects, so there is nothing partial to save.
-export async function labelJob(reviews: Text[], key: Labels[], labeller: Labeller, onRun: (run: number) => void = () => {}) {
+// With no key, nothing is scored.
+export async function labelJob(reviews: Text[], key: Labels[] | null, labeller: Labeller, onRun: (run: number) => void = () => {}) {
+  const loaded = await labeller.load?.();
   const runs = [];
   for (let run = 1; run <= RUNS; run++) {
     onRun(run);
     runs.push(await oneRun(reviews, labeller, run));
   }
-  const made = { labeller: labeller.name, model: labeller.model, textsHash: textsHash(reviews) };
+  const made = { labeller: labeller.name, model: labeller.model, ...loaded, textsHash: textsHash(reviews) };
   const [first] = runs;
   return {
     // The page's labels: run 1.
@@ -112,7 +179,7 @@ export async function labelJob(reviews: Text[], key: Labels[], labeller: Labelle
         run: i + 1,
         medianMsPerReview,
         costPerReview,
-        macroF1: macroF1(key, labels, labeller.name),
+        ...(key && { macroF1: macroF1(key, labels, labeller.name) }),
         ...(i > 0 && { labels, probabilities }),
       })),
     },
