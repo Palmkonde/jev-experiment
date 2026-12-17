@@ -226,3 +226,5 @@ __marimo__/
 .streamlit/secrets.toml
 
 lark-docs/
+# Wongnai review text and our labels of it: licence unconfirmed, repo is public
+intent-search/review-sentiment/wongnai/
