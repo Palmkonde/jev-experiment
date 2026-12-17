@@ -3,7 +3,7 @@
 import { seededRandom } from '../lib/random.ts';
 
 export type WongnaiReview = { id: string; stars: number; text: string };
-export type Sampled = WongnaiReview & { source: 'random' | 'delivery' };
+export type Sampled = WongnaiReview & { source: 'stratified' | 'delivery' };
 
 const STARS = [1, 2, 3, 4, 5];
 const PER_STAR = 20; // equal per star, not in proportion: in proportion a 100 would hold one 1-star review
@@ -37,7 +37,7 @@ export function parseWongnai(csv: string): WongnaiReview[] {
   return rows;
 }
 
-// The same seed gives the same sample. The delivery part never repeats a review of the random part.
+// The same seed gives the same sample. The delivery part never repeats a review of the stratified part.
 export function sampleWongnai(reviews: WongnaiReview[], seed: number): Sampled[] {
   const random = seededRandom(seed);
   const shuffled = <T,>(list: T[]) => {
@@ -57,7 +57,7 @@ export function sampleWongnai(reviews: WongnaiReview[], seed: number): Sampled[]
   const pool = reviews.filter((r) => !taken.has(r) && DELIVERY_AND_PACKAGING_WORDS.some((w) => r.text.toLowerCase().includes(w)));
   if (pool.length < DELIVERY) throw new Error(`Only ${pool.length} reviews with delivery or packaging words, need ${DELIVERY}`);
   return [
-    ...drawn.map((r) => ({ ...r, source: 'random' as const })),
+    ...drawn.map((r) => ({ ...r, source: 'stratified' as const })),
     ...shuffled(pool).slice(0, DELIVERY).map((r) => ({ ...r, source: 'delivery' as const })),
   ];
 }

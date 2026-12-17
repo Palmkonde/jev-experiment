@@ -13,7 +13,7 @@ describe('sampleWongnai', () => {
     const sample = sampleWongnai(reviews, 28);
     expect(sampleWongnai(reviews, 28)).toEqual(sample);
     expect(sampleWongnai(reviews, 29)).not.toEqual(sample);
-    expect(sample.filter((r) => r.source === 'random')).toHaveLength(100);
+    expect(sample.filter((r) => r.source === 'stratified')).toHaveLength(100);
     const delivery = sample.filter((r) => r.source === 'delivery');
     expect(delivery).toHaveLength(50);
     expect(delivery.every((r) => /ส่งไว/.test(r.text))).toBe(true);
