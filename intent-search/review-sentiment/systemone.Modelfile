@@ -1,3 +1,4 @@
-# The publisher's Q8_0 build, unchanged. CAPABILITY only declares what Ollama 0.35.1 and later ask for before serving /v1/systemone.
+# The publisher's Q8_0 build, unchanged. CAPABILITY only declares what Ollama asks for before serving /v1/systemone.
+# Tested on Ollama 0.35.1; 0.40.22 rejected it.
 FROM hf.co/iapp/OpenThai-SystemOne-Ollama:Q8_0
 CAPABILITY decision
