@@ -8,11 +8,10 @@ The text goes through the checkpoint's own normaliser first. Its repo has no lic
   git -C wangchanberta/normaliser checkout 4ad335adb48730eace42942b4003fe0bb59d2468
   uv run --project wangchanberta wangchanberta/server.py
 
-The port is WANGCHANBERTA_PORT, default 8766.
+It listens on port 8766, where src/review-report/labeller.ts asks it.
 """
 import hashlib
 import json
-import os
 import resource
 import subprocess
 import sys
@@ -118,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("127.0.0.1", int(os.environ.get("WANGCHANBERTA_PORT") or 8766)), Handler)
+    server = HTTPServer(("127.0.0.1", 8766), Handler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
