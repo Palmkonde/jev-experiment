@@ -17,6 +17,7 @@ const FIELDS = ['overall', ...ASPECTS];
 const HEADER = ['review_id', 'stars', 'text', ...FIELDS];
 const LABELS = { pos: 'positive', neg: 'negative', neu: 'neutral', mix: 'mixed' };
 const CHECK_SIZE = 40;
+const WONGNAI_DEFAULT_SEED = 28;
 const CHECKED_BY = {
   second: 'a second person',
   self: 'the same person again: the weaker self-consistency check',
@@ -149,7 +150,7 @@ const readFilled = (rows, asked) => {
   return labels;
 };
 
-const [mode, who] = process.argv.slice(2);
+const [mode, arg] = process.argv.slice(2);
 if (!mode) {
   writeBlank('answer-key.csv', reviews);
 } else if (mode === 'check') {
@@ -170,12 +171,13 @@ if (!mode) {
   writeBlank('key-check.csv', drawn.map((k) => reviews.find((r) => r.id === k.review_id)));
 } else if (mode === 'wongnai') {
   // wx: a sample that exists is never replaced, because labels may already be written against it.
-  const seed = Number(who ?? 28);
+  const seed = Number(arg ?? WONGNAI_DEFAULT_SEED);
+  if (!Number.isInteger(seed)) throw new Error(`The Wongnai seed must be a whole number, got "${arg}"`);
   const sample = sampleWongnai(parseWongnai(text('wongnai/w_review_train.csv')), seed);
   mkdirSync(here('wongnai/'), { recursive: true });
   writeFileSync(here('wongnai/sample.json'), JSON.stringify({ seed, reviews: sample }) + '\n', { flag: 'wx' });
   writeBlank('wongnai/answer-key.csv', sample, false);
-} else if (mode === 'agree' && Object.hasOwn(CHECKED_BY, who)) {
+} else if (mode === 'agree' && Object.hasOwn(CHECKED_BY, arg)) {
   const rows = parseCsv(text('key-check.csv'));
   const inSheet = new Set(rows.map((r) => r[0]));
   // In the sheet's order, so that a key corrected after the draw does not change which reviews are compared.
@@ -184,7 +186,7 @@ if (!mode) {
   const second = readFilled(rows, asked);
   const key = jsonl('../seed/answer-key.jsonl');
   const first = asked.map((r) => key.find((k) => k.review_id === r.id));
-  const result = { checked_by: CHECKED_BY[who], review_ids: asked.map((r) => r.id), fields: agreement(first, second) };
+  const result = { checked_by: CHECKED_BY[arg], review_ids: asked.map((r) => r.id), fields: agreement(first, second) };
   writeFileSync(here('key-check.json'), JSON.stringify(result, null, 1) + '\n');
   console.log(`key-check.json: checked by ${result.checked_by}`);
   for (const [field, f] of Object.entries(result.fields)) console.log(`${field}: ${f.same}/${f.of} agree, kappa ${f.kappa?.toFixed(2) ?? 'undefined'}`);
