@@ -35,6 +35,17 @@ describe('which classes macro-F1 averages', () => {
     expect(of(report, 'overall', 'does not').macroF1).toBe(1);
   });
 
+  it('averages only the classes in the key under the key-only rule, an undefined F1 still 0', () => {
+    const key = rows('positive', 'positive', 'negative');
+    const labels = rows('positive', 'neutral', 'negative');
+    const keyOnly = (name) => of(score(key, [{ name, labels }], [], { labelSet: 'key-only' }), 'overall', name);
+    expect(keyOnly('says neutral').macroF1).toBeCloseTo((2 / 3 + 1) / 2, 10);
+    // The class table still shows the polarity the method said.
+    expect(keyOnly('says neutral').classes.map((c) => c.label)).toEqual(['positive', 'neutral', 'negative']);
+    const missesAClass = score(key, [{ name: 'a', labels: rows('positive', 'positive', 'positive') }], [], { labelSet: 'key-only' });
+    expect(of(missesAClass, 'overall', 'a').macroF1).toBeCloseTo((0.8 + 0) / 2, 10);
+  });
+
   it('leaves out of a re-draw a polarity that neither the key nor the method has in it', () => {
     // One negative in 20, so many re-draws hold none.
     const key = rows('negative', ...Array(19).fill('positive'));
