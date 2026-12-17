@@ -6,13 +6,20 @@ import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
 import { score, type Labels, type Method } from './scoring.ts';
+import type { WisesightRun } from './wisesight.ts';
 
 type Review = { id: string; stars: number; text: string };
 type Table = ReturnType<typeof score>['tables'][number];
 type SavedLabels = { model: string; cut: number; labels: Labels[]; underCut: UnderCut[] };
 // Run 1's labels are not here: they are the ones in the labels file.
 type Runs = { runs: { run: number; labels?: Labels[] }[] };
-type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[] };
+type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[]; compared?: Record<string, WisesightRun> };
+// In the order of the columns.
+const WISESIGHT_NAMES = { systemone: 'SystemOne', wangchanberta: 'WangchanBERTa', typhoon: 'Typhoon 2.5 4B' };
+// What the WangchanBERTa checkpoint's card reports on wisesight, over four classes (question too).
+const CARD_MACRO_F1 = 0.645;
+// The setup check (#29): the same server on all 2,671 messages with its own four classes, run once on 2026-12-17. Not saved.
+const FOUR_CLASS = { macroF1: 0.642, accuracy: '74.0%', cardAccuracy: '73.9%', questionF1: 0.46 };
 
 const SMALL_CLASS = 10;
 const CASES: Record<string, string> = {
@@ -228,14 +235,17 @@ export function UnderCutFields({ cut, underCut, reviews, hand }: UnderCutProps) 
 
 // Public data with its own labels, overall polarity only. No verdict here: it is not a gate (spec #3, section 4.5).
 function WisesightCheck({ saved }: { saved: Wisesight }) {
-  const { dataset, split, revision, model, rows, dropped, key, wordList, jev } = saved;
+  const { dataset, split, revision, model, rows, dropped, key, wordList, jev, compared = {} } = saved;
   const labels = (overall: Polarity[]): Labels[] => overall.map((label, i) => ({ review_id: String(i), overall: label }));
   const dataKey = labels(key);
   const floors = [
     { name: 'Majority class', labels: majorityLabels(dataKey) },
     { name: 'Word list', labels: labels(wordList) },
   ];
-  const [overall] = score(dataKey, floors, [{ name: 'Jev', labels: labels(jev) }]).tables;
+  const others = Object.entries(WISESIGHT_NAMES).flatMap(([id, name]) => (compared[id]?.labels ? [{ name, labels: labels(compared[id].labels as Polarity[]) }] : []));
+  const [overall] = score(dataKey, floors, [{ name: 'Jev', labels: labels(jev) }, ...others]).tables;
+  const wangchanberta = overall!.methods.find((m) => m.name === WISESIGHT_NAMES.wangchanberta);
+  const { timing } = compared.typhoon ?? {};
   return (
     <>
       <h2>Sanity check on public data, not a gate</h2>
@@ -254,8 +264,24 @@ function WisesightCheck({ saved }: { saved: Wisesight }) {
           {model} got the labeller’s overall question with the mixed choice taken out. The rest of the wording is unchanged, so it still calls each message
           a review of a food delivery order and still mentions mixed. One run.
         </li>
+        {compared.systemone && <li>SystemOne ({compared.systemone.model}) got the same question. One run.</li>}
+        {compared.wangchanberta && <li>WangchanBERTa takes no question. Its question class counts as neutral. One run.</li>}
+        {timing && (
+          <li>
+            {WISESIGHT_NAMES.typhoon} got the same question. A timing of {timing.messages} messages took {Math.round(timing.seconds)} s, so the full run
+            was projected at {Math.round(timing.projectedSeconds / 60)} minutes: {compared.typhoon!.labels ? 'under an hour, so it ran. One run.' : 'an hour or more, so it did not run.'}
+          </li>
+        )}
       </ul>
       <ClassTable {...overall!} keyColumn="In the data" />
+      {wangchanberta && (
+        <p>
+          WangchanBERTa’s card reports {CARD_MACRO_F1} macro-F1 on wisesight, and it scores {twoDecimals(wangchanberta.macroF1)} here. The card counts
+          questions as a fourth class, and here they are dropped. A one-off check over all {rows} messages and four classes gave {FOUR_CLASS.macroF1}{' '}
+          macro-F1 and {FOUR_CLASS.accuracy} accuracy (card: {FOUR_CLASS.cardAccuracy}), so the setup matches the card. The gap is the question class,
+          its weakest (F1 {FOUR_CLASS.questionF1}), leaving the mean.
+        </p>
+      )}
     </>
   );
 }

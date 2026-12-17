@@ -36,6 +36,18 @@ describe.skipIf(!made.length)("labellers' saved runs", () => {
   });
 });
 
+const wisesight = JSON.parse(read('review-sentiment/wisesight.json'));
+
+describe('labellers’ saved wisesight runs', () => {
+  it.each(Object.keys(wisesight.compared ?? {}))('%s was made by the model as it is now, on every message Jev labelled', (name) => {
+    const made = wisesight.compared[name];
+    const rerun = `Re-run: node review-sentiment/wisesight.js ${name}`;
+    expect(made.model, `The labeller's model changed. ${rerun}`).toBe(chooseLabeller(name, undefined).model);
+    // A run skipped for its projected time has no labels.
+    if (made.labels) expect(made.labels, rerun).toHaveLength(wisesight.key.length);
+  });
+});
+
 describe('hand-label check', () => {
   const underCut = [
     { review_id: 'r007', field: 'packaging', label: 'positive', probability: 0.46 },

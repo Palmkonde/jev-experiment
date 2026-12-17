@@ -80,6 +80,12 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('Polarity In the data Majority class Word list Jev');
   });
 
+  it('shows the other labellers beside Jev on wisesight, with the card’s score and Typhoon’s timing', () => {
+    expect(page).toContain('Polarity In the data Majority class Word list Jev SystemOne WangchanBERTa');
+    expect(page).toContain('card reports 0.645');
+    expect(page).toMatch(/Typhoon 2\.5 4B .*?200 messages .*?projected/);
+  });
+
   it('says that key labels were changed after Jev’s results were known', () => {
     expect(page).toContain('5 labels in 4 reviews of the key were changed after Jev’s results were known');
   });

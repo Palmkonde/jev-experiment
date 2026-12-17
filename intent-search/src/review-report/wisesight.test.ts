@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, inject, it, vi } from 'vitest';
-import { wisesightJob } from './wisesight.ts';
+import { wisesightJob, wisesightLabellerJob } from './wisesight.ts';
 
 const list = {
   windows: { aspect: 4, negation: 2 },
@@ -65,5 +65,73 @@ describe('wisesight sanity check', () => {
     expect((await run()).jev).toHaveLength(2);
     stub({ jevDown: () => true });
     await expect(run()).rejects.toThrow('overloaded');
+  });
+});
+
+// The other labellers: the same messages, on this machine. Jev's saved run says what they must be.
+const jevSaved = { revision: 'abc123', key: ['positive', 'negative'] };
+
+describe('wisesight with another labeller', () => {
+  let posted: any[] = [];
+  // Ollama and the WangchanBERTa server, canned. Each model request takes `msPerCall` on the clock.
+  function local({ cls = 'q', msPerCall = 10 } = {}) {
+    posted = [];
+    let clock = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    stub();
+    const hub = fetch;
+    vi.stubGlobal('fetch', async (url: string, init) => {
+      const { hostname, port, pathname } = new URL(url);
+      if (hostname !== '127.0.0.1') return hub(url, init);
+      const body = init?.body && JSON.parse(init.body);
+      if (pathname === '/v1/systemone') {
+        posted.push(body);
+        clock += msPerCall;
+        return Response.json({ model: body.model, answers: { overall: { choice: 'neutral', probabilities: { neutral: 0.9 } } } });
+      }
+      if (port === '8766') {
+        const model = 'thitiwutsuk/thai-sentiment-wangchanberta@cd22e447a16579d82c0e6c70c905ef487abc22f2';
+        if (pathname === '/health') return Response.json({ model, loadMs: 5 });
+        posted.push(body);
+        clock += msPerCall;
+        return Response.json({ model, label: cls, probability: 0.9 });
+      }
+      const name = 'openthai-systemone:0.8b-q8_0';
+      return Response.json({ version: '0.35.1', models: [{ name, size: 1, details: { quantization_level: 'Q8_0', parent_model: 'x' }, digest: 'd' }] });
+    });
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asks SystemOne the three-choice question Jev was asked, one request a message', async () => {
+    local();
+    const made = await wisesightLabellerJob(jevSaved, 'systemone', { retryMs: 0 });
+    expect(made).toMatchObject({ model: 'openthai-systemone:0.8b-q8_0', quantization: 'Q8_0', medianMsPerReview: 10, labels: ['neutral', 'neutral'] });
+    expect(posted.map((r) => r.state.review)).toEqual(['อาหารอร่อยมาก', 'อร่อยแต่แพงมาก']);
+    expect(Object.keys(posted[0].questions)).toEqual(['overall']);
+    expect(Object.keys(posted[0].questions.overall.criteria)).toEqual(['positive', 'neutral', 'negative']);
+  });
+
+  it('counts WangchanBERTa’s question class as neutral', async () => {
+    local();
+    expect((await wisesightLabellerJob(jevSaved, 'wangchanberta', { retryMs: 0 })).labels).toEqual(['neutral', 'neutral']);
+  });
+
+  it('times a sample first, and runs the full set only when it projects to under an hour', async () => {
+    local({ msPerCall: 1000 });
+    const quick = await wisesightLabellerJob(jevSaved, 'systemone', { retryMs: 0, timeFirst: 1 });
+    expect(quick.timing).toEqual({ messages: 1, seconds: 1, projectedSeconds: 2 });
+    expect(quick.labels).toHaveLength(2);
+    local({ msPerCall: 1_800_000 });
+    const slow = await wisesightLabellerJob(jevSaved, 'systemone', { retryMs: 0, timeFirst: 1 });
+    expect(slow.timing).toEqual({ messages: 1, seconds: 1800, projectedSeconds: 3600 });
+    expect(slow).not.toHaveProperty('labels');
+    expect(posted).toHaveLength(1);
+  });
+
+  it('refuses a split that is not the one Jev labelled', async () => {
+    local();
+    await expect(wisesightLabellerJob({ ...jevSaved, revision: 'old' }, 'systemone', { retryMs: 0 })).rejects.toThrow('old');
+    await expect(wisesightLabellerJob({ ...jevSaved, key: ['positive', 'neutral'] }, 'systemone', { retryMs: 0 })).rejects.toThrow('not the messages');
+    expect(posted).toHaveLength(0);
   });
 });

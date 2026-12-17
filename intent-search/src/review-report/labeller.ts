@@ -125,18 +125,22 @@ async function loadWangchanberta(): Promise<Loaded> {
   return loaded;
 }
 
-// Jev's questions as text, each with a grammar that allows its answers only. Frozen: saved with every run.
-export const TYPHOON_PROMPTS = Object.fromEntries(
-  Object.entries(LABEL_QUESTIONS).map(([field, { instructions, criteria }]) => [
-    field,
-    {
-      prompt: `\`review\`:\n{review}\n\n${instructions}\n\nReply with one of these words only:\n${Object.entries(criteria).map(([answer, meaning]) => `${answer}: ${meaning}`).join('\n')}`,
-      grammar: `root ::= ${Object.keys(criteria).map((answer) => `"${answer}"`).join(' | ')}`,
-    },
-  ]),
-);
+// Jev's questions as text, each with a grammar that allows its answers only.
+const typhoonPrompts = (questions: Record<string, Question>) =>
+  Object.fromEntries(
+    Object.entries(questions).map(([field, { instructions, criteria }]) => [
+      field,
+      {
+        prompt: `\`review\`:\n{review}\n\n${instructions}\n\nReply with one of these words only:\n${Object.entries(criteria).map(([answer, meaning]) => `${answer}: ${meaning}`).join('\n')}`,
+        grammar: `root ::= ${Object.keys(criteria).map((answer) => `"${answer}"`).join(' | ')}`,
+      },
+    ]),
+  );
+// The review labeller's. Frozen: saved with every run.
+export const TYPHOON_PROMPTS = typhoonPrompts(LABEL_QUESTIONS);
 
-function typhoon(): Labeller {
+function typhoon(questions: Record<string, Question>): Labeller {
+  const prompts = typhoonPrompts(questions);
   let server: ChildProcess | undefined;
   return {
     name: 'typhoon',
@@ -161,13 +165,13 @@ function typhoon(): Labeller {
       const digest = execFileSync('shasum', ['-a', '256', TYPHOON_FILE], { encoding: 'utf8' }).split(' ')[0]!;
       if (digest !== TYPHOON_SHA256) throw new Error(`${TYPHOON_FILE} is not the pinned file: its SHA-256 is ${digest}`);
       const { build_info } = await llama('/props');
-      return { loadMs, memoryBytes, quantization: 'Q4_K_M', digest, from: TYPHOON_MODEL, runtime: `llama.cpp ${build_info}`, prompts: TYPHOON_PROMPTS };
+      return { loadMs, memoryBytes, quantization: 'Q4_K_M', digest, from: TYPHOON_MODEL, runtime: `llama.cpp ${build_info}`, prompts };
     },
     close: () => void server?.kill(),
     // One request a question. It runs here, so a call costs nothing.
     ask: async (text) => {
       const fields: LabelledFields = [];
-      for (const [field, { prompt, grammar }] of Object.entries(TYPHOON_PROMPTS)) {
+      for (const [field, { prompt, grammar }] of Object.entries(prompts)) {
         const response = await llama('/v1/chat/completions', {
           // A function, so that a $ in a review is not read as a replacement pattern.
           messages: [{ role: 'user', content: prompt.replace('{review}', () => text) }],
@@ -178,7 +182,7 @@ function typhoon(): Labeller {
         });
         checkModel(TYPHOON_MODEL, response.model);
         const label = response.choices?.[0]?.message?.content;
-        if (!Object.hasOwn(LABEL_QUESTIONS[field]!.criteria, label)) throw new Error(`Typhoon's response has no ${field} label: ${JSON.stringify(label)}`);
+        if (!Object.hasOwn(questions[field]!.criteria, label)) throw new Error(`Typhoon's response has no ${field} label: ${JSON.stringify(label)}`);
         fields.push({ field: field as Field, label });
       }
       return { fields, costUsd: 0 };
@@ -186,29 +190,29 @@ function typhoon(): Labeller {
   };
 }
 
-const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
-  jev: (apiKey) => ({
+const labellers: Record<string, (apiKey: string | undefined, questions: Record<string, Question>) => Labeller> = {
+  jev: (apiKey, questions) => ({
     name: 'jev',
     model: LABEL_MODEL,
     ask: async (text) => {
-      const { fields, inputTokens } = await askLabels(text, apiKey);
+      const { fields, inputTokens } = await askLabels(text, apiKey, questions);
       // The cost is recorded, so a reply that does not say what it cost is a failure.
       if (typeof inputTokens !== 'number') throw new Error(`Jev's response has no input token count`);
       return { fields, costUsd: inputTokens * JEV_USD_PER_INPUT_TOKEN };
     },
   }),
   // OpenThai-SystemOne takes Jev's request as it is. It runs here, so a call costs nothing (hardware is not counted).
-  systemone: () => ({
+  systemone: (_apiKey, questions) => ({
     name: 'systemone',
     model: SYSTEMONE_MODEL,
     load: () => loadOllama(SYSTEMONE_MODEL),
     ask: async (text) => {
-      const response = await ollama('/v1/systemone', { model: SYSTEMONE_MODEL, state: { review: text }, questions: LABEL_QUESTIONS });
-      return { fields: fieldsOf(response, SYSTEMONE_MODEL, LABEL_QUESTIONS, 'SystemOne'), costUsd: 0 };
+      const response = await ollama('/v1/systemone', { model: SYSTEMONE_MODEL, state: { review: text }, questions });
+      return { fields: fieldsOf(response, SYSTEMONE_MODEL, questions, 'SystemOne'), costUsd: 0 };
     },
   }),
   // An SLM + guard: a model that writes text, held to the allowed answers. Its labels have no probabilities.
-  typhoon,
+  typhoon: (_apiKey, questions) => typhoon(questions),
   // A fine-tuned sentiment model, which takes no questions: it gives the overall polarity only. It runs here too.
   wangchanberta: () => ({
     name: 'wangchanberta',
@@ -226,10 +230,11 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
 
 export const labellerNames = Object.keys(labellers);
 
-export function chooseLabeller(name: string, apiKey: string | undefined) {
+// questions is what it is asked: the frozen review questions, unless a job has its own. WangchanBERTa takes none.
+export function chooseLabeller(name: string, apiKey: string | undefined, questions = LABEL_QUESTIONS) {
   const make = labellers[name];
   if (!make) throw new Error(`Unknown labeller "${name}". Choose one of: ${labellerNames.join(', ')}`);
-  return make(apiKey);
+  return make(apiKey, questions);
 }
 
 // Where a labeller's runs are saved, from intent-search. Jev's first file is the one the page loads.
@@ -238,7 +243,7 @@ export const savedFiles = (name: string) =>
     ? { labels: 'seed/review-labels.json', runs: 'review-sentiment/label-runs.json' }
     : { labels: `review-sentiment/${name}-labels.json`, runs: `review-sentiment/${name}-label-runs.json` };
 
-async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
+export async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
   const labels: Labels[] = [];
   const probabilities: Probabilities[] = [];
   const underCut: UnderCut[] = [];
