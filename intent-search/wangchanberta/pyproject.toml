@@ -1,0 +1,11 @@
+[project]
+name = "wangchanberta"
+version = "0.0.0"
+description = "WangchanBERTa sentiment server for the review labelling job"
+requires-python = "==3.12.*"
+dependencies = [
+    "emoji",
+    "pythainlp==5.4.0",
+    "torch>=2.15,<2.16",
+    "transformers",
+]

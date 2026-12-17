@@ -228,3 +228,5 @@ __marimo__/
 lark-docs/
 # Wongnai review text and our labels of it: licence unconfirmed, repo is public
 intent-search/review-sentiment/wongnai/
+# The WangchanBERTa normaliser, cloned by hand: its repo has no licence to redistribute it
+intent-search/wangchanberta/normaliser/

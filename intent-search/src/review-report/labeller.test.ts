@@ -194,6 +194,58 @@ describe('SystemOne, through Ollama', () => {
   });
 });
 
+describe('WangchanBERTa, through its local server', () => {
+  const MODEL = 'thitiwutsuk/thai-sentiment-wangchanberta@cd22e447a16579d82c0e6c70c905ef487abc22f2';
+  const loaded = { loadMs: 800, memoryBytes: 900_000_000, quantization: 'F32', digest: '7155', from: MODEL, runtime: 'torch 2.15, cpu', normaliser: 'normalize_thai@4ad3', maxLength: 64 };
+  let requests: { url: string; body: any }[] = [];
+  // A canned server: every text gets `label`. `broken` may replace a reply by its URL.
+  function cannedServer(label: string, broken: (url: string) => Response | undefined = () => undefined) {
+    requests = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(init.body as string) : undefined;
+      requests.push({ url, body });
+      const reply = (b: unknown) => new Response(JSON.stringify(b));
+      return broken(url) ?? reply(url.endsWith('/health') ? { model: MODEL, ...loaded } : { model: MODEL, label, probability: 0.9 });
+    });
+  }
+  const run = () => labelJob(reviews, null, chooseLabeller('wangchanberta', undefined));
+
+  it.each([
+    ['pos', 'positive'],
+    ['neu', 'neutral'],
+    ['neg', 'negative'],
+    ['q', 'neutral'],
+  ])('labels overall only, with its class %s as %s', async (cls, overall) => {
+    cannedServer(cls);
+    const { labelsFile } = await run();
+    expect(labelsFile.labels).toEqual([{ review_id: 'a', overall }, { review_id: 'b', overall }]);
+  });
+
+  it('gets the text only, and saves no cost and what the server says it loaded', async () => {
+    cannedServer('pos');
+    const { labelsFile, runsFile } = await run();
+    expect(requests.filter((r) => r.url === 'http://127.0.0.1:8766/classify').map((r) => r.body)).toEqual(
+      [1, 2, 3].flatMap(() => [{ text: 'อร่อยมาก' }, { text: 'ส่งช้า' }]),
+    );
+    expect(labelsFile).toMatchObject({ labeller: 'wangchanberta', model: MODEL, costPerReview: 0, ...loaded });
+    expect(runsFile).toMatchObject({ labeller: 'wangchanberta', model: MODEL, ...loaded });
+  });
+
+  it.each(['/health', '/classify'])('stops when %s fails, and returns nothing to save', async (path) => {
+    cannedServer('pos', (url) => (url.endsWith(path) ? new Response('broke', { status: 500 }) : undefined));
+    await expect(run()).rejects.toThrow(/WangchanBERTa error 500.*broke/);
+  });
+
+  it.each([
+    ['another model', { model: 'other', label: 'pos', probability: 0.9 }, /answered by other/],
+    ['a class it does not have', { model: MODEL, label: 'mixed', probability: 0.9 }, /no overall label/],
+    ['no probability', { model: MODEL, label: 'pos' }, /no overall label/],
+  ])('refuses a reply with %s', async (_, body, message) => {
+    cannedServer('pos', (url) => (url.endsWith('/classify') ? new Response(JSON.stringify(body)) : undefined));
+    await expect(run()).rejects.toThrow(message);
+  });
+});
+
 it("saves another labeller's runs apart from Jev's, which the page loads", () => {
   expect(savedFiles('jev')).toEqual({ labels: 'seed/review-labels.json', runs: 'review-sentiment/label-runs.json' });
   expect(savedFiles('systemone')).toEqual({ labels: 'review-sentiment/systemone-labels.json', runs: 'review-sentiment/systemone-label-runs.json' });

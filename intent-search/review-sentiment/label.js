@@ -1,11 +1,13 @@
 // A labeller labels every review, the whole set 3 times: run 1 to one file, runs 2 and 3 to another for the
 // report page. Any failed call stops the job and saves nothing. Run from intent-search, after a review's text or
 // the pinned model changes:
-//   node review-sentiment/label.js [jev|systemone]   (jev is the default; savedFiles() says where each one saves)
+//   node review-sentiment/label.js [jev|systemone|wangchanberta]   (jev is the default; savedFiles() says where each one saves)
 // jev needs TYPESAFE_API_KEY in intent-search/.env, and its files also hold each run's macro-F1.
 // systemone needs `ollama serve` and, once: ollama pull hf.co/iapp/OpenThai-SystemOne-Ollama:Q8_0
 //   ollama create openthai-systemone:0.8b-q8_0 -f review-sentiment/systemone.Modelfile
-// Its build needs Ollama 0.35; 0.40 rejects it. Its runs are not scored until the label-set rule is picked (#25).
+// Its build needs Ollama 0.35; 0.40 rejects it.
+// wangchanberta needs its server: see wangchanberta/server.py. It gives the overall polarity only.
+// Only Jev's runs are scored here: the others' wait until the label-set rule is picked (#25).
 import { readFileSync } from 'node:fs';
 import { parseJsonl, writeWhole } from '../src/review-report/files.ts';
 import { chooseLabeller, labelJob, savedFiles } from '../src/review-report/labeller.ts';

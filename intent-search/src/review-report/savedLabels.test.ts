@@ -26,12 +26,12 @@ describe.skipIf(!saved)('saved labels', () => {
 });
 
 // The other labellers' runs, where they have been made. A stale one must not be scored.
-const others = ['systemone'].flatMap((name) => Object.values(savedFiles(name))).filter((file) => existsSync(url(file)));
+const others = ['systemone', 'wangchanberta'].flatMap((name) => Object.values(savedFiles(name))).filter((file) => existsSync(url(file)));
 
 describe.skipIf(!others.length)("other labellers' saved labels", () => {
   it.each(others)('%s was made from the review texts as they are now', (file) => {
     const reviews = read('seed/reviews.jsonl').trim().split('\n').map((line) => JSON.parse(line));
-    expect(JSON.parse(read(file)).textsHash, 'A review text changed since the labels were made. Re-run: node review-sentiment/label.js systemone').toBe(textsHash(reviews));
+    expect(JSON.parse(read(file)).textsHash, 'A review text changed since the labels were made. Re-run: node review-sentiment/label.js with the labeller of that file').toBe(textsHash(reviews));
   });
 });
 

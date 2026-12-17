@@ -10,7 +10,12 @@ const RUNS = 3;
 const OLLAMA_URL = 'http://127.0.0.1:11434';
 const SYSTEMONE_MODEL = 'openthai-systemone:0.8b-q8_0';
 // Seven prompts to a small model on a laptop, so far longer than Jev is given.
-const OLLAMA_TIMEOUT_MS = 120_000;
+const LOCAL_TIMEOUT_MS = 120_000;
+// The WangchanBERTa server (wangchanberta/server.py) and the pinned checkpoint it runs.
+const WANGCHANBERTA_URL = 'http://127.0.0.1:8766';
+const WANGCHANBERTA_MODEL = 'thitiwutsuk/thai-sentiment-wangchanberta@cd22e447a16579d82c0e6c70c905ef487abc22f2';
+// The checkpoint's four classes, as its card names them. We have no question label, so a question counts as neutral.
+const WANGCHANBERTA_CLASSES: Record<string, Label> = { pos: 'positive', neu: 'neutral', neg: 'negative', q: 'neutral' };
 // Jev's published price: $0.042 per million input tokens, output free.
 const JEV_USD_PER_INPUT_TOKEN = 0.042 / 1e6;
 type Text = { id: string; text: string };
@@ -47,14 +52,17 @@ export async function askLabels(text: string, apiKey: string | undefined, questi
   return { fields: fieldsOf(response, LABEL_MODEL, questions, 'Jev'), inputTokens: response.usage?.input_tokens };
 }
 
-async function ollama(path: string, body?: unknown): Promise<any> {
-  const res = await fetch(OLLAMA_URL + path, {
+// One call to a model server on this machine: a POST when there is a body.
+async function askLocal(who: string, base: string, path: string, body?: unknown): Promise<any> {
+  const res = await fetch(base + path, {
     ...(body !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(OLLAMA_TIMEOUT_MS),
+    signal: AbortSignal.timeout(LOCAL_TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`Ollama error ${res.status} on ${path}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`${who} error ${res.status} on ${path}: ${(await res.text()).slice(0, 200)}`);
   return res.json();
 }
+const ollama = (path: string, body?: unknown) => askLocal('Ollama', OLLAMA_URL, path, body);
+const wangchanberta = (path: string, body?: unknown) => askLocal('WangchanBERTa', WANGCHANBERTA_URL, path, body);
 
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
 // ask gives the fields' labels and what the call cost in US dollars.
@@ -66,8 +74,9 @@ export type Labeller = {
   load?: () => Promise<Loaded>;
   ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }>;
 };
-// memoryBytes is what Ollama says the loaded model takes; digest names its build, from the publisher's model it was made from.
-type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string };
+// memoryBytes is what the server says the loaded model takes; digest names its build, from the publisher's model it was made from.
+// normaliser and maxLength are what WangchanBERTa's server does to a text before the model.
+type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string; normaliser?: string; maxLength?: number };
 
 // Unloads first, so that the time is a whole load.
 async function loadOllama(model: string): Promise<Loaded> {
@@ -93,6 +102,13 @@ async function loadOllama(model: string): Promise<Loaded> {
   };
 }
 
+// The server loads once, when it starts, and reports that load.
+async function loadWangchanberta(): Promise<Loaded> {
+  const { model, ...loaded } = await wangchanberta('/health');
+  if (model !== WANGCHANBERTA_MODEL) throw new Error(`Asked ${WANGCHANBERTA_MODEL}, answered by ${model}`);
+  return loaded;
+}
+
 const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
   jev: (apiKey) => ({
     name: 'jev',
@@ -112,6 +128,19 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
     ask: async (text) => {
       const response = await ollama('/v1/systemone', { model: SYSTEMONE_MODEL, state: { review: text }, questions: LABEL_QUESTIONS });
       return { fields: fieldsOf(response, SYSTEMONE_MODEL, LABEL_QUESTIONS, 'SystemOne'), costUsd: 0 };
+    },
+  }),
+  // A sentiment classifier, not asked questions: it gives the overall polarity only. It runs here too.
+  wangchanberta: () => ({
+    name: 'wangchanberta',
+    model: WANGCHANBERTA_MODEL,
+    load: loadWangchanberta,
+    ask: async (text) => {
+      const { model, label: cls, probability } = await wangchanberta('/classify', { text });
+      if (model !== WANGCHANBERTA_MODEL) throw new Error(`Asked ${WANGCHANBERTA_MODEL}, answered by ${model}`);
+      const label = WANGCHANBERTA_CLASSES[cls];
+      if (!label || typeof probability !== 'number') throw new Error(`WangchanBERTa's response has no overall label`);
+      return { fields: [{ field: 'overall', label, probability }], costUsd: 0 };
     },
   }),
 };
