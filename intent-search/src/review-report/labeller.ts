@@ -90,8 +90,8 @@ function median(xs: number[]) {
 }
 
 // Each table's macro-F1, by the table's name.
-const macroF1 = (key: Labels[], labels: Labels[]) =>
-  Object.fromEntries(score(key, [], [{ name: 'Jev', labels }]).tables.map((t) => [t.field, t.methods[0]!.macroF1]));
+const macroF1 = (key: Labels[], labels: Labels[], name: string) =>
+  Object.fromEntries(score(key, [], [{ name, labels }]).tables.map((t) => [t.field, t.methods[0]!.macroF1]));
 
 // The two files to save. Any failed call rejects, so there is nothing partial to save.
 export async function labelJob(reviews: Text[], key: Labels[], labeller: Labeller, onRun: (run: number) => void = () => {}) {
@@ -112,7 +112,7 @@ export async function labelJob(reviews: Text[], key: Labels[], labeller: Labelle
         run: i + 1,
         medianMsPerReview,
         costPerReview,
-        macroF1: macroF1(key, labels),
+        macroF1: macroF1(key, labels, labeller.name),
         ...(i > 0 && { labels, probabilities }),
       })),
     },
