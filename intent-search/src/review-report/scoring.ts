@@ -40,7 +40,8 @@ function answers(rows: Labels[], fields: readonly Field[], name: string) {
 }
 
 // Floors are the baseline. Each compared method also gets a verdict: whether it beats the strongest floor of the table.
-export function score(key: Labels[], floors: Method[], compared: Method[] = []) {
+// With `jev` naming one compared method, every other compared method also gets `vsJev`: the same verdict, paired against Jev.
+export function score(key: Labels[], floors: Method[], compared: Method[] = [], { jev }: { jev?: string } = {}) {
   const methods = [...floors.map((m) => ({ ...m, floor: true })), ...compared.map((m) => ({ ...m, floor: false }))].map((m) => ({
     name: m.name,
     floor: m.floor,
@@ -96,10 +97,11 @@ export function score(key: Labels[], floors: Method[], compared: Method[] = []) 
     // The table's rows: every polarity that the key or any of its methods has.
     const shown = POLARITIES.map((_, c) => scored.some((m) => m.classes[c]!.predicted || m.classes[c]!.support));
     const strongest = scored.filter((m) => m.floor).sort((a, b) => b.macroF1 - a.macroF1)[0];
-    const verdict = (samples: (typeof scored)[number]['samples']) => {
-      const difference = interval(samples.map((s, d) => s.macroF1 - strongest!.samples[d]!.macroF1));
-      const worseRecall = POLARITIES.filter((_, c) => interval(samples.map((s, d) => s.recall[c]! - strongest!.samples[d]!.recall[c]!)).high < 0);
-      return { against: strongest!.name, ...difference, worseRecall, beats: difference.low > 0 && worseRecall.length === 0 };
+    const jevScored = scored.find((m) => !m.floor && m.name === jev);
+    const verdict = (samples: (typeof scored)[number]['samples'], base: (typeof scored)[number]) => {
+      const difference = interval(samples.map((s, d) => s.macroF1 - base.samples[d]!.macroF1));
+      const worseRecall = POLARITIES.filter((_, c) => interval(samples.map((s, d) => s.recall[c]! - base.samples[d]!.recall[c]!)).high < 0);
+      return { against: base.name, ...difference, worseRecall, beats: difference.low > 0 && worseRecall.length === 0 };
     };
     return {
       field,
@@ -108,7 +110,8 @@ export function score(key: Labels[], floors: Method[], compared: Method[] = []) 
       methods: scored.map(({ samples, classes, ...m }) => ({
         ...m,
         classes: classes.filter((_, c) => shown[c]),
-        verdict: m.floor || !strongest ? null : verdict(samples),
+        verdict: m.floor || !strongest ? null : verdict(samples, strongest),
+        ...(jevScored && !m.floor && m.name !== jev && { vsJev: verdict(samples, jevScored) }),
       })),
     };
   });

@@ -133,3 +133,40 @@ describe('the interval and the rule for beating the baseline', () => {
     expect(of(score(key, [always]), 'overall', 'always positive').verdict).toBeNull();
   });
 });
+
+// Spec #25: each compared labeller is also paired against Jev, on the same re-draws, with the same win rule.
+describe('the paired verdict against Jev', () => {
+  const polarities = ['positive', 'neutral', 'negative'];
+  const key = rows(...Array.from({ length: 120 }, (_, i) => polarities[i % 3]));
+  const answer = (name, say) => ({ name, labels: key.map((r, i) => ({ ...r, overall: say(r.overall, i) })) });
+  const jev = answer('Jev', (truth, i) => (i % 2 ? truth : 'positive'));
+  const versus = (method) => of(score(key, [], [jev, method], { jev: 'Jev' }), 'overall', method.name).vsJev;
+
+  it('is a win when the labeller is clearly better and no class has clearly worse recall', () => {
+    expect(versus(answer('perfect', (truth) => truth))).toMatchObject({ beats: true, against: 'Jev', worseRecall: [] });
+    expect(versus(answer('perfect', (truth) => truth)).low).toBeGreaterThan(0);
+  });
+
+  it('is no win when a class has clearly worse recall, however high the macro-F1', () => {
+    const verdict = versus(answer('never negative', (truth, i) => (truth === 'negative' ? 'neutral' : i % 2 ? truth : 'positive')));
+    expect(verdict.worseRecall).toEqual(['negative']);
+    expect(verdict.beats).toBe(false);
+  });
+
+  it('is no clear difference when the interval of the difference includes zero', () => {
+    const verdict = versus(answer('one better', (truth, i) => (i % 2 || i === 0 ? truth : 'positive')));
+    expect(verdict.low).toBeLessThanOrEqual(0);
+    expect(verdict.beats).toBe(false);
+  });
+
+  it('is given to every compared labeller but Jev, and to no floor', () => {
+    const report = score(key, [answer('floor', () => 'positive')], [jev, answer('perfect', (truth) => truth)], { jev: 'Jev' });
+    expect(of(report, 'overall', 'Jev').vsJev).toBeUndefined();
+    expect(of(report, 'overall', 'floor').vsJev).toBeUndefined();
+    expect(of(report, 'overall', 'perfect').vsJev).toBeDefined();
+  });
+
+  it('leaves the output as it was when no Jev is named', () => {
+    expect(of(score(key, [], [jev]), 'overall', 'Jev')).not.toHaveProperty('vsJev');
+  });
+});
