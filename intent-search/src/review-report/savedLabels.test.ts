@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rebuildDb } from '../server/db.ts';
-import { handLabelProblems, savedFiles, textsHash } from './labeller.ts';
+import { chooseLabeller, handLabelProblems, labellerNames, savedFiles, textsHash } from './labeller.ts';
 
 const url = (path: string) => new URL(`../../${path}`, import.meta.url);
 const saved = existsSync(url('seed/review-labels.json'));
@@ -9,11 +9,6 @@ const read = (path: string) => readFileSync(url(path), 'utf8');
 
 // The labelling job writes both files: until it has run there is nothing to test.
 describe.skipIf(!saved)('saved labels', () => {
-  it.each(['seed/review-labels.json', 'review-sentiment/label-runs.json'])('%s was made from the review texts as they are now', (file) => {
-    const reviews = read('seed/reviews.jsonl').trim().split('\n').map((line) => JSON.parse(line));
-    expect(JSON.parse(read(file)).textsHash, 'A review text changed since the labels were made. Re-run: node review-sentiment/label.js').toBe(textsHash(reviews));
-  });
-
   // Red until the person has labelled every field under the cut: the failure lists what is left.
   it('has a hand label on every field under the cut, and on no other', () => {
     const hand = existsSync(url('seed/review-hand-labels.json')) ? JSON.parse(read('seed/review-hand-labels.json')) : {};
@@ -25,13 +20,18 @@ describe.skipIf(!saved)('saved labels', () => {
   });
 });
 
-// The other labellers' runs, where they have been made. A stale one must not be scored.
-const others = ['systemone', 'wangchanberta'].flatMap((name) => Object.values(savedFiles(name))).filter((file) => existsSync(url(file)));
+// Every labeller's runs, where they have been made. A stale one must not be scored.
+const made = labellerNames
+  .flatMap((name) => Object.values(savedFiles(name)).map((file) => [file, name] as const))
+  .filter(([file]) => existsSync(url(file)));
 
-describe.skipIf(!others.length)("other labellers' saved labels", () => {
-  it.each(others)('%s was made from the review texts as they are now', (file) => {
+describe.skipIf(!made.length)("labellers' saved runs", () => {
+  it.each(made)('%s was made from the review texts and by the model as they are now', (file, name) => {
     const reviews = read('seed/reviews.jsonl').trim().split('\n').map((line) => JSON.parse(line));
-    expect(JSON.parse(read(file)).textsHash, 'A review text changed since the labels were made. Re-run: node review-sentiment/label.js with the labeller of that file').toBe(textsHash(reviews));
+    const saved = JSON.parse(read(file));
+    const rerun = `Re-run: node review-sentiment/label.js ${name}`;
+    expect(saved.textsHash, `A review text changed since the labels were made. ${rerun}`).toBe(textsHash(reviews));
+    expect(saved.model, `The labeller's model changed since the labels were made. ${rerun}`).toBe(chooseLabeller(name, undefined).model);
   });
 });
 

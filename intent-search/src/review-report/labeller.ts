@@ -149,9 +149,11 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
   }),
 };
 
+export const labellerNames = Object.keys(labellers);
+
 export function chooseLabeller(name: string, apiKey: string | undefined) {
   const make = labellers[name];
-  if (!make) throw new Error(`Unknown labeller "${name}". Choose one of: ${Object.keys(labellers).join(', ')}`);
+  if (!make) throw new Error(`Unknown labeller "${name}". Choose one of: ${labellerNames.join(', ')}`);
   return make(apiKey);
 }
 
