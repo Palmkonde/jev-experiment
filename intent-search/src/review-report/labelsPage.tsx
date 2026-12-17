@@ -265,7 +265,7 @@ function WisesightCheck({ saved }: { saved: Wisesight }) {
           a review of a food delivery order and still mentions mixed. One run.
         </li>
         {compared.systemone && <li>SystemOne ({compared.systemone.model}) got the same question. One run.</li>}
-        {compared.wangchanberta && <li>WangchanBERTa takes no question. Its question class counts as neutral. One run.</li>}
+        {compared.wangchanberta && <li>WangchanBERTa takes no question. Its question class counts as neutral. It was fine-tuned on wisesight, so this is its home ground. One run.</li>}
         {timing && (
           <li>
             {WISESIGHT_NAMES.typhoon} got the same question. A timing of {timing.messages} messages took {Math.round(timing.seconds)} s, so the full run
