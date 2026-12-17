@@ -16,9 +16,10 @@ export type Method = { name: string; labels: Labels[] };
 const f1 = (tp: number, predicted: number, support: number) => (tp ? (2 * tp) / (predicted + support) : 0);
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / (values.length || 1);
 // scikit-learn's macro-F1: the mean over the classes that the key or the method has in the sample counted.
-// With `keyOnly`, only the classes in the key; a class the key has and the method never says still counts as 0.
-const macroF1Of = (counts: { f1: number; predicted: number; support: number }[], keyOnly = false) =>
-  mean(counts.filter((c) => c.support || (!keyOnly && c.predicted)).map((c) => c.f1));
+// With 'key-only', only the classes in the key; a class the key has and the method never says still counts as 0.
+type LabelSet = 'key-or-predicted' | 'key-only';
+const macroF1Of = (counts: { f1: number; predicted: number; support: number }[], labelSet: LabelSet) =>
+  mean(counts.filter((c) => c.support || (labelSet === 'key-or-predicted' && c.predicted)).map((c) => c.f1));
 
 // One table for the overall polarity, one per aspect, and one that pools the cells of all six.
 const TABLES: [Field | 'pooled', readonly Field[]][] = [['overall', ['overall']], ...ASPECTS.map((a): [Aspect, Aspect[]] => [a, [a]]), ['pooled', ASPECTS]];
@@ -43,14 +44,12 @@ function answers(rows: Labels[], fields: readonly Field[], name: string) {
 
 // Floors are the baseline. Each compared method also gets a verdict: whether it beats the strongest floor of the table.
 // With `jev` naming one compared method, every other compared method also gets `vsJev`: the same verdict, paired against Jev.
-export function score(key: Labels[], floors: Method[], compared: Method[] = [], { jev, labelSet = 'key-or-predicted' }: { jev?: string; labelSet?: 'key-or-predicted' | 'key-only' } = {}) {
+export function score(key: Labels[], floors: Method[], compared: Method[] = [], { jev, labelSet = 'key-or-predicted' }: { jev?: string; labelSet?: LabelSet } = {}) {
   const methods = [...floors.map((m) => ({ ...m, floor: true })), ...compared.map((m) => ({ ...m, floor: false }))].map((m) => ({
     name: m.name,
     floor: m.floor,
     rows: aligned(key, m),
   }));
-
-  const keyOnly = labelSet === 'key-only';
 
   // Each draw re-draws whole reviews, not cells. Every table and method shares the draws, so differences are paired.
   const random = seededRandom(SEED);
@@ -84,17 +83,17 @@ export function score(key: Labels[], floors: Method[], compared: Method[] = [], 
       const byClass = count(everyReview);
       // The footnote for a labeller that answers the overall field only (it cannot say mixed): the reviews whose key is not mixed.
       const unmixed = everyReview.filter((i) => key[i]!.overall !== 'mixed');
-      const threeClass = field === 'overall' && !floor && !answers(rows, ASPECTS, name) ? { reviews: unmixed.length, macroF1: macroF1Of(count(unmixed), keyOnly) } : undefined;
+      const threeClass = field === 'overall' && !floor && !answers(rows, ASPECTS, name) ? { reviews: unmixed.length, macroF1: macroF1Of(count(unmixed), labelSet) } : undefined;
       const samples = draws.map((draw) => {
         const counts = count(draw);
         // A draw with none of a class has no recall for it.
-        return { macroF1: macroF1Of(counts, keyOnly), recall: counts.map((c) => c.tp / c.support) };
+        return { macroF1: macroF1Of(counts, labelSet), recall: counts.map((c) => c.tp / c.support) };
       });
       return {
         name,
         floor,
         classes: byClass,
-        macroF1: macroF1Of(byClass, keyOnly),
+        macroF1: macroF1Of(byClass, labelSet),
         ...interval(samples.map((s) => s.macroF1)),
         mention: field === 'overall' ? null : mention(key, rows, fields),
         ...(threeClass && { threeClass }),
