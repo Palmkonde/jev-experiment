@@ -35,9 +35,13 @@ export function handLabelProblems(underCut: UnderCut[], hand: HandLabels) {
   ];
 }
 
+function checkModel(asked: string, answered: string | undefined) {
+  if (answered !== asked) throw new Error(`Asked ${asked}, answered by ${answered}`);
+}
+
 // Each field's top label and its probability, from a System One reply. Throws when any field has none.
 function fieldsOf(response: JevResponse, model: string, questions: Record<string, Question>, who: string) {
-  if (response?.model !== model) throw new Error(`Asked ${model}, answered by ${response?.model}`);
+  checkModel(model, response?.model);
   return Object.entries(questions).map(([field, { criteria }]) => {
     const { choice, probabilities } = response.answers?.[field] ?? {};
     const probability = probabilities?.[choice!];
@@ -105,7 +109,7 @@ async function loadOllama(model: string): Promise<Loaded> {
 // The server loads once, when it starts, and reports that load.
 async function loadWangchanberta(): Promise<Loaded> {
   const { model, ...loaded } = await wangchanberta('/health');
-  if (model !== WANGCHANBERTA_MODEL) throw new Error(`Asked ${WANGCHANBERTA_MODEL}, answered by ${model}`);
+  checkModel(WANGCHANBERTA_MODEL, model);
   return loaded;
 }
 
@@ -137,7 +141,7 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
     load: loadWangchanberta,
     ask: async (text) => {
       const { model, label: cls, probability } = await wangchanberta('/classify', { text });
-      if (model !== WANGCHANBERTA_MODEL) throw new Error(`Asked ${WANGCHANBERTA_MODEL}, answered by ${model}`);
+      checkModel(WANGCHANBERTA_MODEL, model);
       const label = WANGCHANBERTA_CLASSES[cls];
       if (!label || typeof probability !== 'number') throw new Error(`WangchanBERTa's response has no overall label`);
       return { fields: [{ field: 'overall', label, probability }], costUsd: 0 };
