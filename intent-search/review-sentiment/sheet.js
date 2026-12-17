@@ -4,10 +4,13 @@
 //   node review-sentiment/sheet.js draw          writes key-check.csv, blank: 40 reviews to label again
 //   node review-sentiment/sheet.js agree second  compares the filled key-check.csv with the key, writes key-check.json
 //   node review-sentiment/sheet.js agree self    the same, when the first person did the relabelling (weaker)
+//   node review-sentiment/sheet.js wongnai [seed]  samples 150 Wongnai reviews from wongnai/w_review_train.csv, writes wongnai/sample.json and
+//                                                 wongnai/answer-key.csv, blank and without the stars. The wongnai/ folder is gitignored.
 // Save as CSV UTF-8: other CSV formats of Excel lose the Thai. Claude drafted the labels of answer-key.csv (copy: answer-key-draft.csv); the 40-review check is labelled with no draft. This script calls no model.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { parseWongnai, sampleWongnai } from '../src/review-report/wongnai.ts';
 
 const ASPECTS = ['taste', 'delivery_speed', 'packaging', 'price', 'portion', 'order_accuracy'];
 const FIELDS = ['overall', ...ASPECTS];
@@ -35,7 +38,11 @@ function parseCsv(csv) {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
-const blankSheet = (reviews) => [HEADER, ...reviews.map((r) => [r.id, String(r.stars), r.text, ...FIELDS.map(() => '')])];
+// `stars` false leaves the stars column out, so that the person labelling does not see them.
+const blankSheet = (reviews, stars = true) => [
+  stars ? HEADER : HEADER.filter((h) => h !== 'stars'),
+  ...reviews.map((r) => [r.id, ...(stars ? [String(r.stars)] : []), r.text, ...FIELDS.map(() => '')]),
+];
 
 // -> { labels: [{ review_id, overall, ...aspects }] in the order of `reviews`, problems: [string] }
 function readSheet(rows, reviews) {
@@ -100,6 +107,8 @@ function agreement(first, second) {
   const reviews = [{ id: 'a', stars: 5, text: 'ดี, "มาก"' }, { id: 'b', stars: 1, text: 'แย่' }];
   const rows = blankSheet(reviews);
   assert.deepEqual(parseCsv(toCsv(rows)), rows);
+  assert.deepEqual(blankSheet(reviews, false)[1], ['a', 'ดี, "มาก"', ...FIELDS.map(() => '')]);
+  assert(!blankSheet(reviews, false)[0].includes('stars'));
   rows[1].splice(3, 3, 'POS', 'mixed', 'neu');
   rows[2][3] = 'neg';
   const good = readSheet(rows, reviews);
@@ -127,8 +136,8 @@ function agreement(first, second) {
 }
 
 const reviews = jsonl('../seed/reviews.jsonl');
-const writeBlank = (file, rows) => {
-  writeFileSync(here(file), toCsv(blankSheet(rows)), { flag: 'wx' });
+const writeBlank = (file, rows, stars) => {
+  writeFileSync(here(file), toCsv(blankSheet(rows, stars)), { flag: 'wx' });
   console.log(`${file}: ${rows.length} reviews to label`);
 };
 const readFilled = (rows, asked) => {
@@ -159,6 +168,13 @@ if (!mode) {
 } else if (mode === 'draw') {
   const drawn = draw(jsonl('../seed/answer-key.jsonl'));
   writeBlank('key-check.csv', drawn.map((k) => reviews.find((r) => r.id === k.review_id)));
+} else if (mode === 'wongnai') {
+  // wx: a sample that exists is never replaced, because labels may already be written against it.
+  const seed = Number(who ?? 28);
+  const sample = sampleWongnai(parseWongnai(text('wongnai/w_review_train.csv')), seed);
+  mkdirSync(here('wongnai/'), { recursive: true });
+  writeFileSync(here('wongnai/sample.json'), JSON.stringify({ seed, reviews: sample }) + '\n', { flag: 'wx' });
+  writeBlank('wongnai/answer-key.csv', sample, false);
 } else if (mode === 'agree' && Object.hasOwn(CHECKED_BY, who)) {
   const rows = parseCsv(text('key-check.csv'));
   const inSheet = new Set(rows.map((r) => r[0]));
@@ -172,4 +188,4 @@ if (!mode) {
   writeFileSync(here('key-check.json'), JSON.stringify(result, null, 1) + '\n');
   console.log(`key-check.json: checked by ${result.checked_by}`);
   for (const [field, f] of Object.entries(result.fields)) console.log(`${field}: ${f.same}/${f.of} agree, kappa ${f.kappa?.toFixed(2) ?? 'undefined'}`);
-} else throw new Error('Use: sheet.js [check | draw | agree second | agree self]');
+} else throw new Error('Use: sheet.js [check | draw | agree second | agree self | wongnai [seed]]');
