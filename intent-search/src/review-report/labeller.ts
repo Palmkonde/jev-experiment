@@ -1,4 +1,4 @@
-// The labeller's offline job (spec #3, section 5): Jev labels every review, the whole set 3 times. Run by review-sentiment/label.js.
+// The labeller's offline job (spec #3, section 5): a labeller labels every review, the whole set 3 times. Run by review-sentiment/label.js.
 import { createHash } from 'node:crypto';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { askJev } from '../lib/jev.ts';
@@ -134,7 +134,7 @@ const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
       return { fields: fieldsOf(response, SYSTEMONE_MODEL, LABEL_QUESTIONS, 'SystemOne'), costUsd: 0 };
     },
   }),
-  // A sentiment classifier, not asked questions: it gives the overall polarity only. It runs here too.
+  // A fine-tuned sentiment model, which takes no questions: it gives the overall polarity only. It runs here too.
   wangchanberta: () => ({
     name: 'wangchanberta',
     model: WANGCHANBERTA_MODEL,
