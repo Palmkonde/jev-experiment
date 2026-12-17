@@ -1,17 +1,17 @@
 // Jev labels every review, the whole set 3 times. Run 1 goes to seed/review-labels.json, which the page loads;
 // runs 2 and 3, and every run's macro-F1, to label-runs.json for the report page. Any failed call stops the job
 // and saves nothing. Run from intent-search, after a review's text or the pinned model changes:
-//   node review-sentiment/label.js
+//   node review-sentiment/label.js [labeller]   (jev, the default, is the only one so far)
 // Needs TYPESAFE_API_KEY in intent-search/.env.
 import { readFileSync } from 'node:fs';
 import { parseJsonl, writeWhole } from '../src/review-report/files.ts';
-import { labelJob } from '../src/review-report/labeller.ts';
+import { chooseLabeller, labelJob } from '../src/review-report/labeller.ts';
 
 const here = (f) => new URL(f, import.meta.url);
 const jsonl = (f) => parseJsonl(readFileSync(here(f), 'utf8'));
 
 process.loadEnvFile(here('../.env'));
-const { labelsFile, runsFile } = await labelJob(jsonl('../seed/reviews.jsonl'), jsonl('../seed/answer-key.jsonl'), process.env.TYPESAFE_API_KEY, (run) =>
+const { labelsFile, runsFile } = await labelJob(jsonl('../seed/reviews.jsonl'), jsonl('../seed/answer-key.jsonl'), chooseLabeller(process.argv[2] ?? 'jev', process.env.TYPESAFE_API_KEY), (run) =>
   console.log(`run ${run}…`),
 );
 

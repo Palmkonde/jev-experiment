@@ -35,12 +35,26 @@ export async function askLabels(text: string, apiKey: string | undefined, questi
   });
 }
 
-async function oneRun(reviews: Text[], apiKey: string | undefined, run: number) {
+// What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
+export type Labeller = { name: string; model: string; ask: (text: string) => Promise<Awaited<ReturnType<typeof askLabels>>> };
+
+// Jev is the only labeller so far.
+const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
+  jev: (apiKey) => ({ name: 'jev', model: LABEL_MODEL, ask: (text) => askLabels(text, apiKey) }),
+};
+
+export function chooseLabeller(name: string, apiKey: string | undefined) {
+  const make = labellers[name];
+  if (!make) throw new Error(`Unknown labeller "${name}". Choose one of: ${Object.keys(labellers).join(', ')}`);
+  return make(apiKey);
+}
+
+async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
   const labels: Labels[] = [];
   const probabilities: Probabilities[] = [];
   const underCut: UnderCut[] = [];
   for (const { id, text } of reviews) {
-    const fields = await askLabels(text, apiKey).catch((err: Error) => {
+    const fields = await labeller.ask(text).catch((err: Error) => {
       throw new Error(`Run ${run}, review ${id}: ${err.message}`);
     });
     labels.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.label])) } as Labels);
@@ -55,13 +69,13 @@ const macroF1 = (key: Labels[], labels: Labels[]) =>
   Object.fromEntries(score(key, [], [{ name: 'Jev', labels }]).tables.map((t) => [t.field, t.methods[0]!.macroF1]));
 
 // The two files to save. Any failed call rejects, so there is nothing partial to save.
-export async function labelJob(reviews: Text[], key: Labels[], apiKey: string | undefined, onRun: (run: number) => void = () => {}) {
+export async function labelJob(reviews: Text[], key: Labels[], labeller: Labeller, onRun: (run: number) => void = () => {}) {
   const runs = [];
   for (let run = 1; run <= RUNS; run++) {
     onRun(run);
-    runs.push(await oneRun(reviews, apiKey, run));
+    runs.push(await oneRun(reviews, labeller, run));
   }
-  const made = { model: LABEL_MODEL, textsHash: textsHash(reviews) };
+  const made = { labeller: labeller.name, model: labeller.model, textsHash: textsHash(reviews) };
   const [first] = runs;
   return {
     // The page's labels: run 1.

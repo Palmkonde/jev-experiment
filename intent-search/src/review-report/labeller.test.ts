@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { labelJob } from './labeller.ts';
+import { chooseLabeller, labelJob, type Labeller } from './labeller.ts';
 import type { Labels } from './scoring.ts';
 
 const reviews = [
@@ -39,7 +39,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('labelling job', () => {
   it('sends one request per review per run, 3 runs, with the text only and seven choice questions', async () => {
     cannedJev();
-    await labelJob(reviews, key, 'dummy');
+    await labelJob(reviews, key, chooseLabeller('jev', 'dummy'));
     expect(sent).toHaveLength(6);
     expect(sent[0].model).toBe('jev-1.14.0');
     expect(sent[0].state).toEqual({ review: 'อร่อยมาก' });
@@ -52,7 +52,7 @@ describe('labelling job', () => {
 
   it('saves run 1 as key-shaped rows with each top probability, and marks the fields under the cut of 0.6', async () => {
     cannedJev();
-    const { labelsFile } = await labelJob(reviews, key, 'dummy');
+    const { labelsFile } = await labelJob(reviews, key, chooseLabeller('jev', 'dummy'));
     expect(labelsFile.model).toBe('jev-1.14.0');
     expect(labelsFile.textsHash).toMatch(/^[0-9a-f]{64}$/);
     expect(labelsFile.labels).toEqual(key);
@@ -68,7 +68,7 @@ describe('labelling job', () => {
       const answers = Object.fromEntries(['overall', ...aspects].map((f) => [f, { choice: 'neutral', probabilities: { neutral: 0.7 } }]));
       return new Response(JSON.stringify({ model: 'jev-1.14.0', answers }));
     });
-    const { labelsFile, runsFile } = await labelJob(reviews, key, 'dummy');
+    const { labelsFile, runsFile } = await labelJob(reviews, key, chooseLabeller('jev', 'dummy'));
     expect(runsFile.runs.map((r) => r.run)).toEqual([1, 2, 3]);
     expect(runsFile.runs[0]).not.toHaveProperty('labels');
     expect(runsFile.runs[1].labels![0].overall).toBe('neutral');
@@ -76,6 +76,24 @@ describe('labelling job', () => {
     // Run 2 says neutral, which the key does not have: a third class, with F1 0.
     expect(runsFile.runs.map((r) => r.macroF1.overall)).toEqual([1, 1 / 3, 1]);
     expect(runsFile.textsHash).toBe(labelsFile.textsHash);
+  });
+
+  it('runs the labeller it is given and saves its name and model, and only jev can be chosen by name', async () => {
+    const calls: string[] = [];
+    const fake: Labeller = {
+      name: 'fake',
+      model: 'fake-0.1',
+      ask: async (text) => {
+        calls.push(text);
+        return ['overall', ...aspects].map((field) => ({ field, label: 'positive', probability: 0.9 })) as Awaited<ReturnType<Labeller['ask']>>;
+      },
+    };
+    const { labelsFile, runsFile } = await labelJob(reviews, key, fake);
+    expect(calls).toHaveLength(6);
+    expect(labelsFile).toMatchObject({ labeller: 'fake', model: 'fake-0.1' });
+    expect(runsFile).toMatchObject({ labeller: 'fake', model: 'fake-0.1' });
+    expect(chooseLabeller('jev', 'dummy')).toMatchObject({ name: 'jev', model: 'jev-1.14.0' });
+    expect(() => chooseLabeller('typhoon', 'dummy')).toThrow('Unknown labeller "typhoon"');
   });
 
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -86,6 +104,6 @@ describe('labelling job', () => {
   ])('stops at %s, naming the run and review, and returns nothing to save', async (_, bad, message) => {
     // The last request: every earlier answer was good.
     cannedJev((n) => (n === 6 ? bad.clone() : undefined));
-    await expect(labelJob(reviews, key, 'dummy')).rejects.toThrow(new RegExp(`Run 3, review b: .*${message}`));
+    await expect(labelJob(reviews, key, chooseLabeller('jev', 'dummy'))).rejects.toThrow(new RegExp(`Run 3, review b: .*${message}`));
   });
 });
