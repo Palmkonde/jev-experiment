@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rebuildDb } from '../server/db.ts';
-import { chooseLabeller, handLabelProblems, labellerNames, savedFiles, textsHash } from './labeller.ts';
+import { chooseLabeller, handLabelProblems, labellerNames, savedFiles, textsHash, TYPHOON_PROMPTS } from './labeller.ts';
 
 const url = (path: string) => new URL(`../../${path}`, import.meta.url);
 const saved = existsSync(url('seed/review-labels.json'));
@@ -32,6 +32,7 @@ describe.skipIf(!made.length)("labellers' saved runs", () => {
     const rerun = `Re-run: node review-sentiment/label.js ${name}`;
     expect(saved.textsHash, `A review text changed since the labels were made. ${rerun}`).toBe(textsHash(reviews));
     expect(saved.model, `The labeller's model changed since the labels were made. ${rerun}`).toBe(chooseLabeller(name, undefined).model);
+    if (name === 'typhoon') expect(saved.prompts, `The prompts changed since the labels were made. ${rerun}`).toEqual(TYPHOON_PROMPTS);
   });
 });
 

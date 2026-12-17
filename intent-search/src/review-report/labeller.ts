@@ -91,7 +91,7 @@ export type Labeller = {
   ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }>;
 };
 // memoryBytes is what the server says the loaded model takes; digest names its build, from the publisher's model it was made from.
-// normaliser and maxLength are what WangchanBERTa's server does to a text before the model.
+// normaliser and maxLength are what WangchanBERTa's server does to a text before the model; prompts are Typhoon's.
 type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string; normaliser?: string; maxLength?: number; prompts?: typeof TYPHOON_PROMPTS };
 
 // Unloads first, so that the time is a whole load.
@@ -126,7 +126,7 @@ async function loadWangchanberta(): Promise<Loaded> {
 }
 
 // Jev's questions as text, each with a grammar that allows its answers only. Frozen: saved with every run.
-const TYPHOON_PROMPTS = Object.fromEntries(
+export const TYPHOON_PROMPTS = Object.fromEntries(
   Object.entries(LABEL_QUESTIONS).map(([field, { instructions, criteria }]) => [
     field,
     {
