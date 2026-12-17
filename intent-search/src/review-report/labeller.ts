@@ -6,6 +6,8 @@ import type { Field, HandLabels, Label } from '../lib/types.ts';
 import { score, type Labels } from './scoring.ts';
 
 const RUNS = 3;
+// Jev's published price: $0.042 per million input tokens, output free.
+const JEV_USD_PER_INPUT_TOKEN = 0.042 / 1e6;
 type Text = { id: string; text: string };
 export type Probabilities = { review_id: string; [field: string]: string | number };
 export type UnderCut = { review_id: string; field: Field; label: Label; probability: number };
@@ -27,20 +29,31 @@ export function handLabelProblems(underCut: UnderCut[], hand: HandLabels) {
 export async function askLabels(text: string, apiKey: string | undefined, questions = LABEL_QUESTIONS) {
   const response = await askJev({ model: LABEL_MODEL, state: { review: text }, questions }, apiKey);
   if (response?.model !== LABEL_MODEL) throw new Error(`Asked ${LABEL_MODEL}, answered by ${response?.model}`);
-  return Object.entries(questions).map(([field, { criteria }]) => {
+  const fields = Object.entries(questions).map(([field, { criteria }]) => {
     const { choice, probabilities } = response.answers?.[field] ?? {};
     const probability = probabilities?.[choice!];
     if (!choice || !(choice in criteria) || typeof probability !== 'number') throw new Error(`Jev's response has no ${field} label`);
     return { field: field as Field, label: choice as Label, probability };
   });
+  return { fields, inputTokens: response.usage?.input_tokens };
 }
 
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
-export type Labeller = { name: string; model: string; ask: (text: string) => Promise<Awaited<ReturnType<typeof askLabels>>> };
+// ask gives the fields' labels and what the call cost in US dollars.
+export type Labeller = { name: string; model: string; ask: (text: string) => Promise<{ fields: Awaited<ReturnType<typeof askLabels>>['fields']; costUsd: number }> };
 
 // Jev is the only labeller so far.
 const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
-  jev: (apiKey) => ({ name: 'jev', model: LABEL_MODEL, ask: (text) => askLabels(text, apiKey) }),
+  jev: (apiKey) => ({
+    name: 'jev',
+    model: LABEL_MODEL,
+    ask: async (text) => {
+      const { fields, inputTokens } = await askLabels(text, apiKey);
+      // The cost is recorded, so a reply that does not say what it cost is a failure.
+      if (typeof inputTokens !== 'number') throw new Error(`Jev's response has no input token count`);
+      return { fields, costUsd: inputTokens * JEV_USD_PER_INPUT_TOKEN };
+    },
+  }),
 };
 
 export function chooseLabeller(name: string, apiKey: string | undefined) {
@@ -53,15 +66,26 @@ async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
   const labels: Labels[] = [];
   const probabilities: Probabilities[] = [];
   const underCut: UnderCut[] = [];
+  const msPerReview: number[] = [];
+  const costs: number[] = [];
   for (const { id, text } of reviews) {
-    const fields = await labeller.ask(text).catch((err: Error) => {
+    const start = performance.now();
+    const { fields, costUsd } = await labeller.ask(text).catch((err: Error) => {
       throw new Error(`Run ${run}, review ${id}: ${err.message}`);
     });
+    msPerReview.push(performance.now() - start);
+    costs.push(costUsd);
     labels.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.label])) } as Labels);
     probabilities.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.probability])) });
     underCut.push(...fields.filter((f) => f.probability < LABEL_CUT).map((f) => ({ review_id: id, ...f })));
   }
-  return { labels, probabilities, underCut };
+  return { labels, probabilities, underCut, medianMsPerReview: median(msPerReview), costPerReview: costs.reduce((a, b) => a + b, 0) / costs.length };
+}
+
+function median(xs: number[]) {
+  const sorted = [...xs].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
 // Each table's macro-F1, by the table's name.
@@ -83,8 +107,10 @@ export async function labelJob(reviews: Text[], key: Labels[], labeller: Labelle
     // For the report page only. Run 1's labels are in the other file.
     runsFile: {
       ...made,
-      runs: runs.map(({ labels, probabilities }, i) => ({
+      runs: runs.map(({ labels, probabilities, medianMsPerReview, costPerReview }, i) => ({
         run: i + 1,
+        medianMsPerReview,
+        costPerReview,
         macroF1: macroF1(key, labels),
         ...(i > 0 && { labels, probabilities }),
       })),

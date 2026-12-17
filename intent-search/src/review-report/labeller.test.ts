@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseLabeller, labelJob, type Labeller } from './labeller.ts';
 import type { Labels } from './scoring.ts';
 
@@ -31,10 +31,16 @@ function cannedJev(broken: (n: number) => Response | undefined = () => undefined
         return [field, { type: 'choice', choice, probabilities: { [choice]: p } }];
       }),
     );
-    return broken(sent.length) ?? new Response(JSON.stringify({ model: 'jev-1.14.0', answers }));
+    // Each text takes as long as its length in ms (fake time), so a run's times are known.
+    vi.advanceTimersByTime(request.state.review.length);
+    return broken(sent.length) ?? new Response(JSON.stringify({ model: 'jev-1.14.0', answers, usage: { input_tokens: 1000, output_tokens: 0 } }));
   });
 }
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => vi.useFakeTimers({ toFake: ['performance'] }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('labelling job', () => {
   it('sends one request per review per run, 3 runs, with the text only and seven choice questions', async () => {
@@ -66,7 +72,7 @@ describe('labelling job', () => {
     cannedJev((n) => {
       if (n !== 3) return;
       const answers = Object.fromEntries(['overall', ...aspects].map((f) => [f, { choice: 'neutral', probabilities: { neutral: 0.7 } }]));
-      return new Response(JSON.stringify({ model: 'jev-1.14.0', answers }));
+      return new Response(JSON.stringify({ model: 'jev-1.14.0', answers, usage: { input_tokens: 1000 } }));
     });
     const { labelsFile, runsFile } = await labelJob(reviews, key, chooseLabeller('jev', 'dummy'));
     expect(runsFile.runs.map((r) => r.run)).toEqual([1, 2, 3]);
@@ -85,15 +91,33 @@ describe('labelling job', () => {
       model: 'fake-0.1',
       ask: async (text) => {
         calls.push(text);
-        return ['overall', ...aspects].map((field) => ({ field, label: 'positive', probability: 0.9 })) as Awaited<ReturnType<Labeller['ask']>>;
+        const fields = ['overall', ...aspects].map((field) => ({ field, label: 'positive', probability: 0.9 }));
+        return { fields, costUsd: 0.5 } as Awaited<ReturnType<Labeller['ask']>>;
       },
     };
     const { labelsFile, runsFile } = await labelJob(reviews, key, fake);
     expect(calls).toHaveLength(6);
     expect(labelsFile).toMatchObject({ labeller: 'fake', model: 'fake-0.1' });
     expect(runsFile).toMatchObject({ labeller: 'fake', model: 'fake-0.1' });
+    expect(runsFile.runs[0]!.costPerReview).toBe(0.5);
     expect(chooseLabeller('jev', 'dummy')).toMatchObject({ name: 'jev', model: 'jev-1.14.0' });
     expect(() => chooseLabeller('typhoon', 'dummy')).toThrow('Unknown labeller "typhoon"');
+  });
+
+  it('records, for each run, the median time per review and the cost per review', async () => {
+    cannedJev();
+    const { runsFile } = await labelJob(reviews, key, chooseLabeller('jev', 'dummy'));
+    // 'อร่อยมาก' is 8 characters and 'ส่งช้า' 6: the median of 8 and 6 ms. 1,000 input tokens at $0.042 per million.
+    for (const run of runsFile.runs) {
+      expect(run.medianMsPerReview).toBe(7);
+      expect(run.costPerReview).toBeCloseTo(4.2e-5, 10);
+    }
+  });
+
+  it('stops when Jev does not report its input tokens, since the cost would be unknown', async () => {
+    const answers = Object.fromEntries(['overall', ...aspects].map((f) => [f, { choice: 'positive', probabilities: { positive: 1 } }]));
+    vi.stubGlobal('fetch', async () => reply({ model: 'jev-1.14.0', answers }));
+    await expect(labelJob(reviews, key, chooseLabeller('jev', 'dummy'))).rejects.toThrow(/no input token count/);
   });
 
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });

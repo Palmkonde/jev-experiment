@@ -70,7 +70,7 @@ export async function wisesightJob(
   const worker = async () => {
     while (next < kept.length && !failed) {
       const i = next++;
-      const [overall] = await retried(() => askLabels(kept[i]!.text, apiKey, QUESTIONS), retryMs).catch((err: Error) => {
+      const { fields: [overall] } = await retried(() => askLabels(kept[i]!.text, apiKey, QUESTIONS), retryMs).catch((err: Error) => {
         failed = true;
         throw new Error(`Row ${kept[i]!.id}: ${err.message}`);
       });
