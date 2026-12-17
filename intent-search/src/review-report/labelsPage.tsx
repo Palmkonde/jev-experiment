@@ -18,7 +18,7 @@ type Wisesight = { dataset: string; split: string; revision: string; model: stri
 const WISESIGHT_NAMES = { systemone: 'SystemOne', wangchanberta: 'WangchanBERTa', typhoon: 'Typhoon 2.5 4B' };
 // What the WangchanBERTa checkpoint's card reports on wisesight, over four classes (question too).
 const CARD_MACRO_F1 = 0.645;
-// The setup check (#29): the same server on all 2,671 messages with its own four classes, run once on 2026-12-17. Not saved.
+// The setup check (#29), as printed by review-sentiment/wisesight-four-class.js on 2026-12-17.
 const FOUR_CLASS = { macroF1: 0.642, accuracy: '74.0%', cardAccuracy: '73.9%', questionF1: 0.46 };
 
 const SMALL_CLASS = 10;
@@ -95,8 +95,8 @@ export function LabelsPage() {
         </li>
       </ul>
       <p>
-        Not compared: a general LLM, OpenThai-SystemOne and WangchanBERTa were optional and none of them was run, so this page says nothing about how Jev
-        stands against them.
+        Not compared on these reviews: a general LLM, OpenThai-SystemOne and WangchanBERTa, which were optional. The sanity check at the end runs some other
+        labellers on public data only.
       </p>
 
       <h2>Macro-F1</h2>
@@ -242,7 +242,7 @@ function WisesightCheck({ saved }: { saved: Wisesight }) {
     { name: 'Majority class', labels: majorityLabels(dataKey) },
     { name: 'Word list', labels: labels(wordList) },
   ];
-  const others = Object.entries(WISESIGHT_NAMES).flatMap(([id, name]) => (compared[id]?.labels ? [{ name, labels: labels(compared[id].labels as Polarity[]) }] : []));
+  const others = Object.entries(WISESIGHT_NAMES).flatMap(([id, name]) => (compared[id]?.labels ? [{ name, labels: labels(compared[id].labels) }] : []));
   const [overall] = score(dataKey, floors, [{ name: 'Jev', labels: labels(jev) }, ...others]).tables;
   const wangchanberta = overall!.methods.find((m) => m.name === WISESIGHT_NAMES.wangchanberta);
   const { timing } = compared.typhoon ?? {};

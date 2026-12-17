@@ -2,6 +2,7 @@
 // Run by review-sentiment/wisesight.js. Not a gate: nothing here says whether Jev beats the baseline.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
+import type { Polarity } from '../lib/types.ts';
 import { wordListFloor, type WordList } from './floors.ts';
 import { askLabels, chooseLabeller, oneRun, textsHash, type Labeller } from './labeller.ts';
 
@@ -16,7 +17,7 @@ const ATTEMPTS = 4;
 
 // The labeller's overall question as frozen, with the "mixed" choice taken out: wisesight has no such class.
 const { mixed: _, ...criteria } = LABEL_QUESTIONS.overall!.criteria;
-const QUESTIONS = { overall: { ...LABEL_QUESTIONS.overall!, criteria } };
+export const QUESTIONS = { overall: { ...LABEL_QUESTIONS.overall!, criteria } };
 
 async function retried<T>(call: () => Promise<T>, retryMs: number): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -102,7 +103,7 @@ export async function wisesightJob(
 const MAX_PROJECTED_SECONDS = 3600;
 type Timing = { messages: number; seconds: number; projectedSeconds: number };
 // What is saved for one more labeller, besides what its load reported. labels is missing where the full run was skipped.
-export type WisesightRun = { model: string; textsHash: string; medianMsPerReview: number; timing?: Timing; labels?: string[] };
+export type WisesightRun = { model: string; textsHash: string; medianMsPerReview: number; timing?: Timing; labels?: Polarity[]; prompts?: unknown };
 
 // One more labeller over the messages Jev labelled: one run, one message at a time, all of it or nothing.
 // With timeFirst, that many messages, spread over the split, are timed first.

@@ -126,7 +126,7 @@ async function loadWangchanberta(): Promise<Loaded> {
 }
 
 // Jev's questions as text, each with a grammar that allows its answers only.
-const typhoonPrompts = (questions: Record<string, Question>) =>
+export const typhoonPrompts = (questions: Record<string, Question>) =>
   Object.fromEntries(
     Object.entries(questions).map(([field, { instructions, criteria }]) => [
       field,

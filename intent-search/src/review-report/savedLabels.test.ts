@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rebuildDb } from '../server/db.ts';
-import { chooseLabeller, handLabelProblems, labellerNames, savedFiles, textsHash, TYPHOON_PROMPTS } from './labeller.ts';
+import { chooseLabeller, handLabelProblems, labellerNames, savedFiles, textsHash, TYPHOON_PROMPTS, typhoonPrompts } from './labeller.ts';
+import { QUESTIONS as WISESIGHT_QUESTIONS } from './wisesight.ts';
 
 const url = (path: string) => new URL(`../../${path}`, import.meta.url);
 const saved = existsSync(url('seed/review-labels.json'));
@@ -43,6 +44,7 @@ describe('labellers’ saved wisesight runs', () => {
     const made = wisesight.compared[name];
     const rerun = `Re-run: node review-sentiment/wisesight.js ${name}`;
     expect(made.model, `The labeller's model changed. ${rerun}`).toBe(chooseLabeller(name, undefined).model);
+    if (name === 'typhoon') expect(made.prompts, `The prompts changed. ${rerun}`).toEqual(typhoonPrompts(WISESIGHT_QUESTIONS));
     // A run skipped for its projected time has no labels.
     if (made.labels) expect(made.labels, rerun).toHaveLength(wisesight.key.length);
   });

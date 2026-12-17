@@ -93,6 +93,6 @@ describe('labels page, from the saved files', () => {
   it('says the key is unchecked and which compared models are missing', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
-    expect(page).toContain('a general LLM, OpenThai-SystemOne and WangchanBERTa');
+    expect(page).toContain('Not compared on these reviews: a general LLM, OpenThai-SystemOne and WangchanBERTa');
   });
 });
