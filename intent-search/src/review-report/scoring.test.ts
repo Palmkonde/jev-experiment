@@ -181,3 +181,30 @@ describe('the paired verdict against Jev', () => {
     expect(of(score(key, [], [jev]), 'overall', 'Jev')).not.toHaveProperty('vsJev');
   });
 });
+
+// A labeller that answers the overall field only (WangchanBERTa has no aspects and never says mixed).
+describe('a labeller that answers the overall field only', () => {
+  const m = 'not_mentioned' as const;
+  const none = { taste: m, delivery_speed: m, packaging: m, price: m, portion: m, order_accuracy: m };
+  const key = rows('positive', 'mixed', 'negative', 'neutral', 'positive').map((r) => ({ ...r, ...none }));
+  const jev = { name: 'Jev', labels: key };
+  const overallOnly = { name: 'Overall only', labels: rows('positive', 'neutral', 'negative', 'neutral', 'negative') };
+  const report = score(key, [], [jev, overallOnly], { jev: 'Jev' });
+
+  it('is scored on the overall table and left out of the aspect tables, mixed reviews counted wrong', () => {
+    expect(report.tables.filter((t) => t.methods.some((m) => m.name === 'Overall only')).map((t) => t.field)).toEqual(['overall']);
+    expect(of(report, 'overall', 'Overall only').macroF1).toBeCloseTo((2 / 3 + 2 / 3 + 2 / 3 + 0) / 4, 10);
+    expect(of(report, 'overall', 'Overall only').vsJev).toBeDefined();
+  });
+
+  it('also gets a three-class score on the reviews whose key is not mixed', () => {
+    const { reviews, macroF1 } = of(report, 'overall', 'Overall only').threeClass;
+    expect(reviews).toBe(4);
+    expect(macroF1).toBeCloseTo(7 / 9, 10);
+  });
+
+  it('gives the footnote to no labeller that answers aspects, and to no floor', () => {
+    expect(of(report, 'overall', 'Jev')).not.toHaveProperty('threeClass');
+    expect(of(score(key, [overallOnly]), 'overall', 'Overall only')).not.toHaveProperty('threeClass');
+  });
+});

@@ -82,6 +82,9 @@ export function score(key: Labels[], floors: Method[], compared: Method[] = [], 
           return { label, f1: f1(tp, predicted, support), tp, predicted, support };
         });
       const byClass = count(everyReview);
+      // The footnote for a labeller that answers the overall field only (it cannot say mixed): the reviews whose key is not mixed.
+      const unmixed = everyReview.filter((i) => key[i]!.overall !== 'mixed');
+      const threeClass = field === 'overall' && !floor && !answers(rows, ASPECTS, name) ? { reviews: unmixed.length, macroF1: macroF1Of(count(unmixed), keyOnly) } : undefined;
       const samples = draws.map((draw) => {
         const counts = count(draw);
         // A draw with none of a class has no recall for it.
@@ -94,6 +97,7 @@ export function score(key: Labels[], floors: Method[], compared: Method[] = [], 
         macroF1: macroF1Of(byClass, keyOnly),
         ...interval(samples.map((s) => s.macroF1)),
         mention: field === 'overall' ? null : mention(key, rows, fields),
+        ...(threeClass && { threeClass }),
         samples,
       };
     });
