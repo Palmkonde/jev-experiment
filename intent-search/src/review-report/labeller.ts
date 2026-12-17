@@ -40,7 +40,8 @@ export async function askLabels(text: string, apiKey: string | undefined, questi
 
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
 // ask gives the fields' labels and what the call cost in US dollars.
-export type Labeller = { name: string; model: string; ask: (text: string) => Promise<{ fields: Awaited<ReturnType<typeof askLabels>>['fields']; costUsd: number }> };
+export type LabelledFields = Awaited<ReturnType<typeof askLabels>>['fields'];
+export type Labeller = { name: string; model: string; ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }> };
 
 // Jev is the only labeller so far.
 const labellers: Record<string, (apiKey: string | undefined) => Labeller> = {
