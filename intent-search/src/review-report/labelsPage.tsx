@@ -2,7 +2,7 @@
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
-import { existsApp, handLabels, jsonApp, jsonlApp } from './files.ts';
+import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
 import { score, type Labels, type Method } from './scoring.ts';
@@ -52,11 +52,8 @@ export function LabelsPage() {
   const { tables } = score(key, floors, methods.slice(floors.length));
   // Scored now from each run's labels, not read from a saved score, so a corrected key moves this table with the others.
   const { tables: runTables } = score(key, [], runs.map(({ run, labels }) => ({ name: `Run ${run}`, labels: run === 1 ? jev.labels : labels! })));
-  // The other labellers' runs on these reviews, where they have been made.
-  const others: Method[] = Object.entries(WISESIGHT_NAMES).flatMap(([id, name]) => {
-    const file = `review-sentiment/${id}-labels.json`;
-    return existsApp(file) ? [{ name, labels: jsonApp<SavedLabels>(file).labels }] : [];
-  });
+  // The other labellers' saved runs on these reviews. A missing file throws: the table must not quietly drop a labeller.
+  const others: Method[] = Object.entries(WISESIGHT_NAMES).map(([id, name]) => ({ name, labels: jsonApp<SavedLabels>(`review-sentiment/${id}-labels.json`).labels }));
   const compared = [...methods.slice(floors.length), ...others];
   const ruleProps = {
     names: compared.map((m) => m.name),
