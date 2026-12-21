@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { pickDefault } from './defaultLabeller.ts';
+import { ASPECTS } from '../lib/constants.ts';
+import { noClearDifferenceIn, pickDefault } from './defaultLabeller.ts';
+import { score, type Labels } from './scoring.ts';
 
 const a = (over: object) => ({ name: 'A', qualifies: true, macroF1: 0.9, medianMs: 300, costPerReview: 0.0001, ...over });
 
@@ -32,5 +34,22 @@ describe('pickDefault', () => {
   it('puts a labeller with no measured cost behind one with a cost', () => {
     const pick = pickDefault([a({ costPerReview: undefined }), a({ name: 'B', costPerReview: 0.5 })], new Set(['B']));
     expect(pick.name).toBe('B');
+  });
+});
+
+describe('noClearDifferenceIn', () => {
+  // 20 reviews. The leader is exact; "Same" copies it; "Worse" says positive everywhere; "Overall only" is exact on the overall polarity alone.
+  const rows = (label: (i: number) => string) =>
+    Array.from({ length: 20 }, (_, i) => ({ review_id: `r${i}`, overall: label(i), ...Object.fromEntries(ASPECTS.map((x) => [x, label(i)])) }) as Labels);
+  const key = rows((i) => (i % 2 ? 'positive' : 'negative'));
+  const tables = score(key, [], [
+    { name: 'Leader', labels: key },
+    { name: 'Same', labels: key },
+    { name: 'Worse', labels: rows(() => 'positive') },
+    { name: 'Overall only', labels: key.map(({ review_id, overall }) => ({ review_id, overall })) },
+  ], { jev: 'Leader', labelSet: 'key-only' }).tables;
+
+  it('counts an interval that includes 0 as no clear difference, and only in every headline table the labeller has', () => {
+    expect([...noClearDifferenceIn(tables)].sort()).toEqual(['Overall only', 'Same']);
   });
 });

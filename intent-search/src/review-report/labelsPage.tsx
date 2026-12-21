@@ -2,7 +2,7 @@
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
-import { pickDefault } from './defaultLabeller.ts';
+import { leaderOf, noClearDifferenceIn, pickDefault } from './defaultLabeller.ts';
 import { failures, type Cells } from './failures.ts';
 import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
@@ -73,18 +73,17 @@ export function LabelsPage() {
     ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
   );
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
-  // A labeller qualifies when it beats the strongest simple method in the overall table and the pooled aspects table, those it has.
-  const headline = comparison.filter((t) => t.field === 'overall' || t.field === 'pooled');
+  // A labeller qualifies when it beats the strongest simple method in the overall table, and in the pooled aspects table if it has one.
+  const beats = (field: string, name: string) => comparison.find((t) => t.field === field)!.methods.find((m) => m.name === name)?.verdict?.beats;
   const candidates = compared.map(({ name }) => ({
     name,
-    qualifies: headline.flatMap((t) => t.methods.filter((m) => m.name === name)).every((m) => m.verdict?.beats),
+    qualifies: !!beats('overall', name) && beats('pooled', name) !== false,
     macroF1: macroOf(comparison, 'overall', name)!,
     ...speed[name],
   }));
-  const leader = candidates.filter((c) => c.qualifies).sort((a, b) => b.macroF1 - a.macroF1)[0];
+  const leader = leaderOf(candidates);
   // Close calls are against the leader, so score again with the leader as the one compared against.
-  const againstLeader = leader ? score(key, floors, compared, { jev: leader.name, labelSet: 'key-only' }).tables : comparison;
-  const noClearDifference = new Set(againstLeader.find((t) => t.field === 'overall')!.methods.filter((m) => m.vsJev?.outcome === 'no clear difference').map((m) => m.name));
+  const noClearDifference = noClearDifferenceIn(leader ? score(key, floors, compared, { jev: leader.name, labelSet: 'key-only' }).tables : []);
   const pick = pickDefault(candidates, noClearDifference);
   const ruleProps = {
     names: compared.map((m) => m.name),
