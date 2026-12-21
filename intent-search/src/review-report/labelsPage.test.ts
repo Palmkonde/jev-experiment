@@ -32,24 +32,25 @@ describe('verdict', () => {
 });
 
 describe('label-set rules', () => {
-  // The key has positive and negative only. This Jev says positive and neutral, never negative.
-  const jevSaysNeutral = rows((i) => (i % 2 ? 'positive' : 'neutral'));
-  const both = (jev: typeof key) => ({
-    today: score(key, [], [{ name: 'Jev', labels: jev }]).tables,
-    keyOnly: score(key, [], [{ name: 'Jev', labels: jev }], { labelSet: 'key-only' }).tables,
+  // The key has positive and negative only. This labeller says positive and neutral, never negative.
+  const saysNeutral = rows((i) => (i % 2 ? 'positive' : 'neutral'));
+  const overallOnly = key.map(({ review_id, overall }) => ({ review_id, overall }));
+  const methods = [{ name: 'Jev', labels: saysNeutral }, { name: 'Exact', labels: key }, { name: 'Overall only', labels: overallOnly }];
+  const props = {
+    names: methods.map((m) => m.name),
+    today: score(key, [], methods).tables,
+    keyOnly: score(key, [], methods, { labelSet: 'key-only' }).tables,
+  };
+
+  it('shows every labeller’s macro-F1 under both rules, one pair of columns each', () => {
+    const page = text(createElement(LabelSetRules, props));
+    // Positive F1 1, negative F1 0: key-only averages those two (0.50); today's rule also averages the neutral it says, F1 0 (0.33).
+    expect(page).toMatch(/Overall 0\.33 0\.50 1\.00 1\.00 1\.00 1\.00/);
+    expect(page).toMatch(/All six aspects pooled 0\.33 0\.50 1\.00 1\.00 – –/);
   });
 
-  it('shows Jev\'s macro-F1 in every table under both rules, with the gap between them', () => {
-    const page = text(createElement(LabelSetRules, both(jevSaysNeutral)));
-    expect(page).toContain('Overall');
-    expect(page).toContain('All six aspects pooled');
-    // Positive F1 1, negative F1 0: key-only averages those two (0.50); today's rule also averages the neutral Jev says, F1 0 (0.33).
-    expect(page).toMatch(/Overall 0\.33 0\.50 0\.17/);
-    expect((page.match(/ Overall /g) ?? []).length).toBe(1);
-  });
-
-  it('shows a gap of 0.00 when Jev says only classes the key has', () => {
-    expect(text(createElement(LabelSetRules, both(key)))).toMatch(/Overall 1\.00 1\.00 0\.00/);
+  it('shows – for the aspects of a labeller that only gives the overall polarity', () => {
+    expect(text(createElement(LabelSetRules, props))).toMatch(/Taste 0\.33 0\.50 1\.00 1\.00 – –/);
   });
 });
 
@@ -112,9 +113,12 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('5 labels in 4 reviews of the key were changed after Jev’s results were known');
   });
 
-  it('says the key is unchecked and which compared models are missing', () => {
+  it('says the key is unchecked and that the other labellers have no verdict yet', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
-    expect(page).toContain('Not compared on these reviews: a general LLM, OpenThai-SystemOne and WangchanBERTa');
+    expect(page).toContain('scored on these reviews only in the table of label-set rules below, with no verdict yet');
+    // The saved runs of the three labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon), WangchanBERTa with no aspect scores.
+    expect(page).toMatch(/Overall \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d/);
+    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – – \d\.\d\d \d\.\d\d/);
   });
 });

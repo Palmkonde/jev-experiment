@@ -2,7 +2,7 @@
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
-import { handLabels, jsonApp, jsonlApp } from './files.ts';
+import { existsApp, handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
 import { score, type Labels, type Method } from './scoring.ts';
@@ -52,7 +52,17 @@ export function LabelsPage() {
   const { tables } = score(key, floors, methods.slice(floors.length));
   // Scored now from each run's labels, not read from a saved score, so a corrected key moves this table with the others.
   const { tables: runTables } = score(key, [], runs.map(({ run, labels }) => ({ name: `Run ${run}`, labels: run === 1 ? jev.labels : labels! })));
-  const keyOnlyTables = score(key, floors, methods.slice(floors.length), { labelSet: 'key-only' }).tables;
+  // The other labellers' runs on these reviews, where they have been made.
+  const others: Method[] = Object.entries(WISESIGHT_NAMES).flatMap(([id, name]) => {
+    const file = `review-sentiment/${id}-labels.json`;
+    return existsApp(file) ? [{ name, labels: jsonApp<SavedLabels>(file).labels }] : [];
+  });
+  const compared = [...methods.slice(floors.length), ...others];
+  const ruleProps = {
+    names: compared.map((m) => m.name),
+    today: score(key, [], compared).tables,
+    keyOnly: score(key, [], compared, { labelSet: 'key-only' }).tables,
+  };
   const aspectTables = tables.filter((t) => t.field !== 'overall');
 
   return (
@@ -96,8 +106,8 @@ export function LabelsPage() {
         </li>
       </ul>
       <p>
-        Not compared on these reviews: a general LLM, OpenThai-SystemOne and WangchanBERTa, which were optional. The sanity check at the end runs some other
-        labellers on public data only.
+        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B and WangchanBERTa) are scored on these reviews only in the table of label-set rules below, with
+        no verdict yet. The sanity check at the end runs them on public data too.
       </p>
 
       <h2>Macro-F1</h2>
@@ -130,7 +140,7 @@ export function LabelsPage() {
       </div>
       <p>– : stars only labels no aspects.</p>
 
-      <LabelSetRules today={tables} keyOnly={keyOnlyTables} />
+      <LabelSetRules {...ruleProps} />
 
       <h2>The 3 runs</h2>
       <p>
@@ -197,27 +207,30 @@ export function LabelsPage() {
   );
 }
 
-const jevMacro = (tables: Table[], field: string) => tables.find((t) => t.field === field)!.methods.find((m) => m.name === 'Jev')!.macroF1;
+const macroOf = (tables: Table[], field: string, name: string) => tables.find((t) => t.field === field)!.methods.find((m) => m.name === name)?.macroF1;
+const scoreOrDash = (v: number | undefined) => (v === undefined ? '–' : twoDecimals(v));
 
-// Jev alone under both ways of choosing which polarities are averaged (spec #25, issue #35), so the author can pick one rule.
-export function LabelSetRules({ today, keyOnly }: { today: Table[]; keyOnly: Table[] }) {
+// Each labeller alone under both ways of choosing which polarities are averaged (#35 chose key-only, #38 shows what the other rule would have said).
+export function LabelSetRules({ names, today, keyOnly }: { names: string[]; today: Table[]; keyOnly: Table[] }) {
   return (
     <>
-      <h2>Which polarities are averaged: Jev under both rules</h2>
+      <h2>Which polarities are averaged: each labeller under both rules</h2>
       <p>
-        Today’s rule averages the polarities that the key or the method uses. The other, key-only, averages only those the key has: a polarity the key has
-        and the method never says still counts as 0, but one the method says and the key lacks does not. Only Jev’s scores are shown.
+        Today’s rule averages the polarities that the key or the labeller uses. Key-only, the one chosen, averages only those the key has: a polarity the key
+        has and the labeller never says still counts as 0, but one the labeller says and the key lacks does not. Only macro-F1 is shown, with no verdict. –
+        : the labeller gives no polarity for that table.
       </p>
       <div className="scores">
         <table>
-          <Head columns={['Table', 'Today’s rule', 'Key-only', 'Key-only minus today’s']} />
+          <Head columns={['Table', ...names.flatMap((n) => [`${n}, today’s`, `${n}, key-only`])]} />
           <tbody>
             {today.map(({ field }) => (
               <tr key={field}>
                 <th scope="row">{displayName(field)}</th>
-                <td>{twoDecimals(jevMacro(today, field))}</td>
-                <td>{twoDecimals(jevMacro(keyOnly, field))}</td>
-                <td>{(Number(twoDecimals(jevMacro(keyOnly, field))) - Number(twoDecimals(jevMacro(today, field)))).toFixed(2)}</td>
+                {names.flatMap((n) => [
+                  <td key={`${n} today`}>{scoreOrDash(macroOf(today, field, n))}</td>,
+                  <td key={`${n} key-only`}>{scoreOrDash(macroOf(keyOnly, field, n))}</td>,
+                ])}
               </tr>
             ))}
           </tbody>

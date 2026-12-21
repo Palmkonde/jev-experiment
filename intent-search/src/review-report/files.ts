@@ -15,6 +15,7 @@ export function writeWhole(files: [URL, string][]) {
 const appPath = (file: string) => resolve(/*turbopackIgnore: true*/ process.cwd(), file);
 export const readApp = (file: string) => readFileSync(appPath(file), 'utf8');
 export const jsonlApp = <T,>(file: string) => parseJsonl<T>(readApp(file));
+export const existsApp = (file: string) => existsSync(appPath(file));
 export const jsonApp = <T,>(file: string): T => JSON.parse(readApp(file));
 // The person writes this file by hand: none until they have started.
 export const handLabels = (): HandLabels => {
