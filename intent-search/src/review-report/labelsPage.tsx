@@ -64,6 +64,14 @@ export function LabelsPage() {
     { name: 'Jev', runs: [jev.labels, ...runs.flatMap((r) => (r.labels ? [r.labels] : []))] },
     ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => runsOf(id, name, others.find((o) => o.name === name)!.labels)),
   ];
+  // Jev's runs were saved before time and cost were recorded, so it has none.
+  const speed: Speed = Object.fromEntries(
+    Object.keys(WISESIGHT_NAMES).map((id) => {
+      const { medianMsPerReview, costPerReview } = jsonApp<{ medianMsPerReview: number; costPerReview: number }>(`review-sentiment/${id}-labels.json`);
+      return [WISESIGHT_NAMES[id as keyof typeof WISESIGHT_NAMES], { medianMs: medianMsPerReview, costPerReview }];
+    }),
+  );
+  const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
   const ruleProps = {
     names: compared.map((m) => m.name),
     today: score(key, [], compared).tables,
@@ -112,8 +120,8 @@ export function LabelsPage() {
         </li>
       </ul>
       <p>
-        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B and WangchanBERTa) are scored on these reviews only in the table of label-set rules below, with
-        no verdict yet. The sanity check at the end runs them on public data too.
+        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity check at the
+        end runs them on public data too.
       </p>
 
       <h2>Macro-F1</h2>
@@ -147,6 +155,8 @@ export function LabelsPage() {
       <p>– : stars only labels no aspects.</p>
 
       <LabelSetRules {...ruleProps} />
+
+      <Comparison tables={comparison} speed={speed} />
 
       <WhereTheyFail answerKey={key} labellers={labellers} />
 
@@ -239,6 +249,80 @@ export function LabelSetRules({ names, today, keyOnly }: { names: string[]; toda
                   <td key={`${n} today`}>{scoreOrDash(macroOf(today, field, n))}</td>,
                   <td key={`${n} key-only`}>{scoreOrDash(macroOf(keyOnly, field, n))}</td>,
                 ])}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+// Each labeller's median time and cost per review, measured on one Mac. Jev's runs were saved before these were recorded.
+export type Speed = Record<string, { medianMs?: number; costPerReview?: number }>;
+const time = (ms?: number) => (ms === undefined ? 'not measured' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
+const per1000 = (cost?: number) => (cost === undefined ? 'not measured' : `$${(cost * 1000).toFixed(2)}`);
+
+// Every other labeller against Jev (#30), scored under key-only with the floors as context, then the summary. `tables` come from score(..., { jev: 'Jev' }).
+export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed }) {
+  const others = tables[0]!.methods.filter((m) => !m.floor && m.name !== 'Jev');
+  const method = (t: Table, name: string) => t.methods.find((m) => m.name === name);
+  const threeClass = others.flatMap((m) => (m.threeClass ? [{ name: m.name, ...m.threeClass }] : []));
+  const summary = [tables[0]!.methods.find((m) => m.name === 'Jev')!, ...others].map((m) => m.name);
+  return (
+    <>
+      <h2>Each labeller against Jev</h2>
+      <p>
+        Scored under key-only. Each cell is the labeller’s macro-F1 minus Jev’s, with a 95% paired-bootstrap interval, and what it says: “clearly better” or
+        “clearly worse” only where the interval is above or below 0, and “no clear difference” where it includes 0. The strongest simple method is context.
+        – : the labeller gives no polarity for that table.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Table', 'Jev', 'Strongest simple method', ...others.map((m) => m.name)]} />
+          <tbody>
+            {tables.map((t) => {
+              const jev = method(t, 'Jev')!;
+              const floor = t.methods.find((m) => m.name === t.strongestFloor)!;
+              return (
+                <tr key={t.field}>
+                  <th scope="row">{displayName(t.field)}</th>
+                  <td>{twoDecimals(jev.macroF1)}</td>
+                  <td>{floor.name} {twoDecimals(floor.macroF1)}</td>
+                  {others.map(({ name }) => {
+                    const m = method(t, name);
+                    const v = m?.vsJev;
+                    if (!m || !v) return <td key={name}>–</td>;
+                    const worse = v.worseRecall.length ? `, clearly worse at finding ${v.worseRecall.join(' and ')}` : '';
+                    return <td key={name}>{twoDecimals(m.macroF1 - jev.macroF1)} ({twoDecimals(v.low)} to {twoDecimals(v.high)}) {v.outcome}{worse}</td>;
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {threeClass.map((m) => (
+        <p key={m.name}>
+          {m.name} cannot say mixed. On the {m.reviews} reviews whose key is not mixed, its overall macro-F1 is {twoDecimals(m.macroF1)}.
+        </p>
+      ))}
+
+      <h2>Summary</h2>
+      <p>
+        Quality is macro-F1 under key-only, from run 1. Time is the median per review on one Mac (Apple M2, 16 GB). Cost is per 1,000 reviews. Local hardware
+        is not counted, so a local model costs $0.00.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Labeller', 'Overall', 'All six aspects pooled', 'Median time per review', 'Cost per 1,000 reviews']} />
+          <tbody>
+            {summary.map((name) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                {(['overall', 'pooled'] as const).map((field) => <td key={field}>{scoreOrDash(method(tables.find((t) => t.field === field)!, name)?.macroF1)}</td>)}
+                <td>{time(speed[name]?.medianMs)}</td>
+                <td>{per1000(speed[name]?.costPerReview)}</td>
               </tr>
             ))}
           </tbody>

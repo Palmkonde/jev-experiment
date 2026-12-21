@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LabelSetRules, LabelsPage, UnderCutFields, Verdict, WhereTheyFail } from './labelsPage.tsx';
+import { Comparison, LabelSetRules, LabelsPage, UnderCutFields, Verdict, WhereTheyFail } from './labelsPage.tsx';
 import { ASPECTS } from '../lib/constants.ts';
 import { score, type Labels } from './scoring.ts';
 
@@ -139,14 +139,43 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('5 labels in 4 reviews of the key were changed after Jev’s results were known');
   });
 
-  it('says the key is unchecked and that the other labellers have no verdict yet', () => {
+  it('says the key is unchecked and that the other labellers are compared with Jev below', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
-    expect(page).toContain('scored on these reviews only in the table of label-set rules below, with no verdict yet');
+    expect(page).toContain('compared with Jev in the table of verdicts below');
     // Where each labeller fails: a run table row for all four, three runs each.
     for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
     // The saved runs of the three labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon), WangchanBERTa with no aspect scores.
     expect(page).toMatch(/Overall \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d/);
     expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – – \d\.\d\d \d\.\d\d/);
+    // The summary has a row for each of the four labellers, with Jev's time and cost not measured.
+    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d not measured not measured SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00/);
+    expect(page).toMatch(/WangchanBERTa cannot say mixed/);
+  });
+});
+
+describe('comparison with Jev', () => {
+  const overallOnly = (labels: typeof key) => labels.map(({ review_id, overall }) => ({ review_id, overall }));
+  // Jev is exact. "Worse" says positive everywhere. "Same" copies Jev. "Classifier" gives the overall polarity only, exact.
+  const methods = [{ name: 'Jev', labels: key }, { name: 'Worse', labels: alwaysPositive }, { name: 'Same', labels: key }, { name: 'Classifier', labels: overallOnly(key) }];
+  const { tables } = score(key, [{ name: 'Word list', labels: alwaysPositive }], methods, { jev: 'Jev', labelSet: 'key-only' });
+  const speed = { Jev: {}, Worse: { medianMs: 2100, costPerReview: 0 }, Same: { medianMs: 30, costPerReview: 0.00002 }, Classifier: { medianMs: 8600, costPerReview: 0 } };
+  const page = text(createElement(Comparison, { tables, speed }));
+
+  it('gives each labeller a verdict against Jev in every table, with "no clear difference" and never "tie"', () => {
+    expect(page).toMatch(/Overall 1\.00 Word list 0\.33 -0\.67 \(-0\.\d\d to -0\.\d\d\) clearly worse, clearly worse at finding negative 0\.00 \(0\.00 to 0\.00\) no clear difference 0\.00 \(0\.00 to 0\.00\) no clear difference/);
+    expect(page).toMatch(/Taste 1\.00 Word list 0\.33 -0\.67 .* clearly worse .* no clear difference –/);
+    expect(page).not.toMatch(/\btie\b/i);
+  });
+
+  it('footnotes the overall score of a labeller that cannot say mixed, on the reviews whose key is not mixed', () => {
+    expect(page).toMatch(/Classifier cannot say mixed.*20 reviews.*1\.00/);
+  });
+
+  it('ends in a summary of quality, median time and cost per 1,000 reviews, saying local hardware is left out', () => {
+    expect(page).toMatch(/Worse 0\.33 0\.33 2\.1 s \$0\.00/);
+    expect(page).toMatch(/Same 1\.00 1\.00 30 ms \$0\.02/);
+    expect(page).toMatch(/Jev 1\.00 1\.00 not measured not measured/);
+    expect(page).toContain('Local hardware is not counted');
   });
 });
