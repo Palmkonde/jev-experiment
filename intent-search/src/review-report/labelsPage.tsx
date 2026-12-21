@@ -293,7 +293,7 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
                     const m = method(t, name);
                     const v = m?.vsJev;
                     if (!m || !v) return <td key={name}>–</td>;
-                    const worse = v.worseRecall.length ? `, clearly worse at finding ${v.worseRecall.join(' and ')}` : '';
+                    const worse = v.worseRecall.length ? `; clearly worse at finding ${v.worseRecall.join(' and ')}` : '';
                     return <td key={name}>{twoDecimals(m.macroF1 - jev.macroF1)} ({twoDecimals(v.low)} to {twoDecimals(v.high)}) {v.outcome}{worse}</td>;
                   })}
                 </tr>
@@ -310,7 +310,7 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
 
       <h2>Summary</h2>
       <p>
-        Quality is macro-F1 under key-only, from run 1. Time is the median per review on one Mac (Apple M2, 16 GB). Cost is per 1,000 reviews. Local hardware
+        Quality is macro-F1 under key-only, from run 1; the run-to-run table above shows how far each labeller moves. Time is the median per review on one Mac (Apple M2, 16 GB). Cost is per 1,000 reviews. Local hardware
         is not counted, so a local model costs $0.00.
       </p>
       <div className="scores">
@@ -320,7 +320,7 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
             {summary.map((name) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
-                {(['overall', 'pooled'] as const).map((field) => <td key={field}>{scoreOrDash(method(tables.find((t) => t.field === field)!, name)?.macroF1)}</td>)}
+                {(['overall', 'pooled'] as const).map((field) => <td key={field}>{scoreOrDash(macroOf(tables, field, name))}</td>)}
                 <td>{time(speed[name]?.medianMs)}</td>
                 <td>{per1000(speed[name]?.costPerReview)}</td>
               </tr>

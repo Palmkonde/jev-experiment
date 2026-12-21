@@ -163,7 +163,7 @@ describe('comparison with Jev', () => {
   const page = text(createElement(Comparison, { tables, speed }));
 
   it('gives each labeller a verdict against Jev in every table, with "no clear difference" and never "tie"', () => {
-    expect(page).toMatch(/Overall 1\.00 Word list 0\.33 -0\.67 \(-0\.\d\d to -0\.\d\d\) clearly worse, clearly worse at finding negative 0\.00 \(0\.00 to 0\.00\) no clear difference 0\.00 \(0\.00 to 0\.00\) no clear difference/);
+    expect(page).toMatch(/Overall 1\.00 Word list 0\.33 -0\.67 \(-0\.\d\d to -0\.\d\d\) clearly worse; clearly worse at finding negative 0\.00 \(0\.00 to 0\.00\) no clear difference 0\.00 \(0\.00 to 0\.00\) no clear difference/);
     expect(page).toMatch(/Taste 1\.00 Word list 0\.33 -0\.67 .* clearly worse .* no clear difference –/);
     expect(page).not.toMatch(/\btie\b/i);
   });
