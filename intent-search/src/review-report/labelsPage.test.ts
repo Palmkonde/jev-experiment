@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LabelsPage, UnderCutFields, Verdict } from './labelsPage.tsx';
+import { LabelSetRules, LabelsPage, UnderCutFields, Verdict } from './labelsPage.tsx';
 import { ASPECTS } from '../lib/constants.ts';
 import { score, type Labels } from './scoring.ts';
 
@@ -28,6 +28,28 @@ describe('verdict', () => {
     const page = verdict(key);
     expect(page).toContain('Jev beats the baseline in all 8 tables');
     expect(page).not.toContain('not beaten');
+  });
+});
+
+describe('label-set rules', () => {
+  // Jev never says negative, so macro-F1 averages {positive, negative} under today's rule and under key-only alike; with 'neutral' said, the rules differ.
+  const jevSaysNeutral = rows((i) => (i % 2 ? 'positive' : 'neutral'));
+  const both = (jev: typeof key) => ({
+    today: score(key, [], [{ name: 'Jev', labels: jev }]).tables,
+    keyOnly: score(key, [], [{ name: 'Jev', labels: jev }], { labelSet: 'key-only' }).tables,
+  });
+
+  it('shows Jev\'s macro-F1 in every table under both rules, with the gap between them', () => {
+    const page = text(createElement(LabelSetRules, both(jevSaysNeutral)));
+    expect(page).toContain('Overall');
+    expect(page).toContain('All six aspects pooled');
+    // Key has positive and negative only: today's rule also averages the neutral Jev says (F1 0), so it is lower by a third.
+    expect(page).toMatch(/Overall 0\.\d\d 0\.\d\d 0\.\d\d/);
+    expect((page.match(/ Overall /g) ?? []).length).toBe(1);
+  });
+
+  it('shows a gap of 0.00 when Jev says only classes the key has', () => {
+    expect(text(createElement(LabelSetRules, both(key)))).toMatch(/Overall 1\.00 1\.00 0\.00/);
   });
 });
 

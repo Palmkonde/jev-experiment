@@ -52,6 +52,7 @@ export function LabelsPage() {
   const { tables } = score(key, floors, methods.slice(floors.length));
   // Scored now from each run's labels, not read from a saved score, so a corrected key moves this table with the others.
   const { tables: runTables } = score(key, [], runs.map(({ run, labels }) => ({ name: `Run ${run}`, labels: run === 1 ? jev.labels : labels! })));
+  const keyOnlyTables = score(key, floors, methods.slice(floors.length), { labelSet: 'key-only' }).tables;
   const aspectTables = tables.filter((t) => t.field !== 'overall');
 
   return (
@@ -129,6 +130,8 @@ export function LabelsPage() {
       </div>
       <p>– : stars only labels no aspects.</p>
 
+      <LabelSetRules today={tables} keyOnly={keyOnlyTables} />
+
       <h2>The 3 runs</h2>
       <p>
         {jev.model} labelled the whole set {runs.length} times. Each run’s macro-F1, and the spread: the highest minus the lowest. Where a polarity has only
@@ -191,6 +194,36 @@ export function LabelsPage() {
 
       <WisesightCheck saved={jsonApp<Wisesight>('review-sentiment/wisesight.json')} />
     </main>
+  );
+}
+
+const jevMacro = (tables: Table[], field: string) => tables.find((t) => t.field === field)!.methods.find((m) => m.name === 'Jev')!.macroF1;
+
+// Jev alone under both ways of choosing which polarities are averaged (spec #25, issue #35), so the author can pick one rule.
+export function LabelSetRules({ today, keyOnly }: { today: Table[]; keyOnly: Table[] }) {
+  return (
+    <>
+      <h2>Which polarities are averaged: Jev under both rules</h2>
+      <p>
+        Today’s rule averages the polarities that the key or the method uses. The other, key-only, averages only those the key has: a polarity the key has
+        and the method never says still counts as 0, but one the method says and the key lacks does not. Only Jev’s scores are shown.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Table', 'Today’s rule', 'Key-only', 'Key-only minus today’s']} />
+          <tbody>
+            {today.map(({ field }) => (
+              <tr key={field}>
+                <th scope="row">{displayName(field)}</th>
+                <td>{twoDecimals(jevMacro(today, field))}</td>
+                <td>{twoDecimals(jevMacro(keyOnly, field))}</td>
+                <td>{twoDecimals(jevMacro(keyOnly, field) - jevMacro(today, field))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
