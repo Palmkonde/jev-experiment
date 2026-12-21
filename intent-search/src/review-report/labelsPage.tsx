@@ -256,10 +256,14 @@ const spread = (values: number[]) => twoDecimals(Math.max(...values) - Math.min(
 export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; labellers: { name: string; runs: Labels[][] }[] }) {
   const first = labellers.map(({ name, runs }) => ({ name, ...failures(answerKey, runs[0]!) }));
   const cases: Record<string, string> = { ...CASES, none: 'No planted case' };
+  if (new Set(labellers.map((l) => l.runs.length)).size > 1) throw new Error('The labellers have different numbers of runs');
   const scored = labellers.map(({ name, runs }) => {
     const { tables } = score(answerKey, [], runs.map((labels, i) => ({ name: `Run ${i + 1}`, labels })), { labelSet: 'key-only' });
-    const of = (field: string) => tables.find((t) => t.field === field)!.methods.map((m) => m.macroF1);
-    return { name, overall: of('overall'), pooled: tables.find((t) => t.field === 'pooled')!.methods.length ? of('pooled') : undefined };
+    const macroFs = (field: string) => tables.find((t) => t.field === field)!.methods.map((m) => m.macroF1);
+    const swings = ASPECTS.filter((a) => macroFs(a).length).map((a) => ({ aspect: a, swing: Math.max(...macroFs(a)) - Math.min(...macroFs(a)) }));
+    // The first of equal swings wins.
+    const widest = swings.reduce<(typeof swings)[number] | undefined>((w, x) => (!w || x.swing > w.swing ? x : w), undefined);
+    return { name, overall: macroFs('overall'), widest };
   });
   return (
     <>
@@ -299,17 +303,17 @@ export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; l
         </table>
       </div>
       <h3>Run to run</h3>
-      <p>Overall macro-F1 of each run under key-only, the spread (highest minus lowest), and the spread of the six aspects pooled.</p>
+      <p>Overall macro-F1 of each run under key-only, the spread (highest minus lowest), and the aspect whose macro-F1 moved most between runs.</p>
       <div className="scores">
         <table>
-          <Head columns={['Labeller', ...scored[0]!.overall.map((_, i) => `Run ${i + 1}`), 'Spread', 'Pooled spread']} />
+          <Head columns={['Labeller', ...scored[0]!.overall.map((_, i) => `Run ${i + 1}`), 'Spread', 'Widest aspect spread']} />
           <tbody>
-            {scored.map(({ name, overall, pooled }) => (
+            {scored.map(({ name, overall, widest }) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
                 {overall.map((v, i) => <td key={i}>{twoDecimals(v)}</td>)}
                 <td>{spread(overall)}</td>
-                <td>{pooled ? spread(pooled) : '–'}</td>
+                <td>{widest ? `${displayName(widest.aspect)} ${twoDecimals(widest.swing)}` : '–'}</td>
               </tr>
             ))}
           </tbody>

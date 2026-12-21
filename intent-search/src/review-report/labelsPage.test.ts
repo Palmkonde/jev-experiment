@@ -74,8 +74,8 @@ describe('where each labeller fails', () => {
     expect(page).toMatch(/No planted case 0 of 140 0 of 20/);
   });
 
-  it('shows macro-F1 of each run under key-only with the spread, the pooled spread – for a labeller with no aspects', () => {
-    expect(page).toMatch(/A 1\.00 1\.00 0\.33 0\.67 0\.67/);
+  it('shows macro-F1 of each run under key-only with the spread and the aspect that moved most, – for a labeller with no aspects', () => {
+    expect(page).toMatch(/A 1\.00 1\.00 0\.33 0\.67 Taste 0\.67/);
     expect(page).toMatch(/B 1\.00 1\.00 1\.00 0\.00 –/);
   });
 });
