@@ -64,12 +64,12 @@ export function LabelsPage() {
     { name: 'Jev', runs: [jev.labels, ...runs.flatMap((r) => (r.labels ? [r.labels] : []))] },
     ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => runsOf(id, name, others.find((o) => o.name === name)!.labels)),
   ];
-  // Jev's runs were saved before time and cost were recorded, so it has none.
-  const speed: Speed = Object.fromEntries(
-    Object.keys(WISESIGHT_NAMES).map((id) => {
-      const { medianMsPerReview, costPerReview } = jsonApp<{ medianMsPerReview: number; costPerReview: number }>(`review-sentiment/${id}-labels.json`);
-      return [WISESIGHT_NAMES[id as keyof typeof WISESIGHT_NAMES], { medianMs: medianMsPerReview, costPerReview }];
-    }),
+  // Run 1's time and cost, from each labeller's labels file. Jev's were measured by a re-run on 2026-12-21 whose labels were not kept.
+  type Timed = { medianMsPerReview: number; costPerReview: number };
+  const timed = (name: string, { medianMsPerReview, costPerReview }: Timed): Speed => ({ [name]: { medianMs: medianMsPerReview, costPerReview } });
+  const speed: Speed = Object.assign(
+    timed('Jev', jev as unknown as Timed),
+    ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
   );
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
   const ruleProps = {
@@ -258,7 +258,7 @@ export function LabelSetRules({ names, today, keyOnly }: { names: string[]; toda
   );
 }
 
-// Each labeller's median time and cost per review, measured on one Mac. Jev's runs were saved before these were recorded.
+// Each labeller's median time and cost per review, measured on one Mac.Jev's runs were saved before these were recorded.
 export type Speed = Record<string, { medianMs?: number; costPerReview?: number }>;
 const time = (ms?: number) => (ms === undefined ? 'not measured' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const per1000 = (cost?: number) => (cost === undefined ? 'not measured' : `$${(cost * 1000).toFixed(2)}`);

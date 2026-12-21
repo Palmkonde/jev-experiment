@@ -148,8 +148,8 @@ describe('labels page, from the saved files', () => {
     // The saved runs of the three labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon), WangchanBERTa with no aspect scores.
     expect(page).toMatch(/Overall \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d/);
     expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – – \d\.\d\d \d\.\d\d/);
-    // The summary has a row for each of the four labellers, with Jev's time and cost not measured.
-    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d not measured not measured SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00/);
+    // The summary has a row for each of the four labellers, with a time and cost for each.
+    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00/);
     expect(page).toMatch(/WangchanBERTa cannot say mixed/);
   });
 });

@@ -4,6 +4,8 @@
  "runs": [
   {
    "run": 1,
+   "medianMsPerReview": 263.55754199999865,
+   "costPerReview": 0.00012316242580645163,
    "macroF1": {
     "overall": 0.936492945863307,
     "taste": 0.9343817626969636,
@@ -17,6 +19,8 @@
   },
   {
    "run": 2,
+   "medianMsPerReview": 260.74783300000126,
+   "costPerReview": 0.00012316242580645163,
    "macroF1": {
     "overall": 0.9391579165515336,
     "taste": 0.9343817626969636,
@@ -3134,6 +3138,8 @@
   },
   {
    "run": 3,
+   "medianMsPerReview": 262.0610000000015,
+   "costPerReview": 0.00012316242580645163,
    "macroF1": {
     "overall": 0.9314065329255306,
     "taste": 0.9343817626969636,

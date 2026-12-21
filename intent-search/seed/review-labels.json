@@ -3287,5 +3287,7 @@
    "label": "positive",
    "probability": 0.55
   }
- ]
+ ],
+ "medianMsPerReview": 263.55754199999865,
+ "costPerReview": 0.00012316242580645163
 }
