@@ -2,6 +2,7 @@
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
+import { pickDefault } from './defaultLabeller.ts';
 import { failures, type Cells } from './failures.ts';
 import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
@@ -72,6 +73,19 @@ export function LabelsPage() {
     ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
   );
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
+  // A labeller qualifies when it beats the strongest simple method in the overall table and the pooled aspects table, those it has.
+  const headline = comparison.filter((t) => t.field === 'overall' || t.field === 'pooled');
+  const candidates = compared.map(({ name }) => ({
+    name,
+    qualifies: headline.flatMap((t) => t.methods.filter((m) => m.name === name)).every((m) => m.verdict?.beats),
+    macroF1: macroOf(comparison, 'overall', name)!,
+    ...speed[name],
+  }));
+  const leader = candidates.filter((c) => c.qualifies).sort((a, b) => b.macroF1 - a.macroF1)[0];
+  // Close calls are against the leader, so score again with the leader as the one compared against.
+  const againstLeader = leader ? score(key, floors, compared, { jev: leader.name, labelSet: 'key-only' }).tables : comparison;
+  const noClearDifference = new Set(againstLeader.find((t) => t.field === 'overall')!.methods.filter((m) => m.vsJev?.outcome === 'no clear difference').map((m) => m.name));
+  const pick = pickDefault(candidates, noClearDifference);
   const ruleProps = {
     names: compared.map((m) => m.name),
     today: score(key, [], compared).tables,
@@ -157,6 +171,18 @@ export function LabelsPage() {
       <LabelSetRules {...ruleProps} />
 
       <Comparison tables={comparison} speed={speed} />
+
+      <h2>Default labeller</h2>
+      <p>
+        <strong>{pick.name ? `${pick.name} is the Default labeller for Thai review sentiment on these reviews.` : 'No Default labeller: none qualifies.'}</strong>{' '}
+        {pick.reason}
+      </p>
+      <p>
+        A labeller qualifies only if it is clearly above the strongest simple method in the overall table and in the pooled aspects table, those it has: the
+        95% interval of the difference is above 0 and no polarity is clearly worse. Labellers that qualify and show no clear difference from the best one are
+        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen. The reviews are invented
+        and the key is ours.
+      </p>
 
       <WhereTheyFail answerKey={key} labellers={labellers} />
 

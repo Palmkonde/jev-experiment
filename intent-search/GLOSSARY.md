@@ -215,6 +215,10 @@ _Avoid_: key point, highlight, topic
 A method that gives a **Review** its overall **Polarity** and one polarity for each **Aspect**, such as Jev, a word list or a model. A person's labels are the **Answer key**, not a labeller's. A review is not a **Query**, so a labeller is not a **Parser**.
 _Avoid_: parser (for reviews), classifier, annotator
 
+**Default labeller**:
+The **Labeller** to use for Thai review sentiment unless a reason says otherwise. It must beat the **Baseline**; where several do and none is clearly better than the best, the cheaper and then the faster one is chosen. Not a "base model": that means a pretrained model before fine-tuning.
+_Avoid_: base model, best labeller, winner
+
 **Hand label**:
 A person's label for one field of a **Review** (the overall **Polarity** or one **Aspect**) that the **Labeller**'s top probability left under the cut. The page shows it in place of the labeller's label, marked "ตรวจโดยคน", and counts it apart. The labeller's own label is kept beside it, never overwritten.
 _Avoid_: manual label, override, correction

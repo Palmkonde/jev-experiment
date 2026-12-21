@@ -151,6 +151,9 @@ describe('labels page, from the saved files', () => {
     // The summary has a row for each of the four labellers, with a time and cost for each.
     expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00/);
     expect(page).toMatch(/WangchanBERTa cannot say mixed/);
+    // The page names a Default labeller, or says none qualifies, with the rule.
+    expect(page).toMatch(/Default labeller (\S+( \S+)? is the Default labeller|No Default labeller: none qualifies)/);
+    expect(page).toContain('This rule was fixed after the scores were seen');
   });
 });
 
