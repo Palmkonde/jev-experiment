@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LabelSetRules, LabelsPage, UnderCutFields, Verdict } from './labelsPage.tsx';
+import { LabelSetRules, LabelsPage, UnderCutFields, Verdict, WhereTheyFail } from './labelsPage.tsx';
 import { ASPECTS } from '../lib/constants.ts';
 import { score, type Labels } from './scoring.ts';
 
@@ -51,6 +51,32 @@ describe('label-set rules', () => {
 
   it('shows – for the aspects of a labeller that only gives the overall polarity', () => {
     expect(text(createElement(LabelSetRules, props))).toMatch(/Taste 0\.33 0\.50 1\.00 1\.00 – –/);
+  });
+});
+
+describe('where each labeller fails', () => {
+  const overallOnly = (labels: typeof key) => labels.map(({ review_id, overall }) => ({ review_id, overall }));
+  // A gets 2 runs right and a third that says positive everywhere; B gives the overall polarity only, right every run.
+  const labellers = [
+    { name: 'A', runs: [key, key, alwaysPositive] },
+    { name: 'B', runs: [overallOnly(key), overallOnly(key), overallOnly(key)] },
+  ];
+  const page = text(createElement(WhereTheyFail, { answerKey: key, labellers }));
+
+  it('says the set is invented and the key is ours', () => {
+    expect(page).toContain('invented');
+    expect(page).toContain('the key is ours');
+  });
+
+  it('counts wrong cells of run 1 by field and by case type, with – where a labeller has no cell', () => {
+    expect(page).toMatch(/Overall 0 of 20 0 of 20/);
+    expect(page).toMatch(/Taste 0 of 20 –/);
+    expect(page).toMatch(/No planted case 0 of 140 0 of 20/);
+  });
+
+  it('shows macro-F1 of each run under key-only with the spread, the pooled spread – for a labeller with no aspects', () => {
+    expect(page).toMatch(/A 1\.00 1\.00 0\.33 0\.67 0\.67/);
+    expect(page).toMatch(/B 1\.00 1\.00 1\.00 0\.00 –/);
   });
 });
 
@@ -117,6 +143,8 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
     expect(page).toContain('scored on these reviews only in the table of label-set rules below, with no verdict yet');
+    // Where each labeller fails: a run table row for all four, three runs each.
+    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
     // The saved runs of the three labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon), WangchanBERTa with no aspect scores.
     expect(page).toMatch(/Overall \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d/);
     expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – – \d\.\d\d \d\.\d\d/);

@@ -2,6 +2,7 @@
 import wordList from '../../review-sentiment/word-list-labels.json';
 import { ASPECTS, NOT_MENTIONED } from '../lib/constants.ts';
 import type { Field, HandLabels, Polarity } from '../lib/types.ts';
+import { failures, type Cells } from './failures.ts';
 import { handLabels, jsonApp, jsonlApp } from './files.ts';
 import { majorityLabels, starsLabels } from './floors.ts';
 import type { UnderCut } from './labeller.ts';
@@ -55,6 +56,14 @@ export function LabelsPage() {
   // The other labellers' saved runs on these reviews. A missing file throws: the table must not quietly drop a labeller.
   const others: Method[] = Object.entries(WISESIGHT_NAMES).map(([id, name]) => ({ name, labels: jsonApp<SavedLabels>(`review-sentiment/${id}-labels.json`).labels }));
   const compared = [...methods.slice(floors.length), ...others];
+  const runsOf = (id: string, name: string, first: Labels[]) => ({
+    name,
+    runs: [first, ...jsonApp<Runs>(`review-sentiment/${id}-label-runs.json`).runs.flatMap((r) => (r.labels ? [r.labels] : []))],
+  });
+  const labellers = [
+    { name: 'Jev', runs: [jev.labels, ...runs.flatMap((r) => (r.labels ? [r.labels] : []))] },
+    ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => runsOf(id, name, others.find((o) => o.name === name)!.labels)),
+  ];
   const ruleProps = {
     names: compared.map((m) => m.name),
     today: score(key, [], compared).tables,
@@ -138,6 +147,8 @@ export function LabelsPage() {
       <p>– : stars only labels no aspects.</p>
 
       <LabelSetRules {...ruleProps} />
+
+      <WhereTheyFail answerKey={key} labellers={labellers} />
 
       <h2>The 3 runs</h2>
       <p>
@@ -228,6 +239,77 @@ export function LabelSetRules({ names, today, keyOnly }: { names: string[]; toda
                   <td key={`${n} today`}>{scoreOrDash(macroOf(today, field, n))}</td>,
                   <td key={`${n} key-only`}>{scoreOrDash(macroOf(keyOnly, field, n))}</td>,
                 ])}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+// A case type the key has no review of has no cell either.
+const wrongOf = (c?: Cells) => (c?.cells ? `${c.wrong} of ${c.cells}` : '–');
+const spread = (values: number[]) => twoDecimals(Math.max(...values) - Math.min(...values));
+
+// Where each labeller fails (#39): run 1's wrong cells by field and by case type, then each run's macro-F1 under key-only. runs[0] is run 1.
+export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; labellers: { name: string; runs: Labels[][] }[] }) {
+  const first = labellers.map(({ name, runs }) => ({ name, ...failures(answerKey, runs[0]!) }));
+  const cases: Record<string, string> = { ...CASES, none: 'No planted case' };
+  const scored = labellers.map(({ name, runs }) => {
+    const { tables } = score(answerKey, [], runs.map((labels, i) => ({ name: `Run ${i + 1}`, labels })), { labelSet: 'key-only' });
+    const of = (field: string) => tables.find((t) => t.field === field)!.methods.map((m) => m.macroF1);
+    return { name, overall: of('overall'), pooled: tables.find((t) => t.field === 'pooled')!.methods.length ? of('pooled') : undefined };
+  });
+  return (
+    <>
+      <h2>Where each labeller fails</h2>
+      <p>
+        These reviews are invented and the key is ours, so this says where a labeller breaks on this set, not how often it fails on real reviews. A cell is
+        one field of one review: the overall polarity, or an aspect that the key or the labeller says is mentioned. It is wrong when it differs from the
+        key. The totals differ between labellers: one that says an aspect is mentioned where the key says it is not adds cells. Run 1 of each labeller. – : the
+        labeller has no cell there.
+      </p>
+      <h3>By field</h3>
+      <div className="scores">
+        <table>
+          <Head columns={['Field', ...first.map((f) => f.name)]} />
+          <tbody>
+            {(['overall', ...ASPECTS] as Field[]).map((field) => (
+              <tr key={field}>
+                <th scope="row">{displayName(field)}</th>
+                {first.map((f) => <td key={f.name}>{wrongOf(f.byField[field])}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>By case type</h3>
+      <div className="scores">
+        <table>
+          <Head columns={['Case type', ...first.map((f) => f.name)]} />
+          <tbody>
+            {Object.entries(cases).map(([type, title]) => (
+              <tr key={type}>
+                <th scope="row">{title}</th>
+                {first.map((f) => <td key={f.name}>{wrongOf(f.byCase[type])}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>Run to run</h3>
+      <p>Overall macro-F1 of each run under key-only, the spread (highest minus lowest), and the spread of the six aspects pooled.</p>
+      <div className="scores">
+        <table>
+          <Head columns={['Labeller', ...scored[0]!.overall.map((_, i) => `Run ${i + 1}`), 'Spread', 'Pooled spread']} />
+          <tbody>
+            {scored.map(({ name, overall, pooled }) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                {overall.map((v, i) => <td key={i}>{twoDecimals(v)}</td>)}
+                <td>{spread(overall)}</td>
+                <td>{pooled ? spread(pooled) : '–'}</td>
               </tr>
             ))}
           </tbody>
