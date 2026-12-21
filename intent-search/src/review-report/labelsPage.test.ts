@@ -32,7 +32,7 @@ describe('verdict', () => {
 });
 
 describe('label-set rules', () => {
-  // Jev never says negative, so macro-F1 averages {positive, negative} under today's rule and under key-only alike; with 'neutral' said, the rules differ.
+  // The key has positive and negative only. This Jev says positive and neutral, never negative.
   const jevSaysNeutral = rows((i) => (i % 2 ? 'positive' : 'neutral'));
   const both = (jev: typeof key) => ({
     today: score(key, [], [{ name: 'Jev', labels: jev }]).tables,
@@ -43,8 +43,8 @@ describe('label-set rules', () => {
     const page = text(createElement(LabelSetRules, both(jevSaysNeutral)));
     expect(page).toContain('Overall');
     expect(page).toContain('All six aspects pooled');
-    // Key has positive and negative only: today's rule also averages the neutral Jev says (F1 0), so it is lower by a third.
-    expect(page).toMatch(/Overall 0\.\d\d 0\.\d\d 0\.\d\d/);
+    // Positive F1 1, negative F1 0: key-only averages those two (0.50); today's rule also averages the neutral Jev says, F1 0 (0.33).
+    expect(page).toMatch(/Overall 0\.33 0\.50 0\.17/);
     expect((page.match(/ Overall /g) ?? []).length).toBe(1);
   });
 

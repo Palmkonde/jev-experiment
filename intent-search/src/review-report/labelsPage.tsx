@@ -217,7 +217,7 @@ export function LabelSetRules({ today, keyOnly }: { today: Table[]; keyOnly: Tab
                 <th scope="row">{displayName(field)}</th>
                 <td>{twoDecimals(jevMacro(today, field))}</td>
                 <td>{twoDecimals(jevMacro(keyOnly, field))}</td>
-                <td>{twoDecimals(jevMacro(keyOnly, field) - jevMacro(today, field))}</td>
+                <td>{(Number(twoDecimals(jevMacro(keyOnly, field))) - Number(twoDecimals(jevMacro(today, field)))).toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
