@@ -84,7 +84,7 @@ A tag named in the text inside negation, such as ทอด in "อะไรก�
 _Avoid_: excluded tag, negative tag
 
 **Unwanted question**:
-A Jev yes/no question asking whether a menu item, given by its name only, is a food that the text inside negation names, such as บิงซูมะม่วง for "ของหวานไม่เอาบิงซู". Asked only after the Jev parser, and only when the query has text inside negation. Menu items with the same name share one unwanted question.
+A Jev yes/no question asking whether a menu item, given by its name and tags, is a food that the text inside negation names, such as บิงซูมะม่วง for "ของหวานไม่เอาบิงซู". Asked only after the Jev parser, and only when the query has text inside negation. Menu items with the same name and tags share one unwanted question.
 _Avoid_: exclusion question, negative question
 
 **Unwanted probability**:
@@ -140,7 +140,7 @@ One of the three parts of a menu item's match confidence after the Regex parser:
 _Avoid_: weight, sub-score
 
 **Relatedness question**:
-A Jev yes/no question asking whether a menu item, given by its name only, is related to the query. Menu items with the same name share one relatedness question.
+A Jev yes/no question asking whether a menu item, given by its name and tags, is related to the query. Menu items with the same name and tags share one relatedness question.
 _Avoid_: similarity question, match question
 
 **Relatedness**:

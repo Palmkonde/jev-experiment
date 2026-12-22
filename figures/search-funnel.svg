@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="Helvetica, Arial, 'Thonburi', sans-serif" fill="#1f1f1f">
+<rect width="960" height="470" fill="#fff"/>
+<text x="480" y="32" font-size="19" font-weight="700" text-anchor="middle">How one search narrows the menu in the demo app</text>
+<text x="480" y="58" font-size="15" text-anchor="middle" fill="#444">Search: อยากกินก๋วยเตี๋ยว ไม่เอาหมู, with no price or delivery time button pressed</text>
+<polygon points="24,95 248,128 248,332 24,365" fill="#c9ced6"/>
+<text x="136.0" y="238" font-size="38" font-weight="700" text-anchor="middle">95</text>
+<text x="136.0" y="260" font-size="13" text-anchor="middle">foods</text>
+<text x="136.0" y="392" font-size="14" font-weight="700" text-anchor="middle">All foods</text>
+<text x="136.0" y="411" font-size="13" text-anchor="middle" fill="#444">The full menu</text>
+<polygon points="253,128 477,161 477,299 253,332" fill="#b4bbc6"/>
+<text x="365.0" y="238" font-size="38" font-weight="700" text-anchor="middle">7</text>
+<text x="365.0" y="260" font-size="13" text-anchor="middle">foods left</text>
+<text x="365.0" y="392" font-size="14" font-weight="700" text-anchor="middle">Keep wanted food types</text>
+<text x="365.0" y="411" font-size="13" text-anchor="middle" fill="#444">Jev: the search names</text>
+<text x="365.0" y="428" font-size="13" text-anchor="middle" fill="#444">noodles</text>
+<polygon points="482,161 706,195 706,265 482,299" fill="#9fa8b5"/>
+<text x="594.0" y="238" font-size="38" font-weight="700" text-anchor="middle">4</text>
+<text x="594.0" y="260" font-size="13" text-anchor="middle">foods left</text>
+<text x="594.0" y="392" font-size="14" font-weight="700" text-anchor="middle">Hide unwanted food</text>
+<text x="594.0" y="411" font-size="13" text-anchor="middle" fill="#444">Jev: is this food</text>
+<text x="594.0" y="428" font-size="13" text-anchor="middle" fill="#444">หมู (pork)?</text>
+<polygon points="711,195 906,195 936,230 906,265 711,265" fill="#2f6fde"/>
+<text x="817.5" y="227" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">Ranked list</text>
+<text x="817.5" y="248" font-size="13" text-anchor="middle" fill="#fff">most relevant first</text>
+<text x="823.5" y="392" font-size="14" font-weight="700" text-anchor="middle" fill="#1f57bd">Sort by relevance</text>
+<text x="823.5" y="411" font-size="13" text-anchor="middle" fill="#444">Jev: is this food related</text>
+<text x="823.5" y="428" font-size="13" text-anchor="middle" fill="#444">to the search?</text>
+<text x="480" y="458" font-size="13" text-anchor="middle" fill="#555">Blue: the only step we tested. Grey: not tested. Heights are not to scale.</text>
+</svg>
