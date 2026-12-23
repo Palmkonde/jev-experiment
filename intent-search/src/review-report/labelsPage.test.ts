@@ -171,7 +171,7 @@ describe('labels page, from the saved files', () => {
 
     it('says what differs from the 4B, beside the summary', () => {
       const note = section('Summary Quality', 'Default labeller');
-      for (const part of ['the same prompts', 'hosted', 'not forced', 'network', 'without notice']) expect(note).toContain(part);
+      for (const part of ['the same prompts', 'hosted', 'not forced', 'network', '1.0 s in run 1, 5.0 s in run 2, 1.9 s in run 3', 'without notice']) expect(note).toContain(part);
     });
 
     it('says in the Default labeller section that it was added after the first scores were seen', () => {
@@ -180,6 +180,7 @@ describe('labels page, from the saved files', () => {
 
     it('is not in the wisesight section', () => {
       expect(page.slice(page.indexOf('Sanity check on public data'))).not.toContain('30B');
+    expect(page).toContain('runs them on public data too, except Typhoon 2.5 30B');
     });
   });
 });

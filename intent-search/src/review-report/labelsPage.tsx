@@ -14,7 +14,7 @@ type Review = { id: string; stars: number; text: string };
 type Table = ReturnType<typeof score>['tables'][number];
 type SavedLabels = { model: string; cut: number; labels: Labels[]; underCut: UnderCut[] };
 // Run 1's labels are not here: they are the ones in the labels file.
-type Runs = { runs: { run: number; labels?: Labels[]; invalid?: unknown[] }[] };
+type Runs = { runs: { run: number; labels?: Labels[]; invalid?: unknown[]; medianMsPerReview?: number }[] };
 type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[]; compared?: Record<string, WisesightRun> };
 // In the order of the columns.
 const WISESIGHT_NAMES = { systemone: 'SystemOne', wangchanberta: 'WangchanBERTa', typhoon: 'Typhoon 2.5 4B' };
@@ -138,7 +138,7 @@ export function LabelsPage() {
       </ul>
       <p>
         The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B, Typhoon 2.5 30B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity check at the
-        end runs them on public data too.
+        end runs them on public data too, except Typhoon 2.5 30B.
       </p>
 
       <h2>Macro-F1</h2>
@@ -176,7 +176,8 @@ export function LabelsPage() {
       <Comparison tables={comparison} speed={speed} />
       <p>
         <strong>Typhoon 2.5 30B is not a like-for-like step up from the 4B.</strong> It got the same prompts, but it is a hosted model behind a free API. Its
-        replies were not forced to be one of the allowed answers. Its time includes the network and waiting at the server, so it moves with the load there.
+        replies were not forced to be one of the allowed answers. Its time includes the network and waiting at the server, so it moves with the load there:{' '}
+        {runs30b.map((r) => `${time(r.medianMsPerReview)} in run ${r.run}`).join(', ')}.
         The provider can change the model without notice.
       </p>
       <p>
@@ -296,7 +297,7 @@ export function LabelSetRules({ names, today, keyOnly }: { names: string[]; toda
   );
 }
 
-// Each labeller's median time and cost per review, measured from one Mac. Jev's runs were saved before these were recorded.
+// Each labeller's median time and cost per review, measured from one Mac.
 export type Speed = Record<string, { medianMs?: number; costPerReview?: number; costNote?: string }>;
 const time = (ms?: number) => (ms === undefined ? 'not measured' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const per1000 = (cost?: number) => (cost === undefined ? 'not measured' : `$${(cost * 1000).toFixed(2)}`);
