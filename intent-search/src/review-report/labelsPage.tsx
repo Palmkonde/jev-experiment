@@ -236,8 +236,8 @@ export function LabelsPage() {
 
       <h2>Planted cases, one by one</h2>
       <p>
-        Reviews written to be hard on purpose. Each cell shows the overall polarity, then every aspect that the key or the method says is mentioned. ✓
-        agrees with the key, ✗ does not.
+        Reviews written to be hard on purpose. “Stars disagree with the text” is hard only for the Stars only method: the others never see the stars. Each
+        cell shows the overall polarity, then every aspect that the key or the method says is mentioned. ✓ agrees with the key, ✗ does not.
       </p>
       {Object.entries(CASES).map(([type, title]) => (
         <Planted key={type} title={title} cases={key.filter((r) => r.case_type === type)} reviews={reviews} methods={methods} />
@@ -398,6 +398,7 @@ export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; l
         </table>
       </div>
       <h3>By case type</h3>
+      <p>No labeller sees the stars, so “Stars disagree with the text” should score like ordinary text.</p>
       <div className="scores">
         <table>
           <Head columns={['Case type', ...first.map((f) => f.name)]} />

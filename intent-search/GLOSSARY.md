@@ -230,7 +230,7 @@ A value that changes how the search or the restaurant page behaves without chang
 _Avoid_: knob, parameter, setting
 
 **Planted case**:
-A query, basket or review with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it. A planted review is one written to be hard on purpose, such as with negation, sarcasm or stars that disagree with the text. A planted pattern is the same for a reviewer or a restaurant: a set of reviews placed to look like a habit (a reviewer who gives 1 star everywhere) or a real fault (a restaurant that many reviewers rate low).
+A query, basket or review with a known expected outcome, over restaurants or menu items placed by hand in the seed data or already in it. A planted review is one written to be hard on purpose, such as with negation or sarcasm, or one whose stars disagree with its text. The second kind is no harder for a **Labeller**, which reads only the text: it shows where the stars alone mislead. A planted pattern is the same for a reviewer or a restaurant: a set of reviews placed to look like a habit (a reviewer who gives 1 star everywhere) or a real fault (a restaurant that many reviewers rate low).
 _Avoid_: fixture, test row, benchmark query
 
 **Base query**:
