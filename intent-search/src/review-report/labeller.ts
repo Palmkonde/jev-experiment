@@ -88,7 +88,8 @@ const llama = (path: string, body?: unknown) => askLocal('llama-server', TYPHOON
 
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
 // ask gives the fields' labels and what the call cost in US dollars.
-// load, for a model on this machine, loads it once before the runs and says what was loaded and how long it took.
+// load runs once before the runs. For a model on this machine it loads it, and says what was loaded and how long it took; for the
+// hosted Typhoon it only checks the key and gives the prompts.
 // probability is missing from a labeller that only writes the answer.
 // reply is what the model wrote where that is not an allowed answer: the label is then 'invalid'.
 export type LabelledFields = { field: Field; label: Label | 'invalid'; probability?: number; reply?: string }[];
@@ -168,7 +169,7 @@ function typhoon(questions: Record<string, Question>): Labeller {
       while (!(await healthy())) {
         if (failed || server.exitCode !== null) throw new Error(`llama-server did not start: ${failed?.message ?? `exit ${server.exitCode}`}`);
         if (performance.now() - start > LOCAL_TIMEOUT_MS) throw new Error('llama-server took too long to load');
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await sleep(50);
       }
       const loadMs = performance.now() - start;
       // ps counts in kilobytes.

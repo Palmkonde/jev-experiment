@@ -334,13 +334,13 @@ describe('Typhoon 2.5 30B, through the hosted API', () => {
   const MODEL = 'typhoon-v2.5-30b-a3b-instruct';
   const fields = Object.keys(LABEL_QUESTIONS);
   let requests: { at: number; url: string; headers: any; body: any }[] = [];
-  // A canned API that takes 1 s (fake time) and says positive. `reply` may answer, or throw, for the request with that number (from 1).
-  function cannedApi(reply: (n: number) => Response | string | undefined = () => undefined) {
+  // A canned API that takes `ms` (fake time) and says positive. `reply` may answer, or throw, for the request with that number (from 1).
+  function cannedApi(reply: (n: number) => Response | string | undefined = () => undefined, ms = 1000) {
     requests = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       requests.push({ at: performance.now(), url, headers: init.headers, body: JSON.parse(init.body as string) });
       const n = requests.length;
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, ms));
       const answer = reply(n) ?? 'positive';
       return typeof answer === 'string' ? new Response(JSON.stringify({ model: MODEL, choices: [{ message: { content: answer } }] })) : answer;
     });
@@ -373,15 +373,21 @@ describe('Typhoon 2.5 30B, through the hosted API', () => {
     expect(labelsFile.probabilities[0]).toEqual({ review_id: 'a' });
   });
 
-  it('sends the 7 questions of a review without waiting for replies, never over 5 requests a second or 200 a minute', async () => {
+  it('sends the 7 questions of a review without waiting for replies', async () => {
     cannedApi();
+    await run();
+    // The 4th question leaves before the first reply, which takes 1 s.
+    expect(requests[3]!.at - requests[0]!.at).toBeLessThan(1000);
+  });
+
+  it('never sends over 5 requests a second or 200 a minute, across reviews and runs', async () => {
+    // Quick replies, so only the job's own pace holds it back.
+    cannedApi(undefined, 1);
     const many = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, text: 'ok' }));
     const job = labelJob(many, null, chooseLabeller('typhoon-30b', 'dummy'));
     await vi.runAllTimersAsync();
     await job;
     const at = requests.map((r) => r.at);
-    // The 4th question leaves before the first reply, which takes 1 s.
-    expect(at[3]! - at[0]!).toBeLessThan(1000);
     const most = (ms: number) => Math.max(...at.map((from) => at.filter((t) => t >= from && t < from + ms).length));
     expect(most(1000)).toBeLessThanOrEqual(5);
     expect(most(60_000)).toBeLessThanOrEqual(200);
