@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LABEL_QUESTIONS } from '../lib/constants.ts';
-import { chooseLabeller, labelJob, savedFiles, type Labeller } from './labeller.ts';
+import { chooseLabeller, labelJob, savedFiles, TYPHOON_PROMPTS, type Labeller } from './labeller.ts';
 import type { Labels } from './scoring.ts';
 
 // The job starts llama-server itself and hashes its model file: neither happens here.
@@ -327,6 +327,119 @@ describe('Typhoon, through llama-server', () => {
     cannedServer({ up: true });
     await expect(run()).rejects.toThrow(/already/);
     expect(processes.spawn).not.toHaveBeenCalled();
+  });
+});
+
+describe('Typhoon 2.5 30B, through the hosted API', () => {
+  const MODEL = 'typhoon-v2.5-30b-a3b-instruct';
+  const fields = Object.keys(LABEL_QUESTIONS);
+  let requests: { at: number; url: string; headers: any; body: any }[] = [];
+  // A canned API that takes 1 s (fake time) and says positive. `reply` may answer, or throw, for the request with that number (from 1).
+  function cannedApi(reply: (n: number) => Response | string | undefined = () => undefined) {
+    requests = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      requests.push({ at: performance.now(), url, headers: init.headers, body: JSON.parse(init.body as string) });
+      const n = requests.length;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const answer = reply(n) ?? 'positive';
+      return typeof answer === 'string' ? new Response(JSON.stringify({ model: MODEL, choices: [{ message: { content: answer } }] })) : answer;
+    });
+  }
+  // The whole job, with every wait skipped.
+  async function run(apiKey = 'dummy') {
+    const job = labelJob(reviews, null, chooseLabeller('typhoon-30b', apiKey)).then((saved) => ({ saved }), (error: Error) => ({ error }));
+    await vi.runAllTimersAsync();
+    const done = await job;
+    if ('error' in done) throw done.error;
+    return done.saved;
+  }
+  beforeEach(() => vi.useFakeTimers());
+
+  it("asks the 4B's frozen prompts word for word, at temperature 0, and saves them with both files", async () => {
+    cannedApi();
+    const { labelsFile, runsFile } = await run();
+    expect(requests).toHaveLength(3 * reviews.length * fields.length);
+    fields.forEach((field, i) => {
+      const { url, headers, body } = requests[i]!;
+      expect(url).toBe('https://api.opentyphoon.ai/v1/chat/completions');
+      expect(headers.Authorization).toBe('Bearer dummy');
+      expect(body).toMatchObject({ model: MODEL, temperature: 0 });
+      expect(body.messages).toEqual([{ role: 'user', content: TYPHOON_PROMPTS[field]!.prompt.replace('{review}', reviews[0]!.text) }]);
+    });
+    const prompts = Object.fromEntries(fields.map((f) => [f, { prompt: TYPHOON_PROMPTS[f]!.prompt }]));
+    expect(labelsFile).toMatchObject({ labeller: 'typhoon-30b', model: MODEL, costPerReview: 0, prompts });
+    expect(runsFile).toMatchObject({ labeller: 'typhoon-30b', model: MODEL, prompts });
+    expect(labelsFile.labels[0]).toEqual({ review_id: 'a', ...Object.fromEntries(fields.map((f) => [f, 'positive'])) });
+    expect(labelsFile.probabilities[0]).toEqual({ review_id: 'a' });
+  });
+
+  it('sends the 7 questions of a review without waiting for replies, never over 5 requests a second or 200 a minute', async () => {
+    cannedApi();
+    const many = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, text: 'ok' }));
+    const job = labelJob(many, null, chooseLabeller('typhoon-30b', 'dummy'));
+    await vi.runAllTimersAsync();
+    await job;
+    const at = requests.map((r) => r.at);
+    // The 4th question leaves before the first reply, which takes 1 s.
+    expect(at[3]! - at[0]!).toBeLessThan(1000);
+    const most = (ms: number) => Math.max(...at.map((from) => at.filter((t) => t >= from && t < from + ms).length));
+    expect(most(1000)).toBeLessThanOrEqual(5);
+    expect(most(60_000)).toBeLessThanOrEqual(200);
+  });
+
+  it("times a review by its slowest question, without the job's own waits", async () => {
+    cannedApi();
+    const { runsFile } = await run();
+    for (const { medianMsPerReview } of runsFile.runs) expect(medianMsPerReview).toBe(1000);
+  });
+
+  it('ignores spaces around a listed word, saves any other reply as invalid with its text, and asks nothing again', async () => {
+    // A run is 14 replies: 1 to 3 are review a's first three fields, and 15 is its overall polarity in run 2.
+    cannedApi((n) => ({ 1: ' negative\n', 2: 'Positive.', 3: '', 15: 'not_mentioned' })[n]);
+    const { labelsFile, runsFile } = await run();
+    expect(labelsFile.labels[0]).toMatchObject({ overall: 'negative', taste: 'invalid', delivery_speed: 'invalid', packaging: 'positive' });
+    const first = [{ review_id: 'a', field: 'taste', reply: 'Positive.' }, { review_id: 'a', field: 'delivery_speed', reply: '' }];
+    expect(labelsFile.invalid).toEqual(first);
+    // not_mentioned is no answer to the overall question.
+    expect(runsFile.runs.map((r) => r.invalid)).toEqual([first, [{ review_id: 'a', field: 'overall', reply: 'not_mentioned' }], []]);
+    expect(requests).toHaveLength(42);
+  });
+
+  const busy = (status: number) => new Response('try later', { status });
+  it.each([
+    ['429', () => busy(429)],
+    ['a 5xx', () => busy(503)],
+    ['a network failure', () => { throw new TypeError('fetch failed'); }],
+  ])('waits and asks again after %s, and leaves the wait out of the time', async (_, fail) => {
+    cannedApi((n) => (n === 1 ? fail() : undefined));
+    const { labelsFile } = await run();
+    expect(requests).toHaveLength(43);
+    const [failed, again] = requests.filter((r) => r.body.messages[0].content === requests[0]!.body.messages[0].content);
+    expect(again!.at - failed!.at).toBeGreaterThanOrEqual(5000);
+    expect(labelsFile.labels[0]!.overall).toBe('positive');
+    // The first review's overall question took two requests of 1 s, the second review 1 s.
+    expect(labelsFile.medianMsPerReview).toBe(1500);
+  });
+
+  it('stops when a call still fails after its retries, and returns nothing to save', async () => {
+    cannedApi((n) => (n > 35 ? busy(503) : undefined));
+    await expect(run()).rejects.toThrow(/Run 3, review b: Typhoon API error 503.*try later/);
+  });
+
+  it.each([
+    ['a refused key', () => busy(401), /error 401/],
+    ['another model', () => new Response(JSON.stringify({ model: 'other', choices: [{ message: { content: 'positive' } }] })), /answered by other/],
+    ['a reply with no text', () => new Response(JSON.stringify({ model: MODEL, choices: [] })), /no overall reply/],
+  ])('stops at once on %s', async (_, reply, message) => {
+    cannedApi(reply);
+    await expect(run()).rejects.toThrow(message);
+    expect(requests).toHaveLength(7);
+  });
+
+  it('needs its API key before it sends anything', async () => {
+    cannedApi();
+    await expect(run('')).rejects.toThrow(/TYPHOON/);
+    expect(requests).toEqual([]);
   });
 });
 

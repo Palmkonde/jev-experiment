@@ -24,9 +24,18 @@ const TYPHOON_FILE = `${homedir()}/.cache/typhoon/typhoon2.5-qwen3-4b-q4_k_m.ggu
 const TYPHOON_SHA256 = 'b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511';
 const TYPHOON_PORT = 8767;
 const TYPHOON_URL = `http://127.0.0.1:${TYPHOON_PORT}`;
+// Typhoon 2.5 30B, through the publisher's hosted API, which gives no fixed version. Its limits are 5 requests a second and 200 a
+// minute: one start every 310 ms stays under both.
+const TYPHOON_30B_MODEL = 'typhoon-v2.5-30b-a3b-instruct';
+const TYPHOON_30B_URL = 'https://api.opentyphoon.ai/v1/chat/completions';
+const TYPHOON_30B_GAP_MS = 310;
+// The waits before asking again after a busy or failed call: together over a minute, the window of the slower limit.
+const TYPHOON_30B_WAITS_MS = [5000, 10_000, 20_000, 40_000];
+const TYPHOON_30B_TIMEOUT_MS = 60_000;
 // Jev's published price: $0.042 per million input tokens, output free.
 const JEV_USD_PER_INPUT_TOKEN = 0.042 / 1e6;
 type Text = { id: string; text: string };
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export type Probabilities = { review_id: string; [field: string]: string | number };
 export type UnderCut = { review_id: string; field: Field; label: Label; probability: number };
 
@@ -81,18 +90,20 @@ const llama = (path: string, body?: unknown) => askLocal('llama-server', TYPHOON
 // ask gives the fields' labels and what the call cost in US dollars.
 // load, for a model on this machine, loads it once before the runs and says what was loaded and how long it took.
 // probability is missing from a labeller that only writes the answer.
-export type LabelledFields = { field: Field; label: Label; probability?: number }[];
+// reply is what the model wrote where that is not an allowed answer: the label is then 'invalid'.
+export type LabelledFields = { field: Field; label: Label | 'invalid'; probability?: number; reply?: string }[];
 export type Labeller = {
   name: string;
   model: string;
-  load?: () => Promise<Loaded>;
+  load?: () => Promise<Partial<Loaded>>;
   // Stops what load started.
   close?: () => void;
-  ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number }>;
+  // ms is the time the text took, from a labeller that also waits for its own reasons.
+  ask: (text: string) => Promise<{ fields: LabelledFields; costUsd: number; ms?: number }>;
 };
 // memoryBytes is what the server says the loaded model takes; digest names its build, from the publisher's model it was made from.
 // normaliser and maxLength are what WangchanBERTa's server does to a text before the model; prompts are Typhoon's.
-type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string; normaliser?: string; maxLength?: number; prompts?: typeof TYPHOON_PROMPTS };
+type Loaded = { loadMs: number; memoryBytes: number; quantization: string; digest: string; from: string; runtime: string; normaliser?: string; maxLength?: number; prompts?: Record<string, { prompt: string; grammar?: string }> };
 
 // Unloads first, so that the time is a whole load.
 async function loadOllama(model: string): Promise<Loaded> {
@@ -190,6 +201,68 @@ function typhoon(questions: Record<string, Question>): Labeller {
   };
 }
 
+// The 4B's frozen prompts, word for word. The API ignores a grammar, so none is sent.
+function typhoon30b(apiKey: string | undefined, questions: Record<string, Question>): Labeller {
+  const prompts = Object.fromEntries(Object.entries(typhoonPrompts(questions)).map(([field, { prompt }]) => [field, { prompt }]));
+  let nextStart = 0;
+  // Resolves when the next request may start.
+  const turn = () => {
+    const start = Math.max(performance.now(), nextStart);
+    nextStart = start + TYPHOON_30B_GAP_MS;
+    return sleep(start - performance.now());
+  };
+  // One try: the reply's body, or what went wrong and whether asking again may help.
+  const post = async (content: string): Promise<{ body: any } | { problem: string; again: boolean }> => {
+    try {
+      const res = await fetch(TYPHOON_30B_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: TYPHOON_30B_MODEL, messages: [{ role: 'user', content }], temperature: 0, max_tokens: 16 }),
+        signal: AbortSignal.timeout(TYPHOON_30B_TIMEOUT_MS),
+      });
+      if (res.ok) return { body: await res.json() };
+      return { problem: `Typhoon API error ${res.status}: ${(await res.text()).slice(0, 200)}`, again: res.status === 429 || res.status >= 500 };
+    } catch (err) {
+      return { problem: `Typhoon API: ${(err as Error).message}`, again: true };
+    }
+  };
+  // ms is the time of the requests, failed ones too, without the waits between them.
+  const askOne = async (field: string, content: string) => {
+    let ms = 0;
+    for (let tries = 0; ; tries++) {
+      await turn();
+      const start = performance.now();
+      const got = await post(content);
+      ms += performance.now() - start;
+      if ('body' in got) {
+        checkModel(TYPHOON_30B_MODEL, got.body.model);
+        const reply = got.body.choices?.[0]?.message?.content;
+        if (typeof reply !== 'string') throw new Error(`Typhoon's response has no ${field} reply`);
+        const label = reply.trim();
+        // Nothing holds the model to the allowed answers, so another reply is a result, not a failure.
+        const answer = Object.hasOwn(questions[field]!.criteria, label) ? { label: label as Label } : { label: 'invalid' as const, reply };
+        return { field: field as Field, ...answer, ms };
+      }
+      const wait = TYPHOON_30B_WAITS_MS[tries];
+      if (!got.again || wait === undefined) throw new Error(got.problem);
+      await sleep(wait);
+    }
+  };
+  return {
+    name: 'typhoon-30b',
+    model: TYPHOON_30B_MODEL,
+    load: async () => {
+      if (!apiKey?.trim()) throw new Error('Typhoon 2.5 30B needs an API key: set TYPHOON in intent-search/.env');
+      return { prompts };
+    },
+    // One request a question, all of a review's together, so the review takes as long as its slowest one. The free API costs nothing.
+    ask: async (text) => {
+      const answers = await Promise.all(Object.entries(prompts).map(([field, { prompt }]) => askOne(field, prompt.replace('{review}', () => text))));
+      return { fields: answers.map(({ ms, ...answer }) => answer), costUsd: 0, ms: Math.max(...answers.map((a) => a.ms)) };
+    },
+  };
+}
+
 const labellers: Record<string, (apiKey: string | undefined, questions: Record<string, Question>) => Labeller> = {
   jev: (apiKey, questions) => ({
     name: 'jev',
@@ -213,6 +286,7 @@ const labellers: Record<string, (apiKey: string | undefined, questions: Record<s
   }),
   // An SLM + guard: a model that writes text, held to the allowed answers. Its labels have no probabilities.
   typhoon: (_apiKey, questions) => typhoon(questions),
+  'typhoon-30b': typhoon30b,
   // A fine-tuned sentiment model, which takes no questions: it gives the overall polarity only. It runs here too.
   wangchanberta: () => ({
     name: 'wangchanberta',
@@ -247,21 +321,23 @@ export async function oneRun(reviews: Text[], labeller: Labeller, run: number) {
   const labels: Labels[] = [];
   const probabilities: Probabilities[] = [];
   const underCut: UnderCut[] = [];
+  const invalid: { review_id: string; field: Field; reply: string }[] = [];
   const msPerReview: number[] = [];
   const costs: number[] = [];
   for (const { id, text } of reviews) {
     const start = performance.now();
-    const { fields, costUsd } = await labeller.ask(text).catch((err: Error) => {
+    const { fields, costUsd, ms } = await labeller.ask(text).catch((err: Error) => {
       throw new Error(`Run ${run}, review ${id}: ${err.message}`);
     });
-    msPerReview.push(performance.now() - start);
+    msPerReview.push(ms ?? performance.now() - start);
     costs.push(costUsd);
     labels.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.label])) } as Labels);
     probabilities.push({ review_id: id, ...Object.fromEntries(fields.map((f) => [f.field, f.probability])) });
+    invalid.push(...fields.flatMap(({ field, reply }) => (reply === undefined ? [] : [{ review_id: id, field, reply }])));
     // A label with no probability is never under the cut.
-    underCut.push(...fields.flatMap(({ probability, ...f }) => (probability !== undefined && probability < LABEL_CUT ? [{ review_id: id, ...f, probability }] : [])));
+    underCut.push(...fields.flatMap(({ probability, ...f }) => (probability !== undefined && probability < LABEL_CUT ? [{ review_id: id, field: f.field, label: f.label as Label, probability }] : [])));
   }
-  return { labels, probabilities, underCut, medianMsPerReview: median(msPerReview), costPerReview: costs.reduce((a, b) => a + b, 0) / costs.length };
+  return { labels, probabilities, underCut, invalid, medianMsPerReview: median(msPerReview), costPerReview: costs.reduce((a, b) => a + b, 0) / costs.length };
 }
 
 function median(xs: number[]) {
@@ -277,7 +353,7 @@ const macroF1 = (key: Labels[], labels: Labels[], name: string) =>
 // The two files to save. Any failed call rejects, so there is nothing partial to save.
 // With no key, nothing is scored.
 export async function labelJob(reviews: Text[], key: Labels[] | null, labeller: Labeller, onRun: (run: number) => void = () => {}) {
-  let loaded: Loaded | undefined;
+  let loaded: Partial<Loaded> | undefined;
   const runs = [];
   try {
     loaded = await labeller.load?.();
@@ -296,8 +372,9 @@ export async function labelJob(reviews: Text[], key: Labels[] | null, labeller: 
     // For the report page only. Run 1's labels are in the other file.
     runsFile: {
       ...made,
-      runs: runs.map(({ labels, probabilities, medianMsPerReview, costPerReview }, i) => ({
+      runs: runs.map(({ labels, probabilities, invalid, medianMsPerReview, costPerReview }, i) => ({
         run: i + 1,
+        invalid,
         medianMsPerReview,
         costPerReview,
         ...(key && { macroF1: macroF1(key, labels, labeller.name) }),

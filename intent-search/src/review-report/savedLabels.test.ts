@@ -34,6 +34,8 @@ describe.skipIf(!made.length)("labellers' saved runs", () => {
     expect(saved.textsHash, `A review text changed since the labels were made. ${rerun}`).toBe(textsHash(reviews));
     expect(saved.model, `The labeller's model changed since the labels were made. ${rerun}`).toBe(chooseLabeller(name, undefined).model);
     if (name === 'typhoon') expect(saved.prompts, `The prompts changed since the labels were made. ${rerun}`).toEqual(TYPHOON_PROMPTS);
+    // The 30B gets the 4B's prompts, without the grammar it would ignore.
+    if (name === 'typhoon-30b') expect(saved.prompts, `The prompts changed since the labels were made. ${rerun}`).toEqual(Object.fromEntries(Object.entries(TYPHOON_PROMPTS).map(([field, { prompt }]) => [field, { prompt }])));
   });
 });
 
