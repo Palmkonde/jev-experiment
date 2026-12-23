@@ -34,4 +34,13 @@ describe('failures', () => {
     expect(overallOnly.byField.taste).toEqual({ cells: 0, wrong: 0 });
     expect(overallOnly.byField.overall).toEqual({ cells: 2, wrong: 0 });
   });
+
+  it('counts an invalid reply as a wrong cell, also where the key says "not mentioned"', () => {
+    const { byField } = failures(key, [
+      { review_id: 'r1', overall: 'invalid', ...none, taste: 'invalid' },
+      { review_id: 'r2', overall: 'negative', ...none, taste: 'invalid' },
+    ]);
+    expect(byField.overall).toEqual({ cells: 2, wrong: 1 });
+    expect(byField.taste).toEqual({ cells: 2, wrong: 2 });
+  });
 });

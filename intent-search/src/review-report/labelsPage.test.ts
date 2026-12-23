@@ -143,17 +143,44 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
     expect(page).toContain('compared with Jev in the table of verdicts below');
-    // Where each labeller fails: a run table row for all four, three runs each.
-    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
-    // The saved runs of the three labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon), WangchanBERTa with no aspect scores.
-    expect(page).toMatch(/Overall \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d/);
-    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – – \d\.\d\d \d\.\d\d/);
-    // The summary has a row for each of the four labellers, with a time and cost for each.
-    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00/);
+    // Where each labeller fails: a run table row for all five, three runs each.
+    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B', 'Typhoon 2.5 30B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
+    // The saved runs of the other labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon 4B, Typhoon 30B), WangchanBERTa with no aspect scores.
+    expect(page).toMatch(/Overall( \d\.\d\d){10}/);
+    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – –( \d\.\d\d){4}/);
+    // The summary has a row for each of the five labellers, with a time and cost for each.
+    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 30B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(free API\)/);
     expect(page).toMatch(/WangchanBERTa cannot say mixed/);
     // The page names a Default labeller, or says none qualifies, with the rule.
     expect(page).toMatch(/Default labeller (\S+( \S+)? is the Default labeller|No Default labeller: none qualifies)/);
     expect(page).toContain('This rule was fixed after the scores were seen');
+  });
+
+  describe('Typhoon 2.5 30B', () => {
+    const section = (from: string, to: string) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)));
+
+    it('has its place in the comparison and in the failure tables', () => {
+      expect(section('Each labeller against Jev', 'Summary Quality')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B Overall');
+      expect(section('By field', 'By case type')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B Overall');
+      expect(section('By case type', 'Run to run')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B Negation');
+    });
+
+    it('shows how many replies were invalid in each run', () => {
+      expect(page).toContain('Invalid replies, out of 1,085 in each run: 1 in run 1, 1 in run 2, 2 in run 3');
+    });
+
+    it('says what differs from the 4B, beside the summary', () => {
+      const note = section('Summary Quality', 'Default labeller');
+      for (const part of ['the same prompts', 'hosted', 'not forced', 'network', 'without notice']) expect(note).toContain(part);
+    });
+
+    it('says in the Default labeller section that it was added after the first scores were seen', () => {
+      expect(section('Default labeller', 'Where each labeller fails')).toContain('Typhoon 2.5 30B was added after the first scores were seen');
+    });
+
+    it('is not in the wisesight section', () => {
+      expect(page.slice(page.indexOf('Sanity check on public data'))).not.toContain('30B');
+    });
   });
 });
 

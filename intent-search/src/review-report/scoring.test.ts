@@ -82,6 +82,17 @@ describe('aspects', () => {
     expect(of(report, 'price', 'words').mention).toEqual({ f1: 0.8, tp: 2, predicted: 3, support: 2 });
   });
 
+  it('counts an invalid reply as wrong everywhere: never a right mention, never "not mentioned"', () => {
+    // r1: the key mentions taste. r3: it does not. Both replies are invalid; r2 is right.
+    const labels = aspectRows({ taste: 'invalid' }, { taste: 'negative', price: 'positive' }, { taste: 'invalid', price: 'negative' }, {});
+    const invalid = score(key, [{ name: 'a', labels }]);
+    expect(of(invalid, 'taste', 'a').macroF1).toBe(0.5);
+    // Said 3 times, right once: with r3 as "not mentioned" it would be 2 said, and with r1 as a mention 2 right.
+    expect(of(invalid, 'taste', 'a').mention).toEqual({ f1: 0.4, tp: 1, predicted: 3, support: 2 });
+    const overall = score(key, [{ name: 'a', labels: rows('invalid', 'neutral', 'neutral', 'neutral') }]);
+    expect(of(overall, 'overall', 'a').classes).toEqual([{ label: 'neutral', f1: 6 / 7, tp: 3, predicted: 3, support: 4 }]);
+  });
+
   it('pools the cells of the six aspects into one more table', () => {
     expect(report.tables.map((t) => t.field)).toEqual(['overall', 'taste', 'delivery_speed', 'packaging', 'price', 'portion', 'order_accuracy', 'pooled']);
     expect(of(report, 'pooled', 'words').macroF1).toBeCloseTo(5 / 6, 10);

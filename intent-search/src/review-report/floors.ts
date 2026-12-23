@@ -6,7 +6,7 @@ import type { Labels } from './scoring.ts';
 
 export function majorityLabels(key: Labels[]): Labels[] {
   const most = (field: Field) => {
-    const counts = new Map<Label, number>();
+    const counts = new Map<Labels[Field], number>();
     for (const r of key) counts.set(r[field]!, (counts.get(r[field]!) ?? 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1])[0]![0];
   };

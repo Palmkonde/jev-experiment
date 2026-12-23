@@ -14,10 +14,12 @@ type Review = { id: string; stars: number; text: string };
 type Table = ReturnType<typeof score>['tables'][number];
 type SavedLabels = { model: string; cut: number; labels: Labels[]; underCut: UnderCut[] };
 // Run 1's labels are not here: they are the ones in the labels file.
-type Runs = { runs: { run: number; labels?: Labels[] }[] };
+type Runs = { runs: { run: number; labels?: Labels[]; invalid?: unknown[] }[] };
 type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[]; compared?: Record<string, WisesightRun> };
 // In the order of the columns.
 const WISESIGHT_NAMES = { systemone: 'SystemOne', wangchanberta: 'WangchanBERTa', typhoon: 'Typhoon 2.5 4B' };
+// Every labeller compared with Jev on the invented reviews. The 30B did not run on wisesight.
+const OTHER_NAMES = { ...WISESIGHT_NAMES, 'typhoon-30b': 'Typhoon 2.5 30B' };
 // What the WangchanBERTa checkpoint's card reports on wisesight, over four classes (question too).
 const CARD_MACRO_F1 = 0.645;
 // The setup check (#29), as printed by review-sentiment/wisesight-four-class.js on 2026-12-17.
@@ -55,7 +57,7 @@ export function LabelsPage() {
   // Scored now from each run's labels, not read from a saved score, so a corrected key moves this table with the others.
   const { tables: runTables } = score(key, [], runs.map(({ run, labels }) => ({ name: `Run ${run}`, labels: run === 1 ? jev.labels : labels! })));
   // The other labellers' saved runs on these reviews. A missing file throws: the table must not quietly drop a labeller.
-  const others: Method[] = Object.entries(WISESIGHT_NAMES).map(([id, name]) => ({ name, labels: jsonApp<SavedLabels>(`review-sentiment/${id}-labels.json`).labels }));
+  const others: Method[] = Object.entries(OTHER_NAMES).map(([id, name]) => ({ name, labels: jsonApp<SavedLabels>(`review-sentiment/${id}-labels.json`).labels }));
   const compared = [...methods.slice(floors.length), ...others];
   const runsOf = (id: string, name: string, first: Labels[]) => ({
     name,
@@ -63,15 +65,17 @@ export function LabelsPage() {
   });
   const labellers = [
     { name: 'Jev', runs: [jev.labels, ...runs.flatMap((r) => (r.labels ? [r.labels] : []))] },
-    ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => runsOf(id, name, others.find((o) => o.name === name)!.labels)),
+    ...Object.entries(OTHER_NAMES).map(([id, name]) => runsOf(id, name, others.find((o) => o.name === name)!.labels)),
   ];
   // Run 1's time and cost, from each labeller's labels file. Jev's were measured by a re-run on 2026-12-21 whose labels were not kept.
   type Timed = { medianMsPerReview: number; costPerReview: number };
   const timed = (name: string, { medianMsPerReview, costPerReview }: Timed): Speed => ({ [name]: { medianMs: medianMsPerReview, costPerReview } });
   const speed: Speed = Object.assign(
     timed('Jev', jev as unknown as Timed),
-    ...Object.entries(WISESIGHT_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
+    ...Object.entries(OTHER_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
   );
+  speed[OTHER_NAMES['typhoon-30b']]!.costNote = 'free API';
+  const { runs: runs30b } = jsonApp<Runs>('review-sentiment/typhoon-30b-label-runs.json');
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
   // A labeller qualifies when it beats the strongest simple method in the overall table, and in the pooled aspects table if it has one.
   const beats = (field: string, name: string) => comparison.find((t) => t.field === field)!.methods.find((m) => m.name === name)?.verdict?.beats;
@@ -133,7 +137,7 @@ export function LabelsPage() {
         </li>
       </ul>
       <p>
-        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity check at the
+        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B, Typhoon 2.5 30B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity check at the
         end runs them on public data too.
       </p>
 
@@ -170,6 +174,15 @@ export function LabelsPage() {
       <LabelSetRules {...ruleProps} />
 
       <Comparison tables={comparison} speed={speed} />
+      <p>
+        <strong>Typhoon 2.5 30B is not a like-for-like step up from the 4B.</strong> It got the same prompts, but it is a hosted model behind a free API. Its
+        replies were not forced to be one of the allowed answers. Its time includes the network and waiting at the server, so it moves with the load there.
+        The provider can change the model without notice.
+      </p>
+      <p>
+        A reply that is not one of the allowed answers is invalid and counts as wrong. Invalid replies, out of{' '}
+        {(key.length * (1 + ASPECTS.length)).toLocaleString('en')} in each run: {runs30b.map((r) => `${r.invalid!.length} in run ${r.run}`).join(', ')}.
+      </p>
 
       <h2>Default labeller</h2>
       <p>
@@ -179,7 +192,7 @@ export function LabelsPage() {
       <p>
         A labeller qualifies only if it is clearly above the strongest simple method in the overall table and in the pooled aspects table, those it has: the
         95% interval of the difference is above 0 and no polarity is clearly worse. Labellers that qualify and show no clear difference from the best one are
-        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen. The reviews are invented
+        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen, and Typhoon 2.5 30B was added after the first scores were seen. The reviews are invented
         and the key is ours.
       </p>
 
@@ -283,8 +296,8 @@ export function LabelSetRules({ names, today, keyOnly }: { names: string[]; toda
   );
 }
 
-// Each labeller's median time and cost per review, measured on one Mac.Jev's runs were saved before these were recorded.
-export type Speed = Record<string, { medianMs?: number; costPerReview?: number }>;
+// Each labeller's median time and cost per review, measured from one Mac. Jev's runs were saved before these were recorded.
+export type Speed = Record<string, { medianMs?: number; costPerReview?: number; costNote?: string }>;
 const time = (ms?: number) => (ms === undefined ? 'not measured' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const per1000 = (cost?: number) => (cost === undefined ? 'not measured' : `$${(cost * 1000).toFixed(2)}`);
 
@@ -335,7 +348,7 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
 
       <h2>Summary</h2>
       <p>
-        Quality is macro-F1 under key-only, from run 1; the run-to-run table above shows how far each labeller moves. Time is the median per review on one Mac (Apple M2, 16 GB). Cost is per 1,000 reviews. Local hardware
+        Quality is macro-F1 under key-only, from run 1; the run-to-run table above shows how far each labeller moves. Time is the median per review of run 1, on one Mac (Apple M2, 16 GB) or through an API. Cost is per 1,000 reviews. Local hardware
         is not counted, so a local model costs $0.00.
       </p>
       <div className="scores">
@@ -347,7 +360,7 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
                 <th scope="row">{name}</th>
                 {(['overall', 'pooled'] as const).map((field) => <td key={field}>{scoreOrDash(macroOf(tables, field, name))}</td>)}
                 <td>{time(speed[name]?.medianMs)}</td>
-                <td>{per1000(speed[name]?.costPerReview)}</td>
+                <td>{per1000(speed[name]?.costPerReview)}{speed[name]?.costNote && ` (${speed[name].costNote})`}</td>
               </tr>
             ))}
           </tbody>
@@ -475,7 +488,7 @@ export function UnderCutFields({ cut, underCut, reviews, hand }: UnderCutProps) 
 // Public data with its own labels, overall polarity only. No verdict here: it is not a gate (spec #3, section 4.5).
 function WisesightCheck({ saved }: { saved: Wisesight }) {
   const { dataset, split, revision, model, rows, dropped, key, wordList, jev, compared = {} } = saved;
-  const labels = (overall: Polarity[]): Labels[] => overall.map((label, i) => ({ review_id: String(i), overall: label }));
+  const labels = (overall: Labels['overall'][]): Labels[] => overall.map((label, i) => ({ review_id: String(i), overall: label }));
   const dataKey = labels(key);
   const floors = [
     { name: 'Majority class', labels: majorityLabels(dataKey) },

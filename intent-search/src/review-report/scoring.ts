@@ -10,7 +10,8 @@ const SEED = 1;
 
 // A key row, or one method's labels for one review: `overall`, and each aspect's polarity or not_mentioned.
 // A method may give no aspects (stars only). Only key rows have a case_type.
-export type Labels = { review_id: string; overall: Polarity; case_type?: string } & Partial<Record<Aspect, Label>>;
+// 'invalid' is a reply that was none of the allowed answers. It is wrong whatever the key says.
+export type Labels = { review_id: string; overall: Polarity | 'invalid'; case_type?: string } & Partial<Record<Aspect, Label | 'invalid'>>;
 export type Method = { name: string; labels: Labels[] };
 
 const f1 = (tp: number, predicted: number, support: number) => (tp ? (2 * tp) / (predicted + support) : 0);
@@ -133,11 +134,11 @@ function interval(values: number[]) {
   return { low: sorted[Math.floor(0.025 * sorted.length)]!, high: sorted[Math.ceil(0.975 * sorted.length) - 1]! };
 }
 
-// Whether the aspect is mentioned at all, whatever its polarity.
+// Whether the aspect is mentioned at all, whatever its polarity. An invalid reply counts as said but never as right, so it is wrong either way.
 function mention(key: Labels[], rows: Labels[], fields: readonly Field[]) {
   const says = (r: Labels, f: Field) => r[f] !== NOT_MENTIONED;
-  const pairs = key.flatMap((row, i) => fields.map((f) => [says(row, f), says(rows[i]!, f)] as const));
-  const tp = pairs.filter(([inKey, said]) => inKey && said).length;
+  const pairs = key.flatMap((row, i) => fields.map((f) => [says(row, f), says(rows[i]!, f), rows[i]![f] !== 'invalid'] as const));
+  const tp = pairs.filter(([inKey, said, valid]) => inKey && said && valid).length;
   const predicted = pairs.filter(([, said]) => said).length;
   const support = pairs.filter(([inKey]) => inKey).length;
   return { f1: f1(tp, predicted, support), tp, predicted, support };

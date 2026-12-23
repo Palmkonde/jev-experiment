@@ -3,6 +3,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import type { Polarity } from '../lib/types.ts';
+import type { Labels } from './scoring.ts';
 import { wordListFloor, type WordList } from './floors.ts';
 import { askLabels, chooseLabeller, oneRun, textsHash, type Labeller } from './labeller.ts';
 
@@ -103,7 +104,7 @@ export async function wisesightJob(
 const MAX_PROJECTED_SECONDS = 3600;
 type Timing = { messages: number; seconds: number; projectedSeconds: number };
 // What is saved for one more labeller, besides what its load reported. labels is missing where the full run was skipped.
-export type WisesightRun = { model: string; textsHash: string; medianMsPerReview: number; timing?: Timing; labels?: Polarity[]; prompts?: unknown };
+export type WisesightRun = { model: string; textsHash: string; medianMsPerReview: number; timing?: Timing; labels?: Labels['overall'][]; prompts?: unknown };
 
 // One more labeller over the messages Jev labelled: one run, one message at a time, all of it or nothing.
 // With timeFirst, that many messages, spread over the split, are timed first.
