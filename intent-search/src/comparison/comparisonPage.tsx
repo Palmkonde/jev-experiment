@@ -21,8 +21,8 @@ const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'J
 // The combined arm: BGE-M3's top 20 ordered by Jev. arms.py (COMBINED_TOP) times a search with the same 20.
 const COMBINED = { first: 'bge-m3', then: 'jev', top: 20 };
 // The same with longer shortlists, shown in the shortlist table only.
-const LONGER = Object.fromEntries([30, 50, names.length].map((top) => [`combined-${top}`, { ...COMBINED, top }]));
-const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER));
+const LONGER_SHORTLISTS = Object.fromEntries([30, 50, names.length].map((top) => [`combined-${top}`, { ...COMBINED, top }]));
+const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER_SHORTLISTS));
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
 type Measure = keyof typeof MEASURES;
@@ -66,7 +66,7 @@ const build = () =>
     scores: localScores.scores,
     jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
     compare: COMPARE,
-    combine: { combined: COMBINED, ...LONGER },
+    combine: { combined: COMBINED, ...LONGER_SHORTLISTS },
     tags: { tags: tags.tags, kept: tags.kept, scores: { jev: tags.jev, 'bge-m3': tagScores.scores } },
     growth: {
       pricePerMillionInputTokens: JEV_PRICE,
@@ -307,7 +307,7 @@ function Shortlists({ names: nameCount, overall, overallQueries, kinds, shortlis
       </p>
       <div className="scores">
         <table>
-          <Head columns={['Names sent to Jev', 'Base query', ...kinds.map((k) => KINDS[k.kind]!), 'Must-show names in the shortlist', 'Estimated cost per 1,000 searches']} />
+          <Head columns={['Names sent to Jev', 'Base query', ...kinds.map((k) => KINDS[k.kind]!), 'Must-show names in the shortlist, base queries', 'Estimated cost per 1,000 searches']} />
           <tbody>
             {Object.entries(shortlists).map(([arm, { top, mustShowShare, costPer1000 }]) => (
               <tr key={arm}>
@@ -315,7 +315,7 @@ function Shortlists({ names: nameCount, overall, overallQueries, kinds, shortlis
                 <td>{measure(overall[arm]!, 'rPrecision')}</td>
                 {kinds.map((k) => <td key={k.kind}>{measure(k.arms[arm]!, 'rPrecision')}</td>)}
                 <td>{percent(mustShowShare)}</td>
-                <td>{costPer1000 === null ? '–' : `about ${usd(costPer1000)}`}</td>
+                <td>{usd(costPer1000)}</td>
               </tr>
             ))}
           </tbody>

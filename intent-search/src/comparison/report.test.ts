@@ -323,13 +323,14 @@ describe('buildReport combined arm', () => {
   const names = ['a', 'b', 'c', 'd'];
   const retriever = { a: 0.9, b: 0.8, c: 0.7, d: 0.6 };
   const jevRun = (relatedness) => ({ model: 'jev-1', inputTokens: 1, outputTokens: 1, relatedness });
+  const version = (top) => ({ first: 'bge-m3', then: 'jev', top });
   const build = (runs, extra?: object) =>
     buildReport({
       names,
       queries: [{ query: 'q', mustShow: ['b'], either: [] }],
       scores: { 'bge-m3': { q: retriever } },
       jev: { pricePerMillionInputTokens: 0.042, runs },
-      combine: { combined: { first: 'bge-m3', then: 'jev', top: 2 } },
+      combine: { combined: version(2) },
       ...extra,
     });
 
@@ -372,7 +373,6 @@ describe('buildReport combined arm', () => {
   it('holds several versions at once, each with its own shortlist, and none changes another', () => {
     // d has the highest relatedness, but only the version that takes all 4 names asks about it.
     const runs = { q: [jevRun({ a: 0.1, b: 0.5, c: 0.2, d: 0.99 }), jevRun({ a: 0.6, b: 0.5, c: 0.2, d: 0.99 })] };
-    const version = (top) => ({ first: 'bge-m3', then: 'jev', top });
     const report = build(runs, { combine: { combined: version(2), longer: version(4) } });
     expect(report.queries[0].arms.longer.top.map((t) => t.name)).toEqual(['d', 'b', 'a', 'c']);
     expect(report.overall.longer).toEqual(report.overall.jev);
@@ -386,7 +386,7 @@ describe('buildReport combined arm', () => {
     const { shortlists } = build(Object.fromEntries(texts.map((t) => [t, [jevRun(retriever)]])), {
       queries: [query('one', 'ingredient', ['a']), query('two', 'situation', ['b', 'c', 'd']), query('not', 'negation', ['d'])],
       scores: { 'bge-m3': Object.fromEntries(texts.map((t) => [t, retriever])) },
-      combine: { combined: { first: 'bge-m3', then: 'jev', top: 2 }, longer: { first: 'bge-m3', then: 'jev', top: 3 } },
+      combine: { combined: version(2), longer: version(3) },
     });
     expect(shortlists.combined).toMatchObject({ top: 2 });
     expect(shortlists.combined.mustShowShare).toBeCloseTo(2 / 3);
@@ -395,7 +395,6 @@ describe('buildReport combined arm', () => {
 
   it('estimates the cost of a shortlist from the searches measured on this menu, on a line between the two lengths', () => {
     const search = (inputTokens) => [{ ms: 1, requests: [{ status: 200, questions: 1, answered: 1, inputTokens, model: 'jev-1' }] }];
-    const version = (top) => ({ first: 'bge-m3', then: 'jev', top });
     // At $1 per million tokens, 1,000 searches cost $2 with 2 names and $3 with all 4, so $2.50 with 3. The larger menu does not count.
     const sizes = [
       { names: 4, searches: { jev: search(3000), combined: search(2000) } },

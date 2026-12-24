@@ -207,10 +207,10 @@ function combined(first: Record<string, Score | Score[]>, then: Record<string, S
 }
 
 // The cost on the straight line through two measured searches on this menu: the `then` arm on every name, and a combined arm
-// with the same `then` on its shortlist. A line, because a request has a fixed part beside its cost per name.
-// null when either was not measured.
-function shortlistCost({ then, top }: Combine, versions: Record<string, Combine>, measured: Record<string, { costPer1000: number | null }>, all: number) {
-  const shorter = Object.entries(versions).find(([arm, v]) => v.then === then && v.top < all && measured[arm]);
+// with the same `first` and `then` on its shortlist. A line, because a request has a fixed part beside its cost per name.
+// The combined arm must have the same name in `combine` and in `growth`. null when either was not measured.
+function shortlistCost({ first, then, top }: Combine, versions: Record<string, Combine>, measured: Record<string, { costPer1000: number | null }>, all: number) {
+  const shorter = Object.entries(versions).find(([arm, v]) => v.first === first && v.then === then && v.top < all && measured[arm]);
   const allCost = measured[then]?.costPer1000 ?? null;
   const shorterCost = shorter ? measured[shorter[0]]!.costPer1000 : null;
   if (!shorter || allCost === null || shorterCost === null) return null;
