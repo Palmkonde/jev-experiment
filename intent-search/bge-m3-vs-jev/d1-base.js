@@ -5,6 +5,7 @@
 //
 // It also asks about BGE-M3's top 20 of each query alone, in BGE-M3's order, 3 rounds too. The BGE-M3 then d1-2B arm is scored from
 // those: unlike Jev's, d1-2B's scores change with the other names in the request, so the scores with all names cannot stand in.
+// Last, one call per base query with those 20 names in reverse order: does the order alone change them?
 import { existsSync, readFileSync } from 'node:fs';
 import { D1_MODEL, askD1Relatedness } from '../src/lib/d1.ts';
 import { writeWhole } from '../src/review-report/files.ts';
@@ -17,8 +18,9 @@ const read = (f) => JSON.parse(readFileSync(here(f), 'utf8'));
 
 process.loadEnvFile(here('../.env'));
 const names = read('names.json');
+const baseQueries = read('base-queries.json').map((q) => q.query);
 const queries = [
-  ...read('base-queries.json').map((q) => q.query),
+  ...baseQueries,
   ...read('query-variants.json').flatMap(({ query, ...variants }) => Object.values(variants)),
 ];
 const similarity = read('scores.json').scores['bge-m3'];
@@ -43,6 +45,12 @@ for (const [runs, asked] of [[saved.runs, () => names], [saved.top20Runs, top20]
       console.log(`run ${round + 1}`, query, `${calls.at(-1).ms} ms`);
     }
   }
+}
+saved.top20Reversed ??= {};
+for (const query of baseQueries) {
+  if (saved.top20Reversed[query]) continue;
+  saved.top20Reversed[query] = await ask(query, top20(query).reverse());
+  save();
 }
 const shifts = queries.flatMap((q) => Object.entries(saved.top20Runs[q][0].relatedness).map(([name, p]) => Math.abs(p - saved.runs[q][0].relatedness[name])));
 console.log({ calls: [saved.runs, saved.top20Runs].flatMap(Object.values).flat().length, top20Scores: shifts.length, different: shifts.filter(Boolean).length, largestShift: Math.max(...shifts) });

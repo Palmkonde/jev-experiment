@@ -279,6 +279,12 @@ export const verdictOf = ({ low, high }: Interval) => (low > 0 ? 'clearly better
 // names in the request. `combine` is for one whose scores do not.
 export const reranked = (first: Score, run: Score): Score => Object.fromEntries(Object.entries(first).map(([name, s]) => [name, name in run ? IN_TOP + run[name]! : s]));
 
+// How far the names of one run per query moved from the same names in another run.
+export function scoreShifts(run: Record<string, Score>, from: Record<string, Score>) {
+  const shifts = Object.entries(run).flatMap(([query, score]) => Object.entries(score).map(([name, s]) => Math.abs(s - from[query]![name]!)));
+  return { scores: shifts.length, changed: shifts.filter((s) => s > 0).length, mean: average(shifts), widest: shifts.reduce((a, b) => Math.max(a, b), 0) };
+}
+
 // How far an arm's runs differ: of all its query and name pairs, how many do not score the same in every run, and the widest gap.
 export function repeatedRuns(byQuery: Record<string, Score[]>) {
   const gaps = Object.values(byQuery).flatMap((runs) =>

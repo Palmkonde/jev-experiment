@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReport, IN_TOP, repeatedRuns, reranked, verdictOf } from './report.ts';
+import { buildReport, IN_TOP, repeatedRuns, reranked, scoreShifts, verdictOf } from './report.ts';
 
 // One query over `scores` ({ name: score }), scored for one arm.
 const measure = (scores, mustShow, either = []) =>
@@ -414,6 +414,13 @@ describe('a shortlist scored in requests of its own', () => {
   it('puts the names that were asked about first, by their score, and the rest after them in the first order', () => {
     const similarity = { a: 0.9, b: 0.8, c: 0.7 };
     expect(reranked(similarity, { a: 0.1, b: 0.5 })).toEqual({ a: IN_TOP + 0.1, b: IN_TOP + 0.5, c: 0.7 });
+  });
+});
+
+describe('score shifts', () => {
+  it('compares the names of one run with the same names in another, over the queries of the first', () => {
+    const shifts = scoreShifts({ q: { a: 0.5, b: 0.25 } }, { q: { a: 0.5, b: 0.75, c: 1 }, r: { a: 0 } });
+    expect(shifts).toEqual({ scores: 2, changed: 1, mean: 0.25, widest: 0.5 });
   });
 });
 

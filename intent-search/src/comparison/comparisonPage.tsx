@@ -14,7 +14,7 @@ import queryVariants from '../../bge-m3-vs-jev/query-variants.json';
 import localScores from '../../bge-m3-vs-jev/scores.json';
 import tagScores from '../../bge-m3-vs-jev/tag-scores.json';
 import tags from '../../bge-m3-vs-jev/tags.json';
-import { buildReport, IN_TOP, repeatedRuns, reranked, verdictOf } from './report.ts';
+import { buildReport, IN_TOP, repeatedRuns, reranked, scoreShifts, verdictOf } from './report.ts';
 
 type Report = ReturnType<typeof build>;
 type Measured = Record<'rPrecision' | 'averagePrecision', number> & { range?: Record<'rPrecision' | 'averagePrecision', number[]> };
@@ -366,7 +366,10 @@ function Added({ names: nameCount, overall, overallQueries, types, differences, 
   const topRepeats = repeatedRuns(D1_TOP_RUNS);
   const changed = repeats.changed + topRepeats.changed;
   const allScores = count(repeats.scores + topRepeats.scores);
-  const shifts = Object.entries(D1_TOP_RUNS).flatMap(([query, [run]]) => Object.entries(run!).map(([name, p]) => Math.abs(p - D1_RUNS[query]![0]![name]!)));
+  const first = (runs: Record<string, Record<string, number>[]>) => Object.fromEntries(Object.entries(runs).map(([query, [run]]) => [query, run!]));
+  const neighbours = scoreShifts(first(D1_TOP_RUNS), first(D1_RUNS));
+  const reversed = Object.fromEntries(Object.entries(d1Base.top20Reversed).map(([query, call]) => [query, call.relatedness as Record<string, number>]));
+  const order = scoreShifts(reversed, first(D1_TOP_RUNS));
   // Priced at 0: the server's own cost is not counted.
   const searches = { 'd1-2b': d1Growth.sizes[0]!.searches, 'combined-d1': d1CombinedGrowth.sizes[0]!.searches };
   const d1Times = buildReport({ names, queries: [], scores: {}, growth: { pricePerMillionInputTokens: 0, sizes: [{ names: nameCount, searches }] } }).growth!;
@@ -444,13 +447,13 @@ function Added({ names: nameCount, overall, overallQueries, types, differences, 
           The server may keep repeated requests in a cache.
         </li>
         <li>
-          Between its {repeats.runs} runs, {changed ? `${count(changed)} of d1-2B's ${allScores} scores changed, by ${Math.max(repeats.widest, topRepeats.widest).toFixed(3)} at most` : `none of d1-2B's ${allScores} scores changed`}.
+          Between its {repeats.runs} runs, {changed ? `${count(changed)} of d1-2B's ${allScores} relatedness values changed, by ${Math.max(repeats.widest, topRepeats.widest).toFixed(3)} at most` : `none of d1-2B's ${allScores} relatedness values changed`}.
         </li>
         <li>
-          <strong>d1-2B's score for a name depends on the other names in the request.</strong> Asked about BGE-M3's top {COMBINED.top} alone, it gave{' '}
-          {count(shifts.filter((s) => s > 0).length)} of {count(shifts.length)} names another score than with all {nameCount}: {(shifts.reduce((a, b) => a + b, 0) / shifts.length).toFixed(2)} apart on average,{' '}
-          {shifts.reduce((a, b) => Math.max(a, b), 0).toFixed(2)} at most. So BGE-M3, then d1-2B is scored from requests with those {COMBINED.top} names only, in BGE-M3's
-          order. Order counts too: a one-off check on 2026-12-24, on 5 base queries, reversed those {COMBINED.top} names and moved scores by up to 0.84.
+          <strong>d1-2B's relatedness for a name depends on the other names in the request.</strong> Asked about BGE-M3's top {COMBINED.top} alone, it gave{' '}
+          {count(neighbours.changed)} of {count(neighbours.scores)} names another relatedness than with all {nameCount}: {neighbours.mean.toFixed(2)} apart on average, {neighbours.widest.toFixed(2)} at most. So BGE-M3, then d1-2B is scored from requests with those {COMBINED.top} names only, in BGE-M3's
+          order. Order counts too: on the {Object.keys(reversed).length} base queries, reversing those {COMBINED.top} names
+          moved their relatedness by {order.mean.toFixed(2)} on average and {order.widest.toFixed(2)} at most.
         </li>
         <li>d1-2B was not tested on 1,000 or 10,000 names.</li>
       </ul>

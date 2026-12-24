@@ -437,8 +437,8 @@ export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; l
           </tbody>
         </table>
       </div>
-      <h3>Planted cases, whole-review label right</h3>
-      <p>Run 1, the overall polarity only.</p>
+      <h3>Planted cases, overall polarity right</h3>
+      <p>Run 1. Aspects are not counted here.</p>
       <div className="scores">
         <table>
           <Head columns={['Case type', ...labellers.map((l) => l.name)]} />
