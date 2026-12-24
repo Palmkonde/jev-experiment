@@ -18,8 +18,8 @@ type Runs = { runs: { run: number; labels?: Labels[]; invalid?: unknown[]; media
 type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[]; compared?: Record<string, WisesightRun> };
 // In the order of the columns.
 const WISESIGHT_NAMES = { systemone: 'SystemOne', wangchanberta: 'WangchanBERTa', typhoon: 'Typhoon 2.5 4B' };
-// Every labeller compared with Jev on the invented reviews. The 30B did not run on wisesight.
-const OTHER_NAMES = { ...WISESIGHT_NAMES, 'typhoon-30b': 'Typhoon 2.5 30B' };
+// Every labeller compared with Jev on the invented reviews. The 30B and d1-2B did not run on wisesight.
+const OTHER_NAMES = { ...WISESIGHT_NAMES, 'typhoon-30b': 'Typhoon 2.5 30B', 'd1-2b': 'd1-2B' };
 // What the WangchanBERTa checkpoint's card reports on wisesight, over four classes (question too).
 const CARD_MACRO_F1 = 0.645;
 // The setup check (#29), as printed by review-sentiment/wisesight-four-class.js on 2026-12-17.
@@ -75,6 +75,7 @@ export function LabelsPage() {
     ...Object.entries(OTHER_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
   );
   speed[OTHER_NAMES['typhoon-30b']]!.costNote = 'free API';
+  speed[OTHER_NAMES['d1-2b']]!.costNote = 'server cost not included';
   const { runs: runs30b } = jsonApp<Runs>('review-sentiment/typhoon-30b-label-runs.json');
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
   // A labeller qualifies when it beats the strongest simple method in the overall table, and in the pooled aspects table if it has one.
@@ -137,8 +138,8 @@ export function LabelsPage() {
         </li>
       </ul>
       <p>
-        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B, Typhoon 2.5 30B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity check at the
-        end runs them on public data too, except Typhoon 2.5 30B.
+        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B, Typhoon 2.5 30B, d1-2B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity
+        check at the end runs them on public data too, except Typhoon 2.5 30B and d1-2B.
       </p>
 
       <h2>Macro-F1</h2>
@@ -181,6 +182,11 @@ export function LabelsPage() {
         The provider can change the model without notice.
       </p>
       <p>
+        <strong>d1-2B is an open-weight typed-decision model</strong> (<code>LiquidAI/d1-2B</code>). It got Jev’s frozen questions as they are, as a 4-bit version,{' '}
+        <code>{jsonApp<SavedLabels>('review-sentiment/d1-2b-labels.json').model}</code>, on a company server with an NVIDIA T4. Its time is a response time from the author’s Mac, network included. It ran on
+        another day than Jev.
+      </p>
+      <p>
         A reply that is not one of the allowed answers is invalid and counts as wrong. Invalid replies, out of{' '}
         {(key.length * (1 + ASPECTS.length)).toLocaleString('en')} in each run: {runs30b.map((r) => `${r.invalid!.length} in run ${r.run}`).join(', ')}.
       </p>
@@ -193,7 +199,7 @@ export function LabelsPage() {
       <p>
         A labeller qualifies only if it is clearly above the strongest simple method in the overall table and in the pooled aspects table, those it has: the
         95% interval of the difference is above 0 and no polarity is clearly worse. Labellers that qualify and show no clear difference from the best one are
-        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen, and Typhoon 2.5 30B was added after the first scores were seen. The reviews are invented
+        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen, and Typhoon 2.5 30B and d1-2B were added after the first scores were seen. The reviews are invented
         and the key is ours.
       </p>
 
@@ -382,11 +388,16 @@ export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; l
   if (new Set(labellers.map((l) => l.runs.length)).size > 1) throw new Error('The labellers have different numbers of runs');
   const scored = labellers.map(({ name, runs }) => {
     const { tables } = score(answerKey, [], runs.map((labels, i) => ({ name: `Run ${i + 1}`, labels })), { labelSet: 'key-only' });
+    const byReview = runs.map((labels) => new Map(labels.map((r) => [r.review_id, r])));
     const macroFs = (field: string) => tables.find((t) => t.field === field)!.methods.map((m) => m.macroF1);
     const swings = ASPECTS.filter((a) => macroFs(a).length).map((a) => ({ aspect: a, swing: Math.max(...macroFs(a)) - Math.min(...macroFs(a)) }));
     // The first of equal swings wins.
     const widest = swings.reduce<(typeof swings)[number] | undefined>((w, x) => (!w || x.swing > w.swing ? x : w), undefined);
-    return { name, overall: macroFs('overall'), widest };
+    const answers = runs[0]!.flatMap(({ review_id }) => {
+      const rows = byReview.map((run) => run.get(review_id)!);
+      return (['overall', ...ASPECTS] as Field[]).filter((f) => rows[0]![f] !== undefined).map((f) => rows.every((r) => r[f] === rows[0]![f]));
+    });
+    return { name, overall: macroFs('overall'), widest, changed: `${answers.filter((same) => !same).length} of ${answers.length.toLocaleString('en')}` };
   });
   return (
     <>
@@ -426,18 +437,37 @@ export function WhereTheyFail({ answerKey, labellers }: { answerKey: Labels[]; l
           </tbody>
         </table>
       </div>
-      <h3>Run to run</h3>
-      <p>Overall macro-F1 of each run under key-only, the spread (highest minus lowest), and the aspect whose macro-F1 moved most between runs.</p>
+      <h3>Planted cases, whole-review label right</h3>
+      <p>Run 1, the overall polarity only.</p>
       <div className="scores">
         <table>
-          <Head columns={['Labeller', ...scored[0]!.overall.map((_, i) => `Run ${i + 1}`), 'Spread', 'Widest aspect spread']} />
+          <Head columns={['Case type', ...labellers.map((l) => l.name)]} />
           <tbody>
-            {scored.map(({ name, overall, widest }) => (
+            {Object.entries(CASES).map(([type, title]) => ({ type, title, planted: answerKey.filter((r) => r.case_type === type) })).filter((c) => c.planted.length).map(({ type, title, planted }) => (
+              <tr key={type}>
+                <th scope="row">{title}</th>
+                {labellers.map(({ name, runs }) => {
+                  const right = planted.filter((k) => runs[0]!.find((r) => r.review_id === k.review_id)!.overall === k.overall);
+                  return <td key={name}>{right.length} of {planted.length}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>Run to run</h3>
+      <p>Overall macro-F1 of each run under key-only, the spread (highest minus lowest), the aspect whose macro-F1 moved most between runs, and how many answers were not the same in every run.</p>
+      <div className="scores">
+        <table>
+          <Head columns={['Labeller', ...scored[0]!.overall.map((_, i) => `Run ${i + 1}`), 'Spread', 'Widest aspect spread', 'Answers that changed']} />
+          <tbody>
+            {scored.map(({ name, overall, widest, changed }) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
                 {overall.map((v, i) => <td key={i}>{twoDecimals(v)}</td>)}
                 <td>{spread(overall)}</td>
                 <td>{widest ? `${displayName(widest.aspect)} ${twoDecimals(widest.swing)}` : '–'}</td>
+                <td>{changed}</td>
               </tr>
             ))}
           </tbody>

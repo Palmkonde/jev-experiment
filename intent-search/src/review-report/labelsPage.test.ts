@@ -74,6 +74,19 @@ describe('where each labeller fails', () => {
     expect(page).toMatch(/No planted case 0 of 140 0 of 20/);
   });
 
+  it('counts the planted reviews whose whole-review label is right in run 1, by case type', () => {
+    // B is right on both sarcastic reviews. A's run 1 says positive everywhere, so it misses the negative one.
+    const planted = key.map((row, i) => ({ ...row, case_type: i < 2 ? 'sarcasm' : i === 2 ? 'slang' : 'none' })) as Labels[];
+    const twoRight = text(createElement(WhereTheyFail, { answerKey: planted, labellers: [{ name: 'A', runs: [alwaysPositive, key] }, { name: 'B', runs: [key, key] }] }));
+    expect(twoRight).toMatch(/Case type A B Sarcasm 1 of 2 2 of 2 Slang 0 of 1 1 of 1/);
+  });
+
+  it('counts the answers that are not the same in every run', () => {
+    // A's third run changes the 10 negative reviews, in all 7 fields.
+    expect(page).toMatch(/A 1\.00 1\.00 0\.33 0\.67 Taste 0\.67 70 of 140/);
+    expect(page).toMatch(/B 1\.00 1\.00 1\.00 0\.00 – 0 of 20/);
+  });
+
   it('shows macro-F1 of each run under key-only with the spread and the aspect that moved most, – for a labeller with no aspects', () => {
     expect(page).toMatch(/A 1\.00 1\.00 0\.33 0\.67 Taste 0\.67/);
     expect(page).toMatch(/B 1\.00 1\.00 1\.00 0\.00 –/);
@@ -143,26 +156,34 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
     expect(page).toContain('compared with Jev in the table of verdicts below');
-    // Where each labeller fails: a run table row for all five, three runs each.
-    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B', 'Typhoon 2.5 30B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
-    // The saved runs of the other labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon 4B, Typhoon 30B), WangchanBERTa with no aspect scores.
-    expect(page).toMatch(/Overall( \d\.\d\d){10}/);
-    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – –( \d\.\d\d){4}/);
-    // The summary has a row for each of the five labellers, with a time and cost for each.
-    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 30B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(free API\)/);
+    // Where each labeller fails: a run table row for all six, three runs each.
+    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B', 'Typhoon 2.5 30B', 'd1-2B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
+    // The saved runs of the other labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon 4B, Typhoon 30B, d1-2B), WangchanBERTa with no aspect scores.
+    expect(page).toMatch(/Overall( \d\.\d\d){12}/);
+    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – –( \d\.\d\d){6}/);
+    // The summary has a row for each of the six labellers, with a time and cost for each.
+    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 30B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(free API\) d1-2B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(server cost not included\)/);
     expect(page).toMatch(/WangchanBERTa cannot say mixed/);
     // The page names a Default labeller, or says none qualifies, with the rule.
     expect(page).toMatch(/Default labeller (\S+( \S+)? is the Default labeller|No Default labeller: none qualifies)/);
     expect(page).toContain('This rule was fixed after the scores were seen');
   });
 
+  it('says where d1-2B ran and that it was added later, and leaves it out of the public data', () => {
+    expect(page).toContain('d1-2B-Q4_K_M.gguf');
+    expect(page).toContain('company server with an NVIDIA T4');
+    expect(page).toContain('Typhoon 2.5 30B and d1-2B were added after the first scores were seen');
+    expect(page.slice(page.indexOf('Sanity check on public data'))).not.toContain('d1-2B');
+    expect(page).toContain('runs them on public data too, except Typhoon 2.5 30B and d1-2B');
+  });
+
   describe('Typhoon 2.5 30B', () => {
     const section = (from: string, to: string) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)));
 
     it('has its place in the comparison and in the failure tables', () => {
-      expect(section('Each labeller against Jev', 'Summary Quality')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B Overall');
-      expect(section('By field', 'By case type')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B Overall');
-      expect(section('By case type', 'Run to run')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B Negation');
+      expect(section('Each labeller against Jev', 'Summary Quality')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Overall');
+      expect(section('By field', 'By case type')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Overall');
+      expect(section('By case type', 'Run to run')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Negation');
     });
 
     it('shows how many replies were invalid in each run', () => {
@@ -175,7 +196,7 @@ describe('labels page, from the saved files', () => {
     });
 
     it('says in the Default labeller section that it was added after the first scores were seen', () => {
-      expect(section('Default labeller', 'Where each labeller fails')).toContain('Typhoon 2.5 30B was added after the first scores were seen');
+      expect(section('Default labeller', 'Where each labeller fails')).toContain('Typhoon 2.5 30B and d1-2B were added after the first scores were seen');
     });
 
     it('is not in the wisesight section', () => {

@@ -1,0 +1,6037 @@
+{
+ "labeller": "d1-2b",
+ "model": "d1-2B-Q4_K_M.gguf",
+ "textsHash": "51edbcf118f0ca462a2db9225cc1c4429403a0c614e7c33f7761602222a1a666",
+ "cut": 0.6,
+ "labels": [
+  {
+   "review_id": "r001",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r002",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r003",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "neutral",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r004",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r005",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "mixed",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r006",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r007",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "mixed",
+   "packaging": "mixed",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r008",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r009",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r010",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r011",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r012",
+   "overall": "neutral",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r013",
+   "overall": "neutral",
+   "taste": "not_mentioned",
+   "delivery_speed": "neutral",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r014",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r015",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "neutral",
+   "packaging": "neutral",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r016",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r017",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r018",
+   "overall": "positive",
+   "taste": "not_mentioned",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r019",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "mixed",
+   "packaging": "mixed",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r020",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r021",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r022",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r023",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "neutral",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r024",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "mixed",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r025",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r026",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r027",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r028",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r029",
+   "overall": "neutral",
+   "taste": "not_mentioned",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "not_mentioned",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r030",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r031",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "positive",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r032",
+   "overall": "mixed",
+   "taste": "negative",
+   "delivery_speed": "neutral",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r033",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r034",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r035",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r036",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r037",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r038",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "not_mentioned",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r039",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r040",
+   "overall": "mixed",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "mixed",
+   "price": "mixed",
+   "portion": "positive",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r041",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r042",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "not_mentioned",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r043",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r044",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r045",
+   "overall": "positive",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r046",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r047",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r048",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r049",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r050",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r051",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r052",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r053",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r054",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r055",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r056",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r057",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r058",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r059",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r060",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r061",
+   "overall": "neutral",
+   "taste": "not_mentioned",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "not_mentioned",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r062",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r063",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r064",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r065",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r066",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r067",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "mixed",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r068",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "neutral",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r069",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "not_mentioned",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r070",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r071",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r072",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "positive",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r073",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r074",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r075",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r076",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r077",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r078",
+   "overall": "negative",
+   "taste": "mixed",
+   "delivery_speed": "mixed",
+   "packaging": "negative",
+   "price": "not_mentioned",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r079",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r080",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r081",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r082",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r083",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r084",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r085",
+   "overall": "negative",
+   "taste": "not_mentioned",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "not_mentioned",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r086",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r087",
+   "overall": "positive",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r088",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r089",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r090",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "not_mentioned",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r091",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r092",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r093",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r094",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r095",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r096",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r097",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r098",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r099",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r100",
+   "overall": "mixed",
+   "taste": "negative",
+   "delivery_speed": "mixed",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r101",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r102",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "mixed",
+   "price": "not_mentioned",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r103",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r104",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r105",
+   "overall": "positive",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r106",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r107",
+   "overall": "positive",
+   "taste": "not_mentioned",
+   "delivery_speed": "neutral",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r108",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r109",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r110",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r111",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r112",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r113",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r114",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r115",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "negative",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r116",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r117",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r118",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r119",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r120",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r121",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r122",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r123",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "mixed",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r124",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r125",
+   "overall": "neutral",
+   "taste": "not_mentioned",
+   "delivery_speed": "neutral",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r126",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r127",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r128",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r129",
+   "overall": "positive",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r130",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r131",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r132",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r133",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r134",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r135",
+   "overall": "positive",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r136",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r137",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "negative",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r138",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r139",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "positive",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r140",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "not_mentioned",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r141",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r142",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "mixed",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r143",
+   "overall": "positive",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "neutral",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r144",
+   "overall": "neutral",
+   "taste": "neutral",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r145",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r146",
+   "overall": "neutral",
+   "taste": "not_mentioned",
+   "delivery_speed": "neutral",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "neutral",
+   "order_accuracy": "neutral"
+  },
+  {
+   "review_id": "r147",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "positive"
+  },
+  {
+   "review_id": "r148",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r149",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "not_mentioned",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r150",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "positive",
+   "packaging": "not_mentioned",
+   "price": "positive",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  },
+  {
+   "review_id": "r151",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "mixed",
+   "packaging": "mixed",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r152",
+   "overall": "mixed",
+   "taste": "mixed",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "mixed",
+   "portion": "mixed",
+   "order_accuracy": "mixed"
+  },
+  {
+   "review_id": "r153",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "negative",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r154",
+   "overall": "negative",
+   "taste": "negative",
+   "delivery_speed": "not_mentioned",
+   "packaging": "negative",
+   "price": "not_mentioned",
+   "portion": "negative",
+   "order_accuracy": "negative"
+  },
+  {
+   "review_id": "r155",
+   "overall": "positive",
+   "taste": "positive",
+   "delivery_speed": "not_mentioned",
+   "packaging": "not_mentioned",
+   "price": "neutral",
+   "portion": "positive",
+   "order_accuracy": "not_mentioned"
+  }
+ ],
+ "probabilities": [
+  {
+   "review_id": "r001",
+   "overall": 0.7233118145274836,
+   "taste": 0.6981066409630461,
+   "delivery_speed": 0.5708942040041635,
+   "packaging": 0.7867062638488987,
+   "price": 0.36655722482445985,
+   "portion": 0.48399114846880664,
+   "order_accuracy": 0.7260774318603438
+  },
+  {
+   "review_id": "r002",
+   "overall": 0.9766087345385597,
+   "taste": 0.9567187979976107,
+   "delivery_speed": 0.8789073441294929,
+   "packaging": 0.9148491417930562,
+   "price": 0.6101180905554502,
+   "portion": 0.9092826037711706,
+   "order_accuracy": 0.8645227190361278
+  },
+  {
+   "review_id": "r003",
+   "overall": 0.6856623767517165,
+   "taste": 0.4054226750619801,
+   "delivery_speed": 0.36294528031503437,
+   "packaging": 0.3909513770714356,
+   "price": 0.5227845238109716,
+   "portion": 0.4073024057087799,
+   "order_accuracy": 0.4210401062599938
+  },
+  {
+   "review_id": "r004",
+   "overall": 0.6712351175064413,
+   "taste": 0.6172729384953829,
+   "delivery_speed": 0.5803690877652125,
+   "packaging": 0.7123559945779978,
+   "price": 0.6563993467014907,
+   "portion": 0.58562003670315,
+   "order_accuracy": 0.500801794561805
+  },
+  {
+   "review_id": "r005",
+   "overall": 0.8158030387640578,
+   "taste": 0.6548025970117077,
+   "delivery_speed": 0.599093254242797,
+   "packaging": 0.709979121282173,
+   "price": 0.3849425597515453,
+   "portion": 0.3748596127879116,
+   "order_accuracy": 0.6570448936796424
+  },
+  {
+   "review_id": "r006",
+   "overall": 0.7420050520613816,
+   "taste": 0.569276610812329,
+   "delivery_speed": 0.6489195296839451,
+   "packaging": 0.6089706474894871,
+   "price": 0.7308818759062358,
+   "portion": 0.6733636020880863,
+   "order_accuracy": 0.5368956499743437
+  },
+  {
+   "review_id": "r007",
+   "overall": 0.5959900068373117,
+   "taste": 0.4930466052127293,
+   "delivery_speed": 0.480981502661226,
+   "packaging": 0.5217806324357025,
+   "price": 0.5080178602293022,
+   "portion": 0.5687527956606484,
+   "order_accuracy": 0.432512690387689
+  },
+  {
+   "review_id": "r008",
+   "overall": 0.588183773590483,
+   "taste": 0.5123192626828762,
+   "delivery_speed": 0.5158370066634677,
+   "packaging": 0.6684359935383322,
+   "price": 0.4203623495362161,
+   "portion": 0.6063261598596216,
+   "order_accuracy": 0.4050477347423753
+  },
+  {
+   "review_id": "r009",
+   "overall": 0.39155340069196165,
+   "taste": 0.4487602351797136,
+   "delivery_speed": 0.4813736852392846,
+   "packaging": 0.4824472930434954,
+   "price": 0.3297339936963977,
+   "portion": 0.39381581895834145,
+   "order_accuracy": 0.3194886853911612
+  },
+  {
+   "review_id": "r010",
+   "overall": 0.9856930173787579,
+   "taste": 0.951201786400754,
+   "delivery_speed": 0.9140158477621129,
+   "packaging": 0.6137380554657362,
+   "price": 0.595468618218373,
+   "portion": 0.8664739796751446,
+   "order_accuracy": 0.89514500811941
+  },
+  {
+   "review_id": "r011",
+   "overall": 0.879027676231123,
+   "taste": 0.7573354913572649,
+   "delivery_speed": 0.5849767822990124,
+   "packaging": 0.746199212623748,
+   "price": 0.7768293038742557,
+   "portion": 0.4828037935661295,
+   "order_accuracy": 0.5906304712834657
+  },
+  {
+   "review_id": "r012",
+   "overall": 0.39282247115214447,
+   "taste": 0.407428500708725,
+   "delivery_speed": 0.4620668383773903,
+   "packaging": 0.6242995936291857,
+   "price": 0.3818162151260963,
+   "portion": 0.41492165620522453,
+   "order_accuracy": 0.2957397030960034
+  },
+  {
+   "review_id": "r013",
+   "overall": 0.5278733932760697,
+   "taste": 0.45608049909217224,
+   "delivery_speed": 0.4497549944464515,
+   "packaging": 0.35118932467414843,
+   "price": 0.41073832895396983,
+   "portion": 0.47950571172008494,
+   "order_accuracy": 0.6389539944856308
+  },
+  {
+   "review_id": "r014",
+   "overall": 0.8738888868660222,
+   "taste": 0.4689725609521307,
+   "delivery_speed": 0.8955880310455756,
+   "packaging": 0.569812785201204,
+   "price": 0.7332286836254653,
+   "portion": 0.6994438942861563,
+   "order_accuracy": 0.8315232364754589
+  },
+  {
+   "review_id": "r015",
+   "overall": 0.8784191290107116,
+   "taste": 0.8455458791952406,
+   "delivery_speed": 0.6519699570814075,
+   "packaging": 0.5926608372378456,
+   "price": 0.7983318297279519,
+   "portion": 0.8498252517187652,
+   "order_accuracy": 0.7952644815683781
+  },
+  {
+   "review_id": "r016",
+   "overall": 0.8113995304420296,
+   "taste": 0.8368373096073501,
+   "delivery_speed": 0.6188985261503014,
+   "packaging": 0.6868233114007031,
+   "price": 0.5808978758274063,
+   "portion": 0.7104712612005375,
+   "order_accuracy": 0.7733639305862213
+  },
+  {
+   "review_id": "r017",
+   "overall": 0.9636038107785416,
+   "taste": 0.9299590004992111,
+   "delivery_speed": 0.515534897520989,
+   "packaging": 0.8164144854301899,
+   "price": 0.8892323447594167,
+   "portion": 0.8874959185567479,
+   "order_accuracy": 0.7369346793926402
+  },
+  {
+   "review_id": "r018",
+   "overall": 0.37161661432212806,
+   "taste": 0.4277768144254359,
+   "delivery_speed": 0.35566505806692206,
+   "packaging": 0.40330978132593176,
+   "price": 0.29692763576881215,
+   "portion": 0.32690119365304504,
+   "order_accuracy": 0.29058271895627347
+  },
+  {
+   "review_id": "r019",
+   "overall": 0.8433681982050115,
+   "taste": 0.8077587207868834,
+   "delivery_speed": 0.7737013901451082,
+   "packaging": 0.6939793684065522,
+   "price": 0.6482618223523178,
+   "portion": 0.750763425340213,
+   "order_accuracy": 0.7743549149570796
+  },
+  {
+   "review_id": "r020",
+   "overall": 0.895699475411413,
+   "taste": 0.8067122738076636,
+   "delivery_speed": 0.7641288440793702,
+   "packaging": 0.5173272191475766,
+   "price": 0.6061131581444141,
+   "portion": 0.8265819745388441,
+   "order_accuracy": 0.7947463019279237
+  },
+  {
+   "review_id": "r021",
+   "overall": 0.9178037956945992,
+   "taste": 0.893981474151686,
+   "delivery_speed": 0.5520221428218739,
+   "packaging": 0.786336879327103,
+   "price": 0.7222354262195051,
+   "portion": 0.7308395826225195,
+   "order_accuracy": 0.5968434663327666
+  },
+  {
+   "review_id": "r022",
+   "overall": 0.9616591798204944,
+   "taste": 0.802760080760682,
+   "delivery_speed": 0.5818466885346926,
+   "packaging": 0.8503868364521904,
+   "price": 0.9069584456274623,
+   "portion": 0.7714989894441835,
+   "order_accuracy": 0.8998219366114089
+  },
+  {
+   "review_id": "r023",
+   "overall": 0.7133434127435656,
+   "taste": 0.6490273493066903,
+   "delivery_speed": 0.709240710502303,
+   "packaging": 0.6002874718998048,
+   "price": 0.7075263839260775,
+   "portion": 0.6445114287813458,
+   "order_accuracy": 0.7157716266910935
+  },
+  {
+   "review_id": "r024",
+   "overall": 0.6898493236420097,
+   "taste": 0.7007082952593546,
+   "delivery_speed": 0.5616956895729631,
+   "packaging": 0.4072796600758359,
+   "price": 0.544922395020992,
+   "portion": 0.465601922829789,
+   "order_accuracy": 0.566358808871053
+  },
+  {
+   "review_id": "r025",
+   "overall": 0.9704946231911571,
+   "taste": 0.9505587119012532,
+   "delivery_speed": 0.5774268814581667,
+   "packaging": 0.8655325294754335,
+   "price": 0.7395615320509631,
+   "portion": 0.78235879804795,
+   "order_accuracy": 0.5681213729558392
+  },
+  {
+   "review_id": "r026",
+   "overall": 0.9338071356249311,
+   "taste": 0.8776040647191963,
+   "delivery_speed": 0.699945001393843,
+   "packaging": 0.6458626179168394,
+   "price": 0.5958740137503648,
+   "portion": 0.7215589313575682,
+   "order_accuracy": 0.6648505072818145
+  },
+  {
+   "review_id": "r027",
+   "overall": 0.6237424147368026,
+   "taste": 0.7350238881124956,
+   "delivery_speed": 0.6021083196463696,
+   "packaging": 0.42676503273460087,
+   "price": 0.4683554577049494,
+   "portion": 0.5813239051077271,
+   "order_accuracy": 0.6392093059360351
+  },
+  {
+   "review_id": "r028",
+   "overall": 0.6759312393476788,
+   "taste": 0.5619134709556878,
+   "delivery_speed": 0.6304653794150166,
+   "packaging": 0.4383769585966463,
+   "price": 0.3982694016975237,
+   "portion": 0.5073415569142621,
+   "order_accuracy": 0.6232894130353922
+  },
+  {
+   "review_id": "r029",
+   "overall": 0.7388832990652017,
+   "taste": 0.5250248106896249,
+   "delivery_speed": 0.499092349246307,
+   "packaging": 0.6400225899330634,
+   "price": 0.5118689192840282,
+   "portion": 0.49106479284494603,
+   "order_accuracy": 0.4814932768608658
+  },
+  {
+   "review_id": "r030",
+   "overall": 0.7573429738895292,
+   "taste": 0.777731726160024,
+   "delivery_speed": 0.6107671113151605,
+   "packaging": 0.2983549043169959,
+   "price": 0.5015380486886902,
+   "portion": 0.644519039512775,
+   "order_accuracy": 0.6978724924092613
+  },
+  {
+   "review_id": "r031",
+   "overall": 0.5383934643728058,
+   "taste": 0.4658904876106898,
+   "delivery_speed": 0.7101990620162184,
+   "packaging": 0.7892364478194378,
+   "price": 0.4390180335175826,
+   "portion": 0.29289400119249037,
+   "order_accuracy": 0.553684923028375
+  },
+  {
+   "review_id": "r032",
+   "overall": 0.5507431358126021,
+   "taste": 0.34200974513021,
+   "delivery_speed": 0.30748422402622183,
+   "packaging": 0.48777690624102266,
+   "price": 0.4418172319696926,
+   "portion": 0.3943665598117009,
+   "order_accuracy": 0.4167197009503614
+  },
+  {
+   "review_id": "r033",
+   "overall": 0.9288557683572803,
+   "taste": 0.9090140264698201,
+   "delivery_speed": 0.5910639613565245,
+   "packaging": 0.5409808083833136,
+   "price": 0.6249364202530581,
+   "portion": 0.8794700143448045,
+   "order_accuracy": 0.7349736137963297
+  },
+  {
+   "review_id": "r034",
+   "overall": 0.9387856093061755,
+   "taste": 0.9075792896552859,
+   "delivery_speed": 0.5565118317763352,
+   "packaging": 0.527815985081579,
+   "price": 0.881610525113837,
+   "portion": 0.8126664533971258,
+   "order_accuracy": 0.7604201664257536
+  },
+  {
+   "review_id": "r035",
+   "overall": 0.8729279132994281,
+   "taste": 0.7938642138490162,
+   "delivery_speed": 0.566961145874442,
+   "packaging": 0.8916808574834961,
+   "price": 0.604160449978036,
+   "portion": 0.7711797617569005,
+   "order_accuracy": 0.8947256416196372
+  },
+  {
+   "review_id": "r036",
+   "overall": 0.9191418856318581,
+   "taste": 0.6402097414216885,
+   "delivery_speed": 0.7186746078859031,
+   "packaging": 0.8481821893064195,
+   "price": 0.6821487310178456,
+   "portion": 0.81689191328977,
+   "order_accuracy": 0.8915351993131442
+  },
+  {
+   "review_id": "r037",
+   "overall": 0.5409071563001148,
+   "taste": 0.492724267619077,
+   "delivery_speed": 0.48335745357020826,
+   "packaging": 0.40278155513861164,
+   "price": 0.3316619875169753,
+   "portion": 0.4533698475360257,
+   "order_accuracy": 0.3703748363251327
+  },
+  {
+   "review_id": "r038",
+   "overall": 0.9884491567715977,
+   "taste": 0.9416348133032282,
+   "delivery_speed": 0.8353325815872878,
+   "packaging": 0.9567581570194846,
+   "price": 0.8205519912812131,
+   "portion": 0.4813069008023885,
+   "order_accuracy": 0.6825003210260248
+  },
+  {
+   "review_id": "r039",
+   "overall": 0.9003086057020434,
+   "taste": 0.8518820497352118,
+   "delivery_speed": 0.6076975673974391,
+   "packaging": 0.6973969280899022,
+   "price": 0.6351491792523609,
+   "portion": 0.751968022843127,
+   "order_accuracy": 0.7445869448337404
+  },
+  {
+   "review_id": "r040",
+   "overall": 0.46175736168545684,
+   "taste": 0.5415490767993588,
+   "delivery_speed": 0.4900140814127363,
+   "packaging": 0.41447463210766944,
+   "price": 0.44404316267239446,
+   "portion": 0.43849666712368984,
+   "order_accuracy": 0.36520816222352287
+  },
+  {
+   "review_id": "r041",
+   "overall": 0.8797952378873937,
+   "taste": 0.7844199403262522,
+   "delivery_speed": 0.6183134801810417,
+   "packaging": 0.626063365104908,
+   "price": 0.7212532134071116,
+   "portion": 0.7588948488444264,
+   "order_accuracy": 0.6650096629130982
+  },
+  {
+   "review_id": "r042",
+   "overall": 0.8981522942724351,
+   "taste": 0.8147345445632811,
+   "delivery_speed": 0.7572196634896633,
+   "packaging": 0.8366964985666363,
+   "price": 0.7299409277539227,
+   "portion": 0.44114563606003304,
+   "order_accuracy": 0.5281161206590234
+  },
+  {
+   "review_id": "r043",
+   "overall": 0.9511048678159049,
+   "taste": 0.9347007318309005,
+   "delivery_speed": 0.5566699858699797,
+   "packaging": 0.5972985823240098,
+   "price": 0.46530898005818666,
+   "portion": 0.7124665069571472,
+   "order_accuracy": 0.8389565020058863
+  },
+  {
+   "review_id": "r044",
+   "overall": 0.9025330272373093,
+   "taste": 0.8470577642628523,
+   "delivery_speed": 0.6321549022073667,
+   "packaging": 0.6697467585372415,
+   "price": 0.7558455285898356,
+   "portion": 0.529787721743231,
+   "order_accuracy": 0.740743718236838
+  },
+  {
+   "review_id": "r045",
+   "overall": 0.43059205343828966,
+   "taste": 0.365674487607067,
+   "delivery_speed": 0.4266753616739289,
+   "packaging": 0.339432801751236,
+   "price": 0.4310698881209134,
+   "portion": 0.36619497971993026,
+   "order_accuracy": 0.32894562516755643
+  },
+  {
+   "review_id": "r046",
+   "overall": 0.8655691733693263,
+   "taste": 0.5993102663399255,
+   "delivery_speed": 0.7364304012383522,
+   "packaging": 0.5023040234839153,
+   "price": 0.7076296993286396,
+   "portion": 0.7989857348502591,
+   "order_accuracy": 0.8269845672028695
+  },
+  {
+   "review_id": "r047",
+   "overall": 0.8771278523303204,
+   "taste": 0.707626593584617,
+   "delivery_speed": 0.39880796693754056,
+   "packaging": 0.6631137635982826,
+   "price": 0.4080349451666159,
+   "portion": 0.6482396211157421,
+   "order_accuracy": 0.506022222344535
+  },
+  {
+   "review_id": "r048",
+   "overall": 0.4739431746181219,
+   "taste": 0.4502321377225547,
+   "delivery_speed": 0.4916318902941333,
+   "packaging": 0.6033603084524235,
+   "price": 0.3859123227360066,
+   "portion": 0.5471738048474029,
+   "order_accuracy": 0.3372973384930272
+  },
+  {
+   "review_id": "r049",
+   "overall": 0.9486782276292995,
+   "taste": 0.9421425119326692,
+   "delivery_speed": 0.6582534034669411,
+   "packaging": 0.4740481943858851,
+   "price": 0.911145197506634,
+   "portion": 0.8077410712537457,
+   "order_accuracy": 0.7746481015738941
+  },
+  {
+   "review_id": "r050",
+   "overall": 0.7345259249319614,
+   "taste": 0.7395016067658311,
+   "delivery_speed": 0.45523609422057143,
+   "packaging": 0.6065713733201589,
+   "price": 0.4008683871835264,
+   "portion": 0.5636219439643527,
+   "order_accuracy": 0.5468272064867904
+  },
+  {
+   "review_id": "r051",
+   "overall": 0.5497767334339765,
+   "taste": 0.584691601879134,
+   "delivery_speed": 0.48160223162974924,
+   "packaging": 0.6013159603718576,
+   "price": 0.3624954162388156,
+   "portion": 0.44886736932265947,
+   "order_accuracy": 0.35684847224102495
+  },
+  {
+   "review_id": "r052",
+   "overall": 0.7305843715353223,
+   "taste": 0.7246302385157344,
+   "delivery_speed": 0.5406286505920985,
+   "packaging": 0.5797537958348365,
+   "price": 0.5378509936968576,
+   "portion": 0.5585627508244315,
+   "order_accuracy": 0.6209899441214344
+  },
+  {
+   "review_id": "r053",
+   "overall": 0.6698071645428921,
+   "taste": 0.5685193452654528,
+   "delivery_speed": 0.4693091032970617,
+   "packaging": 0.44330229713370084,
+   "price": 0.42757246993952336,
+   "portion": 0.5355068383379138,
+   "order_accuracy": 0.44662983723742616
+  },
+  {
+   "review_id": "r054",
+   "overall": 0.9331203492075458,
+   "taste": 0.919001053535151,
+   "delivery_speed": 0.5465723153505971,
+   "packaging": 0.7895644691005669,
+   "price": 0.7024546103689397,
+   "portion": 0.6868855348164805,
+   "order_accuracy": 0.5696897160173734
+  },
+  {
+   "review_id": "r055",
+   "overall": 0.9532652473715605,
+   "taste": 0.8749447259033339,
+   "delivery_speed": 0.7122845778974363,
+   "packaging": 0.8917371980531702,
+   "price": 0.5118399897759964,
+   "portion": 0.8894477464188673,
+   "order_accuracy": 0.9384099228835264
+  },
+  {
+   "review_id": "r056",
+   "overall": 0.8207599403580185,
+   "taste": 0.6380456483152013,
+   "delivery_speed": 0.520872307639496,
+   "packaging": 0.3558288339830863,
+   "price": 0.7414328404977245,
+   "portion": 0.6795694511294442,
+   "order_accuracy": 0.7661331784808381
+  },
+  {
+   "review_id": "r057",
+   "overall": 0.9171597301160684,
+   "taste": 0.8364241245455902,
+   "delivery_speed": 0.6299836716483449,
+   "packaging": 0.7206599084687548,
+   "price": 0.5158165956938335,
+   "portion": 0.7713230807838354,
+   "order_accuracy": 0.5567932185023226
+  },
+  {
+   "review_id": "r058",
+   "overall": 0.7128423585087819,
+   "taste": 0.6213828884557872,
+   "delivery_speed": 0.5307318259957499,
+   "packaging": 0.4565734911024535,
+   "price": 0.4389269264388207,
+   "portion": 0.5608859490239965,
+   "order_accuracy": 0.6142164161288389
+  },
+  {
+   "review_id": "r059",
+   "overall": 0.9477858666678751,
+   "taste": 0.931715903832957,
+   "delivery_speed": 0.8187279543854744,
+   "packaging": 0.4928059380983051,
+   "price": 0.7170264232173882,
+   "portion": 0.8690727537557427,
+   "order_accuracy": 0.8254136849299389
+  },
+  {
+   "review_id": "r060",
+   "overall": 0.366186306937671,
+   "taste": 0.4299312824521804,
+   "delivery_speed": 0.5182580011605685,
+   "packaging": 0.6284921031904176,
+   "price": 0.4275539677650761,
+   "portion": 0.47001763392374846,
+   "order_accuracy": 0.3497851705547321
+  },
+  {
+   "review_id": "r061",
+   "overall": 0.6669472848860438,
+   "taste": 0.5677094011924816,
+   "delivery_speed": 0.6483948745583571,
+   "packaging": 0.8104644506955528,
+   "price": 0.6349950426725294,
+   "portion": 0.5565584747219159,
+   "order_accuracy": 0.4783680595509031
+  },
+  {
+   "review_id": "r062",
+   "overall": 0.9625486955170803,
+   "taste": 0.9019816531108713,
+   "delivery_speed": 0.6452232509780332,
+   "packaging": 0.8526108265046177,
+   "price": 0.8258990928793677,
+   "portion": 0.7935750102907044,
+   "order_accuracy": 0.6762962284173591
+  },
+  {
+   "review_id": "r063",
+   "overall": 0.6296405095209177,
+   "taste": 0.593092646031593,
+   "delivery_speed": 0.5147540466021328,
+   "packaging": 0.5692827632460776,
+   "price": 0.43357365751513516,
+   "portion": 0.6971717140160779,
+   "order_accuracy": 0.4227155723970765
+  },
+  {
+   "review_id": "r064",
+   "overall": 0.8558218282304505,
+   "taste": 0.4266183351587603,
+   "delivery_speed": 0.6817485824092387,
+   "packaging": 0.6630462500230263,
+   "price": 0.43596334069687526,
+   "portion": 0.3784700200350367,
+   "order_accuracy": 0.7410352131196958
+  },
+  {
+   "review_id": "r065",
+   "overall": 0.9518626412764921,
+   "taste": 0.8685861803684196,
+   "delivery_speed": 0.6638188635676554,
+   "packaging": 0.6148877450010876,
+   "price": 0.887234396250608,
+   "portion": 0.8629235777687363,
+   "order_accuracy": 0.6977413216430044
+  },
+  {
+   "review_id": "r066",
+   "overall": 0.8910007966332313,
+   "taste": 0.9361449979242629,
+   "delivery_speed": 0.5794476547913255,
+   "packaging": 0.4316391693323093,
+   "price": 0.655184544284742,
+   "portion": 0.8052889115746196,
+   "order_accuracy": 0.89307909316709
+  },
+  {
+   "review_id": "r067",
+   "overall": 0.9092586869944075,
+   "taste": 0.8750312777829544,
+   "delivery_speed": 0.5334779959567911,
+   "packaging": 0.8615113615009006,
+   "price": 0.7209323045329362,
+   "portion": 0.7444893292809937,
+   "order_accuracy": 0.7100529917858818
+  },
+  {
+   "review_id": "r068",
+   "overall": 0.553788385673084,
+   "taste": 0.5481967103588525,
+   "delivery_speed": 0.4448642898213446,
+   "packaging": 0.4511933494960887,
+   "price": 0.4278682313836922,
+   "portion": 0.5616090195679084,
+   "order_accuracy": 0.42734694385531136
+  },
+  {
+   "review_id": "r069",
+   "overall": 0.9493934308704518,
+   "taste": 0.6870921852228251,
+   "delivery_speed": 0.6202324246859295,
+   "packaging": 0.9399217998927947,
+   "price": 0.5350259798831452,
+   "portion": 0.7413499056472992,
+   "order_accuracy": 0.5875570723161422
+  },
+  {
+   "review_id": "r070",
+   "overall": 0.6587083964078599,
+   "taste": 0.4609315159950698,
+   "delivery_speed": 0.44428379466494516,
+   "packaging": 0.2931187022126058,
+   "price": 0.4566553718319992,
+   "portion": 0.5256876782648023,
+   "order_accuracy": 0.6818450971524955
+  },
+  {
+   "review_id": "r071",
+   "overall": 0.7720193692623496,
+   "taste": 0.8039980198165847,
+   "delivery_speed": 0.6552737014333048,
+   "packaging": 0.662259915416071,
+   "price": 0.46127207955159044,
+   "portion": 0.6990799395582589,
+   "order_accuracy": 0.7132907705692735
+  },
+  {
+   "review_id": "r072",
+   "overall": 0.4507574362296728,
+   "taste": 0.4121260773150302,
+   "delivery_speed": 0.451698772370609,
+   "packaging": 0.5153767977894518,
+   "price": 0.3614825404084782,
+   "portion": 0.4489590718634805,
+   "order_accuracy": 0.37642971322140356
+  },
+  {
+   "review_id": "r073",
+   "overall": 0.8380204619678747,
+   "taste": 0.847241426726406,
+   "delivery_speed": 0.6707777230448739,
+   "packaging": 0.7753895823405224,
+   "price": 0.5028975769119156,
+   "portion": 0.6217236849807505,
+   "order_accuracy": 0.4769481322483767
+  },
+  {
+   "review_id": "r074",
+   "overall": 0.649699699972279,
+   "taste": 0.6518645823799368,
+   "delivery_speed": 0.5367782315398693,
+   "packaging": 0.5494293876036805,
+   "price": 0.4003513226934883,
+   "portion": 0.5091702874955136,
+   "order_accuracy": 0.4969917743035391
+  },
+  {
+   "review_id": "r075",
+   "overall": 0.9181170202927861,
+   "taste": 0.9203699210636743,
+   "delivery_speed": 0.6217895333224395,
+   "packaging": 0.7279508275910768,
+   "price": 0.45305515434187876,
+   "portion": 0.7637633482765003,
+   "order_accuracy": 0.5194391361562964
+  },
+  {
+   "review_id": "r076",
+   "overall": 0.9737810055430095,
+   "taste": 0.8813735787604011,
+   "delivery_speed": 0.8507711510760895,
+   "packaging": 0.4958718546540349,
+   "price": 0.8972105958681168,
+   "portion": 0.7918071755432846,
+   "order_accuracy": 0.8316597681284748
+  },
+  {
+   "review_id": "r077",
+   "overall": 0.8326799258926132,
+   "taste": 0.6788377637367473,
+   "delivery_speed": 0.6961460074665181,
+   "packaging": 0.7909030811298544,
+   "price": 0.6010727563127304,
+   "portion": 0.7700994211366163,
+   "order_accuracy": 0.6710892830063251
+  },
+  {
+   "review_id": "r078",
+   "overall": 0.47205153127323357,
+   "taste": 0.3998535880377834,
+   "delivery_speed": 0.3084619745001189,
+   "packaging": 0.40005424910236137,
+   "price": 0.4079433181610266,
+   "portion": 0.3758216916336776,
+   "order_accuracy": 0.36276421915944257
+  },
+  {
+   "review_id": "r079",
+   "overall": 0.9412617096687614,
+   "taste": 0.7973054462267245,
+   "delivery_speed": 0.6697987333730492,
+   "packaging": 0.7281996408860081,
+   "price": 0.8021652523814127,
+   "portion": 0.6966931269179852,
+   "order_accuracy": 0.5530176942775765
+  },
+  {
+   "review_id": "r080",
+   "overall": 0.6819860269999618,
+   "taste": 0.586168610540989,
+   "delivery_speed": 0.6007672023071579,
+   "packaging": 0.6300854712624976,
+   "price": 0.49091910424389046,
+   "portion": 0.4800707188890442,
+   "order_accuracy": 0.6529924898726763
+  },
+  {
+   "review_id": "r081",
+   "overall": 0.8228839865580658,
+   "taste": 0.8106733688884801,
+   "delivery_speed": 0.6312215940266407,
+   "packaging": 0.7237780448569595,
+   "price": 0.4306261833348017,
+   "portion": 0.5610495239593595,
+   "order_accuracy": 0.5989969926748803
+  },
+  {
+   "review_id": "r082",
+   "overall": 0.9241924622925064,
+   "taste": 0.8794153014441639,
+   "delivery_speed": 0.6073511951595076,
+   "packaging": 0.823174165754219,
+   "price": 0.6979407964601034,
+   "portion": 0.5803583098224134,
+   "order_accuracy": 0.6698600460773223
+  },
+  {
+   "review_id": "r083",
+   "overall": 0.6714053747745732,
+   "taste": 0.5020066407141425,
+   "delivery_speed": 0.6211515233377098,
+   "packaging": 0.5306685386968453,
+   "price": 0.362786141766933,
+   "portion": 0.5735293781316324,
+   "order_accuracy": 0.8368357329268612
+  },
+  {
+   "review_id": "r084",
+   "overall": 0.9904771953052919,
+   "taste": 0.9739479013461729,
+   "delivery_speed": 0.5912123797208866,
+   "packaging": 0.8572021406913976,
+   "price": 0.909666084985955,
+   "portion": 0.457839168811155,
+   "order_accuracy": 0.4953815411248901
+  },
+  {
+   "review_id": "r085",
+   "overall": 0.5672687061687774,
+   "taste": 0.38779342387932964,
+   "delivery_speed": 0.501849867201585,
+   "packaging": 0.5384317130172803,
+   "price": 0.3663838364388759,
+   "portion": 0.3699869598385464,
+   "order_accuracy": 0.666134159256897
+  },
+  {
+   "review_id": "r086",
+   "overall": 0.6834297985867362,
+   "taste": 0.7193074565142185,
+   "delivery_speed": 0.47751585546601255,
+   "packaging": 0.5809725303355788,
+   "price": 0.5359928126967722,
+   "portion": 0.6534964911901873,
+   "order_accuracy": 0.6855761843275805
+  },
+  {
+   "review_id": "r087",
+   "overall": 0.4904114067061157,
+   "taste": 0.44280280004896694,
+   "delivery_speed": 0.5372995492474809,
+   "packaging": 0.39501100670260847,
+   "price": 0.39786312510678046,
+   "portion": 0.5021804945560155,
+   "order_accuracy": 0.468783297090742
+  },
+  {
+   "review_id": "r088",
+   "overall": 0.5028844127093858,
+   "taste": 0.4911658972727016,
+   "delivery_speed": 0.5567995487218318,
+   "packaging": 0.7025728898629138,
+   "price": 0.5165707855107328,
+   "portion": 0.4944765334406088,
+   "order_accuracy": 0.5016831649786245
+  },
+  {
+   "review_id": "r089",
+   "overall": 0.9299249097198404,
+   "taste": 0.8850790566560207,
+   "delivery_speed": 0.6387699040477524,
+   "packaging": 0.5194137311775406,
+   "price": 0.6588430538528924,
+   "portion": 0.7575587958009073,
+   "order_accuracy": 0.919058242071889
+  },
+  {
+   "review_id": "r090",
+   "overall": 0.46399729507016424,
+   "taste": 0.35644152749049846,
+   "delivery_speed": 0.5465470802590617,
+   "packaging": 0.5167210195451902,
+   "price": 0.42566264411578264,
+   "portion": 0.40398459610542875,
+   "order_accuracy": 0.3266597872120418
+  },
+  {
+   "review_id": "r091",
+   "overall": 0.9696362958062436,
+   "taste": 0.9073910075143659,
+   "delivery_speed": 0.7170946820429174,
+   "packaging": 0.5289278865512839,
+   "price": 0.9113794322599773,
+   "portion": 0.8176062520990952,
+   "order_accuracy": 0.8980886032573355
+  },
+  {
+   "review_id": "r092",
+   "overall": 0.9637161597102005,
+   "taste": 0.9127102348966183,
+   "delivery_speed": 0.5850482959909972,
+   "packaging": 0.8857026113243961,
+   "price": 0.5574541932876665,
+   "portion": 0.7794645674323116,
+   "order_accuracy": 0.7777080865925525
+  },
+  {
+   "review_id": "r093",
+   "overall": 0.9325176779972456,
+   "taste": 0.7234391146705677,
+   "delivery_speed": 0.6625249758938555,
+   "packaging": 0.5483618149410632,
+   "price": 0.8846090760507285,
+   "portion": 0.821568088691062,
+   "order_accuracy": 0.8541448234972557
+  },
+  {
+   "review_id": "r094",
+   "overall": 0.9362519224848485,
+   "taste": 0.8755410677337452,
+   "delivery_speed": 0.5519632421534412,
+   "packaging": 0.918511596044515,
+   "price": 0.6725607176140328,
+   "portion": 0.8714979655512594,
+   "order_accuracy": 0.9361216884372964
+  },
+  {
+   "review_id": "r095",
+   "overall": 0.9560208784980921,
+   "taste": 0.9213793540872834,
+   "delivery_speed": 0.5307337152777668,
+   "packaging": 0.8760845878712065,
+   "price": 0.7843468792582848,
+   "portion": 0.8692905411804559,
+   "order_accuracy": 0.5659587264362655
+  },
+  {
+   "review_id": "r096",
+   "overall": 0.9298018288065867,
+   "taste": 0.6804619037676283,
+   "delivery_speed": 0.8170626812394748,
+   "packaging": 0.6582157967430923,
+   "price": 0.47073679351262854,
+   "portion": 0.7257393687558799,
+   "order_accuracy": 0.8961021674674532
+  },
+  {
+   "review_id": "r097",
+   "overall": 0.9271273605865937,
+   "taste": 0.825097896369273,
+   "delivery_speed": 0.6402459130545544,
+   "packaging": 0.44078440946714686,
+   "price": 0.8845900701632637,
+   "portion": 0.7296251525606947,
+   "order_accuracy": 0.9109579348199426
+  },
+  {
+   "review_id": "r098",
+   "overall": 0.9012631882532792,
+   "taste": 0.855192129690649,
+   "delivery_speed": 0.8020069203417873,
+   "packaging": 0.6122485900499837,
+   "price": 0.4360614595027324,
+   "portion": 0.6456975635541992,
+   "order_accuracy": 0.7520774459165257
+  },
+  {
+   "review_id": "r099",
+   "overall": 0.8393169920994071,
+   "taste": 0.9208321505419211,
+   "delivery_speed": 0.5096046106043742,
+   "packaging": 0.6909319044130012,
+   "price": 0.6116117972479147,
+   "portion": 0.8473086820298686,
+   "order_accuracy": 0.8324574224139533
+  },
+  {
+   "review_id": "r100",
+   "overall": 0.6347612162697187,
+   "taste": 0.5622875073818496,
+   "delivery_speed": 0.4139400825345656,
+   "packaging": 0.2957178504313684,
+   "price": 0.4117423303820348,
+   "portion": 0.4056282348354946,
+   "order_accuracy": 0.4970011594839748
+  },
+  {
+   "review_id": "r101",
+   "overall": 0.871248843286578,
+   "taste": 0.8711241127409586,
+   "delivery_speed": 0.5408447486635577,
+   "packaging": 0.5953131902536258,
+   "price": 0.43426664479560123,
+   "portion": 0.641237781996562,
+   "order_accuracy": 0.6154151079732316
+  },
+  {
+   "review_id": "r102",
+   "overall": 0.4888318134667035,
+   "taste": 0.5073825533142262,
+   "delivery_speed": 0.5081256921272186,
+   "packaging": 0.28698096461177225,
+   "price": 0.3006588294269758,
+   "portion": 0.41882330755282593,
+   "order_accuracy": 0.5419622435165876
+  },
+  {
+   "review_id": "r103",
+   "overall": 0.9325808397344602,
+   "taste": 0.5680537385185134,
+   "delivery_speed": 0.6497784895350386,
+   "packaging": 0.9112871169040737,
+   "price": 0.509738420747211,
+   "portion": 0.8489194037447632,
+   "order_accuracy": 0.8490139495120973
+  },
+  {
+   "review_id": "r104",
+   "overall": 0.9115094254897363,
+   "taste": 0.9265273483443298,
+   "delivery_speed": 0.5562679517776032,
+   "packaging": 0.6692946652782169,
+   "price": 0.676519841418085,
+   "portion": 0.798801107268579,
+   "order_accuracy": 0.8887013160613257
+  },
+  {
+   "review_id": "r105",
+   "overall": 0.4871943804679467,
+   "taste": 0.4400177235260429,
+   "delivery_speed": 0.5654865727684032,
+   "packaging": 0.6339038741512042,
+   "price": 0.4692461387068063,
+   "portion": 0.5205957335587779,
+   "order_accuracy": 0.2918820024956875
+  },
+  {
+   "review_id": "r106",
+   "overall": 0.7808938750291076,
+   "taste": 0.7849291750816753,
+   "delivery_speed": 0.5250927370694453,
+   "packaging": 0.620425935939603,
+   "price": 0.5016399081051733,
+   "portion": 0.6665433432304304,
+   "order_accuracy": 0.7376096808860964
+  },
+  {
+   "review_id": "r107",
+   "overall": 0.4877472073668784,
+   "taste": 0.4480725242071717,
+   "delivery_speed": 0.3976639557445217,
+   "packaging": 0.3875853289016376,
+   "price": 0.40234549290905247,
+   "portion": 0.4865959699496043,
+   "order_accuracy": 0.48549214456484874
+  },
+  {
+   "review_id": "r108",
+   "overall": 0.9162093077021491,
+   "taste": 0.8614302369802631,
+   "delivery_speed": 0.5619147204751834,
+   "packaging": 0.6982816184089835,
+   "price": 0.54693324424007,
+   "portion": 0.6380596762720994,
+   "order_accuracy": 0.5582819883783874
+  },
+  {
+   "review_id": "r109",
+   "overall": 0.863294684255221,
+   "taste": 0.8393098713793825,
+   "delivery_speed": 0.4869246132811716,
+   "packaging": 0.3578696576311232,
+   "price": 0.47620738885386166,
+   "portion": 0.6426571671797401,
+   "order_accuracy": 0.6901197684718615
+  },
+  {
+   "review_id": "r110",
+   "overall": 0.6818795824335468,
+   "taste": 0.7017599150081872,
+   "delivery_speed": 0.609282448434363,
+   "packaging": 0.5886355191714763,
+   "price": 0.3538099766840653,
+   "portion": 0.5969481220036911,
+   "order_accuracy": 0.5660860510890475
+  },
+  {
+   "review_id": "r111",
+   "overall": 0.7896992665088947,
+   "taste": 0.5676493480734106,
+   "delivery_speed": 0.6513821863564738,
+   "packaging": 0.7437759391495252,
+   "price": 0.44023462073988145,
+   "portion": 0.6475687947559063,
+   "order_accuracy": 0.8198403384053554
+  },
+  {
+   "review_id": "r112",
+   "overall": 0.9111499478559606,
+   "taste": 0.8412375942974072,
+   "delivery_speed": 0.44041165220537554,
+   "packaging": 0.7422370287046243,
+   "price": 0.4823951782784979,
+   "portion": 0.7167958034210071,
+   "order_accuracy": 0.46709686780330023
+  },
+  {
+   "review_id": "r113",
+   "overall": 0.9917528437826555,
+   "taste": 0.981064014987545,
+   "delivery_speed": 0.807376481983525,
+   "packaging": 0.9305597270215016,
+   "price": 0.6889912860922541,
+   "portion": 0.9066855245211665,
+   "order_accuracy": 0.5992463127116269
+  },
+  {
+   "review_id": "r114",
+   "overall": 0.6384942292709423,
+   "taste": 0.6663004380434113,
+   "delivery_speed": 0.4975277818783381,
+   "packaging": 0.40903831671621466,
+   "price": 0.5512048869366367,
+   "portion": 0.6859604329864771,
+   "order_accuracy": 0.6383603761323998
+  },
+  {
+   "review_id": "r115",
+   "overall": 0.3603680576043664,
+   "taste": 0.3674247236613681,
+   "delivery_speed": 0.5520243235443261,
+   "packaging": 0.6630997043771639,
+   "price": 0.3599889615685885,
+   "portion": 0.2981530944446682,
+   "order_accuracy": 0.3221211028425569
+  },
+  {
+   "review_id": "r116",
+   "overall": 0.8871604515097409,
+   "taste": 0.8650876484870424,
+   "delivery_speed": 0.6244367105641163,
+   "packaging": 0.8144349754451344,
+   "price": 0.46319716056605315,
+   "portion": 0.6970891683924172,
+   "order_accuracy": 0.5316273992819951
+  },
+  {
+   "review_id": "r117",
+   "overall": 0.7216639325252416,
+   "taste": 0.693747805099779,
+   "delivery_speed": 0.5216706315362141,
+   "packaging": 0.487342195832788,
+   "price": 0.7262674725191376,
+   "portion": 0.6923601716840622,
+   "order_accuracy": 0.5517108318861325
+  },
+  {
+   "review_id": "r118",
+   "overall": 0.9355509076165077,
+   "taste": 0.8514646149010929,
+   "delivery_speed": 0.6088274201493565,
+   "packaging": 0.8658369736612275,
+   "price": 0.6486996093129885,
+   "portion": 0.829775458589215,
+   "order_accuracy": 0.8207003958578724
+  },
+  {
+   "review_id": "r119",
+   "overall": 0.460507982286316,
+   "taste": 0.4443528794524347,
+   "delivery_speed": 0.5403890199943292,
+   "packaging": 0.3016873609419844,
+   "price": 0.4005535358335344,
+   "portion": 0.3705052698900198,
+   "order_accuracy": 0.46466735745787907
+  },
+  {
+   "review_id": "r120",
+   "overall": 0.791517172084373,
+   "taste": 0.6603184513503282,
+   "delivery_speed": 0.4807312748618303,
+   "packaging": 0.4292749403178537,
+   "price": 0.767068668303648,
+   "portion": 0.6723724516071662,
+   "order_accuracy": 0.7625870598334472
+  },
+  {
+   "review_id": "r121",
+   "overall": 0.9575747022337989,
+   "taste": 0.9306054305121829,
+   "delivery_speed": 0.6535225204417192,
+   "packaging": 0.48457039572657634,
+   "price": 0.5904797882925313,
+   "portion": 0.9200275263969012,
+   "order_accuracy": 0.7890147516316535
+  },
+  {
+   "review_id": "r122",
+   "overall": 0.9559349751141558,
+   "taste": 0.8867478475817917,
+   "delivery_speed": 0.5990775634641571,
+   "packaging": 0.5553535739920246,
+   "price": 0.7329140751092205,
+   "portion": 0.6630001067657668,
+   "order_accuracy": 0.657269201767918
+  },
+  {
+   "review_id": "r123",
+   "overall": 0.7495933337492788,
+   "taste": 0.8201515690699663,
+   "delivery_speed": 0.5493077920787222,
+   "packaging": 0.7264224621041679,
+   "price": 0.5865982169608241,
+   "portion": 0.7004805757084289,
+   "order_accuracy": 0.6162284343490071
+  },
+  {
+   "review_id": "r124",
+   "overall": 0.9398284242229847,
+   "taste": 0.9144766441168677,
+   "delivery_speed": 0.6449749263325895,
+   "packaging": 0.4982961397481916,
+   "price": 0.5335070959021723,
+   "portion": 0.7555044324993994,
+   "order_accuracy": 0.5389730795126176
+  },
+  {
+   "review_id": "r125",
+   "overall": 0.646808812496017,
+   "taste": 0.4918398211874465,
+   "delivery_speed": 0.42110560463582913,
+   "packaging": 0.46338028218209015,
+   "price": 0.4574356969087905,
+   "portion": 0.4747595325776514,
+   "order_accuracy": 0.5636685895931687
+  },
+  {
+   "review_id": "r126",
+   "overall": 0.603220370577757,
+   "taste": 0.4927738366274521,
+   "delivery_speed": 0.5733767457659282,
+   "packaging": 0.6275631552645758,
+   "price": 0.38489411089359293,
+   "portion": 0.5209077392267562,
+   "order_accuracy": 0.6543944157667138
+  },
+  {
+   "review_id": "r127",
+   "overall": 0.6346718078316185,
+   "taste": 0.6379817722050902,
+   "delivery_speed": 0.525864358900226,
+   "packaging": 0.6840163413941928,
+   "price": 0.534913211264436,
+   "portion": 0.6964744171397164,
+   "order_accuracy": 0.5732981740617018
+  },
+  {
+   "review_id": "r128",
+   "overall": 0.5434983634990839,
+   "taste": 0.5370477443833579,
+   "delivery_speed": 0.5604607930276834,
+   "packaging": 0.713132062876622,
+   "price": 0.4101094285558269,
+   "portion": 0.5864547104912025,
+   "order_accuracy": 0.3898022512955441
+  },
+  {
+   "review_id": "r129",
+   "overall": 0.3871296781074851,
+   "taste": 0.3514897724715891,
+   "delivery_speed": 0.4528184086901617,
+   "packaging": 0.4598140288442847,
+   "price": 0.30404299586748124,
+   "portion": 0.37352074053968365,
+   "order_accuracy": 0.4120997837037831
+  },
+  {
+   "review_id": "r130",
+   "overall": 0.8089762386195679,
+   "taste": 0.6718394749215035,
+   "delivery_speed": 0.7397640041098084,
+   "packaging": 0.6636388946157598,
+   "price": 0.535781567607472,
+   "portion": 0.6530640513164309,
+   "order_accuracy": 0.8694957059640793
+  },
+  {
+   "review_id": "r131",
+   "overall": 0.49268677266672134,
+   "taste": 0.45755685221200487,
+   "delivery_speed": 0.2961968256475952,
+   "packaging": 0.6887292936315524,
+   "price": 0.39302850011648777,
+   "portion": 0.43034483274521673,
+   "order_accuracy": 0.31406029730700896
+  },
+  {
+   "review_id": "r132",
+   "overall": 0.9694264994629083,
+   "taste": 0.9214145018292221,
+   "delivery_speed": 0.6789184980731492,
+   "packaging": 0.7709202066748811,
+   "price": 0.7467738148243003,
+   "portion": 0.8827185602912186,
+   "order_accuracy": 0.8949111795581918
+  },
+  {
+   "review_id": "r133",
+   "overall": 0.9183231788386217,
+   "taste": 0.754670467714999,
+   "delivery_speed": 0.6440428408155711,
+   "packaging": 0.7845952169426975,
+   "price": 0.7208184132164334,
+   "portion": 0.7652016797412303,
+   "order_accuracy": 0.5020439197271539
+  },
+  {
+   "review_id": "r134",
+   "overall": 0.6530726839047322,
+   "taste": 0.6622296735080567,
+   "delivery_speed": 0.5925854289853578,
+   "packaging": 0.6985455184785201,
+   "price": 0.38787596249520156,
+   "portion": 0.49347927231585265,
+   "order_accuracy": 0.43305549177552927
+  },
+  {
+   "review_id": "r135",
+   "overall": 0.7294682765939455,
+   "taste": 0.42090810766983844,
+   "delivery_speed": 0.5130921807585388,
+   "packaging": 0.5814919042573825,
+   "price": 0.45763291662142985,
+   "portion": 0.5538514756593165,
+   "order_accuracy": 0.5952047751206462
+  },
+  {
+   "review_id": "r136",
+   "overall": 0.9034008961631875,
+   "taste": 0.6938009147547601,
+   "delivery_speed": 0.5978652616925871,
+   "packaging": 0.7289140182158964,
+   "price": 0.4911293499269035,
+   "portion": 0.4060076397308614,
+   "order_accuracy": 0.5220543539776877
+  },
+  {
+   "review_id": "r137",
+   "overall": 0.9494801772913535,
+   "taste": 0.831325776247566,
+   "delivery_speed": 0.877263655826976,
+   "packaging": 0.9118777089417565,
+   "price": 0.765703613101471,
+   "portion": 0.8755383231003108,
+   "order_accuracy": 0.8356303170433382
+  },
+  {
+   "review_id": "r138",
+   "overall": 0.7557221356923571,
+   "taste": 0.6891266292338217,
+   "delivery_speed": 0.43436110687592233,
+   "packaging": 0.4725325032751058,
+   "price": 0.4772466649620394,
+   "portion": 0.7040882900830222,
+   "order_accuracy": 0.7878574466441413
+  },
+  {
+   "review_id": "r139",
+   "overall": 0.9069963089885746,
+   "taste": 0.7956109013577632,
+   "delivery_speed": 0.6192995634674514,
+   "packaging": 0.8287856426778486,
+   "price": 0.5711389335303292,
+   "portion": 0.6796987046504761,
+   "order_accuracy": 0.5255550853780764
+  },
+  {
+   "review_id": "r140",
+   "overall": 0.80119954265352,
+   "taste": 0.6031922554012786,
+   "delivery_speed": 0.6409129600420943,
+   "packaging": 0.7549092809461307,
+   "price": 0.4773128590279715,
+   "portion": 0.4789427772011386,
+   "order_accuracy": 0.4455899410333526
+  },
+  {
+   "review_id": "r141",
+   "overall": 0.85568130388072,
+   "taste": 0.8818847822450075,
+   "delivery_speed": 0.547659144443097,
+   "packaging": 0.7697732655460038,
+   "price": 0.7451300154292119,
+   "portion": 0.7283534230246576,
+   "order_accuracy": 0.8066027824925345
+  },
+  {
+   "review_id": "r142",
+   "overall": 0.8907977227900271,
+   "taste": 0.9124944303801026,
+   "delivery_speed": 0.49255215611657194,
+   "packaging": 0.4154314840075146,
+   "price": 0.724193236982664,
+   "portion": 0.813927590975446,
+   "order_accuracy": 0.8566593961753622
+  },
+  {
+   "review_id": "r143",
+   "overall": 0.4634054162677224,
+   "taste": 0.3713854033755455,
+   "delivery_speed": 0.47951709115723296,
+   "packaging": 0.3843504922931275,
+   "price": 0.412231204273846,
+   "portion": 0.5198064273657566,
+   "order_accuracy": 0.46951497228599676
+  },
+  {
+   "review_id": "r144",
+   "overall": 0.5292911346050686,
+   "taste": 0.5258503276549411,
+   "delivery_speed": 0.4195424295041449,
+   "packaging": 0.5965283204422904,
+   "price": 0.3968427766133835,
+   "portion": 0.5273671732116798,
+   "order_accuracy": 0.4015816985971164
+  },
+  {
+   "review_id": "r145",
+   "overall": 0.4666352738776084,
+   "taste": 0.4357783447972053,
+   "delivery_speed": 0.4705253603824707,
+   "packaging": 0.46818730510787826,
+   "price": 0.4093731435754964,
+   "portion": 0.36089296581560615,
+   "order_accuracy": 0.33999338549559655
+  },
+  {
+   "review_id": "r146",
+   "overall": 0.8150871000768122,
+   "taste": 0.567311098880129,
+   "delivery_speed": 0.6184865921828412,
+   "packaging": 0.6301303247378467,
+   "price": 0.5191870122324881,
+   "portion": 0.5465603277456387,
+   "order_accuracy": 0.6864328006656538
+  },
+  {
+   "review_id": "r147",
+   "overall": 0.6210804426820484,
+   "taste": 0.5501933472653859,
+   "delivery_speed": 0.5318674628800087,
+   "packaging": 0.2554203921914991,
+   "price": 0.5618378309226907,
+   "portion": 0.36861762521655583,
+   "order_accuracy": 0.32115416858863
+  },
+  {
+   "review_id": "r148",
+   "overall": 0.9836696875861397,
+   "taste": 0.9215935670333756,
+   "delivery_speed": 0.7509810218616856,
+   "packaging": 0.8911868136013753,
+   "price": 0.6806162419836955,
+   "portion": 0.442781197833598,
+   "order_accuracy": 0.7034021789997712
+  },
+  {
+   "review_id": "r149",
+   "overall": 0.980642512412989,
+   "taste": 0.8731512205678642,
+   "delivery_speed": 0.7195130950885789,
+   "packaging": 0.866032723800445,
+   "price": 0.6169242815351108,
+   "portion": 0.49661475093737534,
+   "order_accuracy": 0.563115757595245
+  },
+  {
+   "review_id": "r150",
+   "overall": 0.9864788466233472,
+   "taste": 0.9628242268712293,
+   "delivery_speed": 0.808181279776792,
+   "packaging": 0.8631382423216554,
+   "price": 0.8596432521314514,
+   "portion": 0.6386237975416765,
+   "order_accuracy": 0.5122256561284458
+  },
+  {
+   "review_id": "r151",
+   "overall": 0.8706045731287946,
+   "taste": 0.7704836508209585,
+   "delivery_speed": 0.5834028135134197,
+   "packaging": 0.4824920515308317,
+   "price": 0.6097231807431001,
+   "portion": 0.49761400886626267,
+   "order_accuracy": 0.7117599411426511
+  },
+  {
+   "review_id": "r152",
+   "overall": 0.7018307481495538,
+   "taste": 0.7847724267971916,
+   "delivery_speed": 0.5940797055709711,
+   "packaging": 0.6353154538221939,
+   "price": 0.42931040619923716,
+   "portion": 0.6862024044478581,
+   "order_accuracy": 0.7320923182485917
+  },
+  {
+   "review_id": "r153",
+   "overall": 0.8999581064060282,
+   "taste": 0.8346874803341611,
+   "delivery_speed": 0.5067260104667259,
+   "packaging": 0.6208224588598414,
+   "price": 0.5349707407212873,
+   "portion": 0.7588848154511099,
+   "order_accuracy": 0.8549322703849875
+  },
+  {
+   "review_id": "r154",
+   "overall": 0.6106828482198444,
+   "taste": 0.6627965415816709,
+   "delivery_speed": 0.5332561197801615,
+   "packaging": 0.5478115677497576,
+   "price": 0.3693134158474917,
+   "portion": 0.5261509056267574,
+   "order_accuracy": 0.4245832270126519
+  },
+  {
+   "review_id": "r155",
+   "overall": 0.6831423719382438,
+   "taste": 0.4674731398783177,
+   "delivery_speed": 0.39020238750986674,
+   "packaging": 0.4607463657763535,
+   "price": 0.5136961480563088,
+   "portion": 0.5387290078816777,
+   "order_accuracy": 0.4052889005361427
+  }
+ ],
+ "underCut": [
+  {
+   "review_id": "r001",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5708942040041635
+  },
+  {
+   "review_id": "r001",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.36655722482445985
+  },
+  {
+   "review_id": "r001",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.48399114846880664
+  },
+  {
+   "review_id": "r003",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4054226750619801
+  },
+  {
+   "review_id": "r003",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.36294528031503437
+  },
+  {
+   "review_id": "r003",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.3909513770714356
+  },
+  {
+   "review_id": "r003",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.5227845238109716
+  },
+  {
+   "review_id": "r003",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.4073024057087799
+  },
+  {
+   "review_id": "r003",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.4210401062599938
+  },
+  {
+   "review_id": "r004",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5803690877652125
+  },
+  {
+   "review_id": "r004",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.58562003670315
+  },
+  {
+   "review_id": "r004",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.500801794561805
+  },
+  {
+   "review_id": "r005",
+   "field": "delivery_speed",
+   "label": "mixed",
+   "probability": 0.599093254242797
+  },
+  {
+   "review_id": "r005",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.3849425597515453
+  },
+  {
+   "review_id": "r005",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.3748596127879116
+  },
+  {
+   "review_id": "r006",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.569276610812329
+  },
+  {
+   "review_id": "r006",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5368956499743437
+  },
+  {
+   "review_id": "r007",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.5959900068373117
+  },
+  {
+   "review_id": "r007",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4930466052127293
+  },
+  {
+   "review_id": "r007",
+   "field": "delivery_speed",
+   "label": "mixed",
+   "probability": 0.480981502661226
+  },
+  {
+   "review_id": "r007",
+   "field": "packaging",
+   "label": "mixed",
+   "probability": 0.5217806324357025
+  },
+  {
+   "review_id": "r007",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5080178602293022
+  },
+  {
+   "review_id": "r007",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5687527956606484
+  },
+  {
+   "review_id": "r007",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.432512690387689
+  },
+  {
+   "review_id": "r008",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.588183773590483
+  },
+  {
+   "review_id": "r008",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.5123192626828762
+  },
+  {
+   "review_id": "r008",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5158370066634677
+  },
+  {
+   "review_id": "r008",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.4203623495362161
+  },
+  {
+   "review_id": "r008",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.4050477347423753
+  },
+  {
+   "review_id": "r009",
+   "field": "overall",
+   "label": "negative",
+   "probability": 0.39155340069196165
+  },
+  {
+   "review_id": "r009",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.4487602351797136
+  },
+  {
+   "review_id": "r009",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4813736852392846
+  },
+  {
+   "review_id": "r009",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4824472930434954
+  },
+  {
+   "review_id": "r009",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.3297339936963977
+  },
+  {
+   "review_id": "r009",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.39381581895834145
+  },
+  {
+   "review_id": "r009",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.3194886853911612
+  },
+  {
+   "review_id": "r010",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.595468618218373
+  },
+  {
+   "review_id": "r011",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5849767822990124
+  },
+  {
+   "review_id": "r011",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.4828037935661295
+  },
+  {
+   "review_id": "r011",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5906304712834657
+  },
+  {
+   "review_id": "r012",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.39282247115214447
+  },
+  {
+   "review_id": "r012",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.407428500708725
+  },
+  {
+   "review_id": "r012",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4620668383773903
+  },
+  {
+   "review_id": "r012",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3818162151260963
+  },
+  {
+   "review_id": "r012",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.41492165620522453
+  },
+  {
+   "review_id": "r012",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.2957397030960034
+  },
+  {
+   "review_id": "r013",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.5278733932760697
+  },
+  {
+   "review_id": "r013",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.45608049909217224
+  },
+  {
+   "review_id": "r013",
+   "field": "delivery_speed",
+   "label": "neutral",
+   "probability": 0.4497549944464515
+  },
+  {
+   "review_id": "r013",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.35118932467414843
+  },
+  {
+   "review_id": "r013",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.41073832895396983
+  },
+  {
+   "review_id": "r013",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.47950571172008494
+  },
+  {
+   "review_id": "r014",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.4689725609521307
+  },
+  {
+   "review_id": "r014",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.569812785201204
+  },
+  {
+   "review_id": "r015",
+   "field": "packaging",
+   "label": "neutral",
+   "probability": 0.5926608372378456
+  },
+  {
+   "review_id": "r016",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.5808978758274063
+  },
+  {
+   "review_id": "r017",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.515534897520989
+  },
+  {
+   "review_id": "r018",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.37161661432212806
+  },
+  {
+   "review_id": "r018",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.4277768144254359
+  },
+  {
+   "review_id": "r018",
+   "field": "delivery_speed",
+   "label": "positive",
+   "probability": 0.35566505806692206
+  },
+  {
+   "review_id": "r018",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.40330978132593176
+  },
+  {
+   "review_id": "r018",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.29692763576881215
+  },
+  {
+   "review_id": "r018",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.32690119365304504
+  },
+  {
+   "review_id": "r018",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.29058271895627347
+  },
+  {
+   "review_id": "r020",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.5173272191475766
+  },
+  {
+   "review_id": "r021",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5520221428218739
+  },
+  {
+   "review_id": "r021",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5968434663327666
+  },
+  {
+   "review_id": "r022",
+   "field": "delivery_speed",
+   "label": "negative",
+   "probability": 0.5818466885346926
+  },
+  {
+   "review_id": "r024",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5616956895729631
+  },
+  {
+   "review_id": "r024",
+   "field": "packaging",
+   "label": "mixed",
+   "probability": 0.4072796600758359
+  },
+  {
+   "review_id": "r024",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.544922395020992
+  },
+  {
+   "review_id": "r024",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.465601922829789
+  },
+  {
+   "review_id": "r024",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.566358808871053
+  },
+  {
+   "review_id": "r025",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5774268814581667
+  },
+  {
+   "review_id": "r025",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5681213729558392
+  },
+  {
+   "review_id": "r026",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.5958740137503648
+  },
+  {
+   "review_id": "r027",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.42676503273460087
+  },
+  {
+   "review_id": "r027",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.4683554577049494
+  },
+  {
+   "review_id": "r027",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.5813239051077271
+  },
+  {
+   "review_id": "r028",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.5619134709556878
+  },
+  {
+   "review_id": "r028",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4383769585966463
+  },
+  {
+   "review_id": "r028",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3982694016975237
+  },
+  {
+   "review_id": "r028",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.5073415569142621
+  },
+  {
+   "review_id": "r029",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.5250248106896249
+  },
+  {
+   "review_id": "r029",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.499092349246307
+  },
+  {
+   "review_id": "r029",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.5118689192840282
+  },
+  {
+   "review_id": "r029",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.49106479284494603
+  },
+  {
+   "review_id": "r029",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.4814932768608658
+  },
+  {
+   "review_id": "r030",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.2983549043169959
+  },
+  {
+   "review_id": "r030",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5015380486886902
+  },
+  {
+   "review_id": "r031",
+   "field": "overall",
+   "label": "mixed",
+   "probability": 0.5383934643728058
+  },
+  {
+   "review_id": "r031",
+   "field": "taste",
+   "label": "mixed",
+   "probability": 0.4658904876106898
+  },
+  {
+   "review_id": "r031",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.4390180335175826
+  },
+  {
+   "review_id": "r031",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.29289400119249037
+  },
+  {
+   "review_id": "r031",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.553684923028375
+  },
+  {
+   "review_id": "r032",
+   "field": "overall",
+   "label": "mixed",
+   "probability": 0.5507431358126021
+  },
+  {
+   "review_id": "r032",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.34200974513021
+  },
+  {
+   "review_id": "r032",
+   "field": "delivery_speed",
+   "label": "neutral",
+   "probability": 0.30748422402622183
+  },
+  {
+   "review_id": "r032",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.48777690624102266
+  },
+  {
+   "review_id": "r032",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4418172319696926
+  },
+  {
+   "review_id": "r032",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.3943665598117009
+  },
+  {
+   "review_id": "r032",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.4167197009503614
+  },
+  {
+   "review_id": "r033",
+   "field": "delivery_speed",
+   "label": "negative",
+   "probability": 0.5910639613565245
+  },
+  {
+   "review_id": "r033",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5409808083833136
+  },
+  {
+   "review_id": "r034",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5565118317763352
+  },
+  {
+   "review_id": "r034",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.527815985081579
+  },
+  {
+   "review_id": "r035",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.566961145874442
+  },
+  {
+   "review_id": "r037",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.5409071563001148
+  },
+  {
+   "review_id": "r037",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.492724267619077
+  },
+  {
+   "review_id": "r037",
+   "field": "delivery_speed",
+   "label": "positive",
+   "probability": 0.48335745357020826
+  },
+  {
+   "review_id": "r037",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.40278155513861164
+  },
+  {
+   "review_id": "r037",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3316619875169753
+  },
+  {
+   "review_id": "r037",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.4533698475360257
+  },
+  {
+   "review_id": "r037",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.3703748363251327
+  },
+  {
+   "review_id": "r038",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.4813069008023885
+  },
+  {
+   "review_id": "r040",
+   "field": "overall",
+   "label": "mixed",
+   "probability": 0.46175736168545684
+  },
+  {
+   "review_id": "r040",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.5415490767993588
+  },
+  {
+   "review_id": "r040",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4900140814127363
+  },
+  {
+   "review_id": "r040",
+   "field": "packaging",
+   "label": "mixed",
+   "probability": 0.41447463210766944
+  },
+  {
+   "review_id": "r040",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.44404316267239446
+  },
+  {
+   "review_id": "r040",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.43849666712368984
+  },
+  {
+   "review_id": "r040",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.36520816222352287
+  },
+  {
+   "review_id": "r042",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.44114563606003304
+  },
+  {
+   "review_id": "r042",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5281161206590234
+  },
+  {
+   "review_id": "r043",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5566699858699797
+  },
+  {
+   "review_id": "r043",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.5972985823240098
+  },
+  {
+   "review_id": "r043",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.46530898005818666
+  },
+  {
+   "review_id": "r044",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.529787721743231
+  },
+  {
+   "review_id": "r045",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.43059205343828966
+  },
+  {
+   "review_id": "r045",
+   "field": "taste",
+   "label": "mixed",
+   "probability": 0.365674487607067
+  },
+  {
+   "review_id": "r045",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4266753616739289
+  },
+  {
+   "review_id": "r045",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.339432801751236
+  },
+  {
+   "review_id": "r045",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4310698881209134
+  },
+  {
+   "review_id": "r045",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.36619497971993026
+  },
+  {
+   "review_id": "r045",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.32894562516755643
+  },
+  {
+   "review_id": "r046",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.5993102663399255
+  },
+  {
+   "review_id": "r046",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5023040234839153
+  },
+  {
+   "review_id": "r047",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.39880796693754056
+  },
+  {
+   "review_id": "r047",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.4080349451666159
+  },
+  {
+   "review_id": "r047",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.506022222344535
+  },
+  {
+   "review_id": "r048",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.4739431746181219
+  },
+  {
+   "review_id": "r048",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4502321377225547
+  },
+  {
+   "review_id": "r048",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4916318902941333
+  },
+  {
+   "review_id": "r048",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.3859123227360066
+  },
+  {
+   "review_id": "r048",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5471738048474029
+  },
+  {
+   "review_id": "r048",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.3372973384930272
+  },
+  {
+   "review_id": "r049",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4740481943858851
+  },
+  {
+   "review_id": "r050",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.45523609422057143
+  },
+  {
+   "review_id": "r050",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.4008683871835264
+  },
+  {
+   "review_id": "r050",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5636219439643527
+  },
+  {
+   "review_id": "r050",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5468272064867904
+  },
+  {
+   "review_id": "r051",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.5497767334339765
+  },
+  {
+   "review_id": "r051",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.584691601879134
+  },
+  {
+   "review_id": "r051",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.48160223162974924
+  },
+  {
+   "review_id": "r051",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.3624954162388156
+  },
+  {
+   "review_id": "r051",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.44886736932265947
+  },
+  {
+   "review_id": "r051",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.35684847224102495
+  },
+  {
+   "review_id": "r052",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5406286505920985
+  },
+  {
+   "review_id": "r052",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5797537958348365
+  },
+  {
+   "review_id": "r052",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5378509936968576
+  },
+  {
+   "review_id": "r052",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.5585627508244315
+  },
+  {
+   "review_id": "r053",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.5685193452654528
+  },
+  {
+   "review_id": "r053",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4693091032970617
+  },
+  {
+   "review_id": "r053",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.44330229713370084
+  },
+  {
+   "review_id": "r053",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.42757246993952336
+  },
+  {
+   "review_id": "r053",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5355068383379138
+  },
+  {
+   "review_id": "r053",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.44662983723742616
+  },
+  {
+   "review_id": "r054",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5465723153505971
+  },
+  {
+   "review_id": "r054",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5696897160173734
+  },
+  {
+   "review_id": "r055",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5118399897759964
+  },
+  {
+   "review_id": "r056",
+   "field": "delivery_speed",
+   "label": "positive",
+   "probability": 0.520872307639496
+  },
+  {
+   "review_id": "r056",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.3558288339830863
+  },
+  {
+   "review_id": "r057",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5158165956938335
+  },
+  {
+   "review_id": "r057",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5567932185023226
+  },
+  {
+   "review_id": "r058",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5307318259957499
+  },
+  {
+   "review_id": "r058",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4565734911024535
+  },
+  {
+   "review_id": "r058",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.4389269264388207
+  },
+  {
+   "review_id": "r058",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.5608859490239965
+  },
+  {
+   "review_id": "r059",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4928059380983051
+  },
+  {
+   "review_id": "r060",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.366186306937671
+  },
+  {
+   "review_id": "r060",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4299312824521804
+  },
+  {
+   "review_id": "r060",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5182580011605685
+  },
+  {
+   "review_id": "r060",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4275539677650761
+  },
+  {
+   "review_id": "r060",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.47001763392374846
+  },
+  {
+   "review_id": "r060",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.3497851705547321
+  },
+  {
+   "review_id": "r061",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.5677094011924816
+  },
+  {
+   "review_id": "r061",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.5565584747219159
+  },
+  {
+   "review_id": "r061",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.4783680595509031
+  },
+  {
+   "review_id": "r063",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.593092646031593
+  },
+  {
+   "review_id": "r063",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5147540466021328
+  },
+  {
+   "review_id": "r063",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5692827632460776
+  },
+  {
+   "review_id": "r063",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.43357365751513516
+  },
+  {
+   "review_id": "r063",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.4227155723970765
+  },
+  {
+   "review_id": "r064",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4266183351587603
+  },
+  {
+   "review_id": "r064",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.43596334069687526
+  },
+  {
+   "review_id": "r064",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.3784700200350367
+  },
+  {
+   "review_id": "r066",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5794476547913255
+  },
+  {
+   "review_id": "r066",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4316391693323093
+  },
+  {
+   "review_id": "r067",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5334779959567911
+  },
+  {
+   "review_id": "r068",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.553788385673084
+  },
+  {
+   "review_id": "r068",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.5481967103588525
+  },
+  {
+   "review_id": "r068",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4448642898213446
+  },
+  {
+   "review_id": "r068",
+   "field": "packaging",
+   "label": "neutral",
+   "probability": 0.4511933494960887
+  },
+  {
+   "review_id": "r068",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.4278682313836922
+  },
+  {
+   "review_id": "r068",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5616090195679084
+  },
+  {
+   "review_id": "r068",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.42734694385531136
+  },
+  {
+   "review_id": "r069",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5350259798831452
+  },
+  {
+   "review_id": "r069",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.5875570723161422
+  },
+  {
+   "review_id": "r070",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4609315159950698
+  },
+  {
+   "review_id": "r070",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.44428379466494516
+  },
+  {
+   "review_id": "r070",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.2931187022126058
+  },
+  {
+   "review_id": "r070",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4566553718319992
+  },
+  {
+   "review_id": "r070",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5256876782648023
+  },
+  {
+   "review_id": "r071",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.46127207955159044
+  },
+  {
+   "review_id": "r072",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.4507574362296728
+  },
+  {
+   "review_id": "r072",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.4121260773150302
+  },
+  {
+   "review_id": "r072",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.451698772370609
+  },
+  {
+   "review_id": "r072",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5153767977894518
+  },
+  {
+   "review_id": "r072",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.3614825404084782
+  },
+  {
+   "review_id": "r072",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.4489590718634805
+  },
+  {
+   "review_id": "r072",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.37642971322140356
+  },
+  {
+   "review_id": "r073",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5028975769119156
+  },
+  {
+   "review_id": "r073",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.4769481322483767
+  },
+  {
+   "review_id": "r074",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5367782315398693
+  },
+  {
+   "review_id": "r074",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5494293876036805
+  },
+  {
+   "review_id": "r074",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.4003513226934883
+  },
+  {
+   "review_id": "r074",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5091702874955136
+  },
+  {
+   "review_id": "r074",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.4969917743035391
+  },
+  {
+   "review_id": "r075",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.45305515434187876
+  },
+  {
+   "review_id": "r075",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5194391361562964
+  },
+  {
+   "review_id": "r076",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.4958718546540349
+  },
+  {
+   "review_id": "r078",
+   "field": "overall",
+   "label": "negative",
+   "probability": 0.47205153127323357
+  },
+  {
+   "review_id": "r078",
+   "field": "taste",
+   "label": "mixed",
+   "probability": 0.3998535880377834
+  },
+  {
+   "review_id": "r078",
+   "field": "delivery_speed",
+   "label": "mixed",
+   "probability": 0.3084619745001189
+  },
+  {
+   "review_id": "r078",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.40005424910236137
+  },
+  {
+   "review_id": "r078",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4079433181610266
+  },
+  {
+   "review_id": "r078",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.3758216916336776
+  },
+  {
+   "review_id": "r078",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.36276421915944257
+  },
+  {
+   "review_id": "r079",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5530176942775765
+  },
+  {
+   "review_id": "r080",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.586168610540989
+  },
+  {
+   "review_id": "r080",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.49091910424389046
+  },
+  {
+   "review_id": "r080",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.4800707188890442
+  },
+  {
+   "review_id": "r081",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4306261833348017
+  },
+  {
+   "review_id": "r081",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5610495239593595
+  },
+  {
+   "review_id": "r081",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5989969926748803
+  },
+  {
+   "review_id": "r082",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5803583098224134
+  },
+  {
+   "review_id": "r083",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.5020066407141425
+  },
+  {
+   "review_id": "r083",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5306685386968453
+  },
+  {
+   "review_id": "r083",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.362786141766933
+  },
+  {
+   "review_id": "r083",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.5735293781316324
+  },
+  {
+   "review_id": "r084",
+   "field": "delivery_speed",
+   "label": "positive",
+   "probability": 0.5912123797208866
+  },
+  {
+   "review_id": "r084",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.457839168811155
+  },
+  {
+   "review_id": "r084",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.4953815411248901
+  },
+  {
+   "review_id": "r085",
+   "field": "overall",
+   "label": "negative",
+   "probability": 0.5672687061687774
+  },
+  {
+   "review_id": "r085",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.38779342387932964
+  },
+  {
+   "review_id": "r085",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.501849867201585
+  },
+  {
+   "review_id": "r085",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5384317130172803
+  },
+  {
+   "review_id": "r085",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3663838364388759
+  },
+  {
+   "review_id": "r085",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.3699869598385464
+  },
+  {
+   "review_id": "r086",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.47751585546601255
+  },
+  {
+   "review_id": "r086",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5809725303355788
+  },
+  {
+   "review_id": "r086",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.5359928126967722
+  },
+  {
+   "review_id": "r087",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.4904114067061157
+  },
+  {
+   "review_id": "r087",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.44280280004896694
+  },
+  {
+   "review_id": "r087",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5372995492474809
+  },
+  {
+   "review_id": "r087",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.39501100670260847
+  },
+  {
+   "review_id": "r087",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.39786312510678046
+  },
+  {
+   "review_id": "r087",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5021804945560155
+  },
+  {
+   "review_id": "r087",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.468783297090742
+  },
+  {
+   "review_id": "r088",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.5028844127093858
+  },
+  {
+   "review_id": "r088",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.4911658972727016
+  },
+  {
+   "review_id": "r088",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5567995487218318
+  },
+  {
+   "review_id": "r088",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.5165707855107328
+  },
+  {
+   "review_id": "r088",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.4944765334406088
+  },
+  {
+   "review_id": "r088",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5016831649786245
+  },
+  {
+   "review_id": "r089",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5194137311775406
+  },
+  {
+   "review_id": "r090",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.46399729507016424
+  },
+  {
+   "review_id": "r090",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.35644152749049846
+  },
+  {
+   "review_id": "r090",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5465470802590617
+  },
+  {
+   "review_id": "r090",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5167210195451902
+  },
+  {
+   "review_id": "r090",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.42566264411578264
+  },
+  {
+   "review_id": "r090",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.40398459610542875
+  },
+  {
+   "review_id": "r090",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.3266597872120418
+  },
+  {
+   "review_id": "r091",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5289278865512839
+  },
+  {
+   "review_id": "r092",
+   "field": "delivery_speed",
+   "label": "negative",
+   "probability": 0.5850482959909972
+  },
+  {
+   "review_id": "r092",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5574541932876665
+  },
+  {
+   "review_id": "r093",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5483618149410632
+  },
+  {
+   "review_id": "r094",
+   "field": "delivery_speed",
+   "label": "negative",
+   "probability": 0.5519632421534412
+  },
+  {
+   "review_id": "r095",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5307337152777668
+  },
+  {
+   "review_id": "r095",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.5659587264362655
+  },
+  {
+   "review_id": "r096",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.47073679351262854
+  },
+  {
+   "review_id": "r097",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.44078440946714686
+  },
+  {
+   "review_id": "r098",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.4360614595027324
+  },
+  {
+   "review_id": "r099",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5096046106043742
+  },
+  {
+   "review_id": "r100",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.5622875073818496
+  },
+  {
+   "review_id": "r100",
+   "field": "delivery_speed",
+   "label": "mixed",
+   "probability": 0.4139400825345656
+  },
+  {
+   "review_id": "r100",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.2957178504313684
+  },
+  {
+   "review_id": "r100",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.4117423303820348
+  },
+  {
+   "review_id": "r100",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.4056282348354946
+  },
+  {
+   "review_id": "r100",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.4970011594839748
+  },
+  {
+   "review_id": "r101",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5408447486635577
+  },
+  {
+   "review_id": "r101",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5953131902536258
+  },
+  {
+   "review_id": "r101",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.43426664479560123
+  },
+  {
+   "review_id": "r102",
+   "field": "overall",
+   "label": "mixed",
+   "probability": 0.4888318134667035
+  },
+  {
+   "review_id": "r102",
+   "field": "taste",
+   "label": "mixed",
+   "probability": 0.5073825533142262
+  },
+  {
+   "review_id": "r102",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5081256921272186
+  },
+  {
+   "review_id": "r102",
+   "field": "packaging",
+   "label": "mixed",
+   "probability": 0.28698096461177225
+  },
+  {
+   "review_id": "r102",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3006588294269758
+  },
+  {
+   "review_id": "r102",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.41882330755282593
+  },
+  {
+   "review_id": "r102",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.5419622435165876
+  },
+  {
+   "review_id": "r103",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.5680537385185134
+  },
+  {
+   "review_id": "r103",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.509738420747211
+  },
+  {
+   "review_id": "r104",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5562679517776032
+  },
+  {
+   "review_id": "r105",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.4871943804679467
+  },
+  {
+   "review_id": "r105",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.4400177235260429
+  },
+  {
+   "review_id": "r105",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5654865727684032
+  },
+  {
+   "review_id": "r105",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4692461387068063
+  },
+  {
+   "review_id": "r105",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5205957335587779
+  },
+  {
+   "review_id": "r105",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.2918820024956875
+  },
+  {
+   "review_id": "r106",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5250927370694453
+  },
+  {
+   "review_id": "r106",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5016399081051733
+  },
+  {
+   "review_id": "r107",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.4877472073668784
+  },
+  {
+   "review_id": "r107",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.4480725242071717
+  },
+  {
+   "review_id": "r107",
+   "field": "delivery_speed",
+   "label": "neutral",
+   "probability": 0.3976639557445217
+  },
+  {
+   "review_id": "r107",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.3875853289016376
+  },
+  {
+   "review_id": "r107",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.40234549290905247
+  },
+  {
+   "review_id": "r107",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.4865959699496043
+  },
+  {
+   "review_id": "r107",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.48549214456484874
+  },
+  {
+   "review_id": "r108",
+   "field": "delivery_speed",
+   "label": "positive",
+   "probability": 0.5619147204751834
+  },
+  {
+   "review_id": "r108",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.54693324424007
+  },
+  {
+   "review_id": "r108",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5582819883783874
+  },
+  {
+   "review_id": "r109",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4869246132811716
+  },
+  {
+   "review_id": "r109",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.3578696576311232
+  },
+  {
+   "review_id": "r109",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.47620738885386166
+  },
+  {
+   "review_id": "r110",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5886355191714763
+  },
+  {
+   "review_id": "r110",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.3538099766840653
+  },
+  {
+   "review_id": "r110",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.5969481220036911
+  },
+  {
+   "review_id": "r110",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.5660860510890475
+  },
+  {
+   "review_id": "r111",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.5676493480734106
+  },
+  {
+   "review_id": "r111",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.44023462073988145
+  },
+  {
+   "review_id": "r112",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.44041165220537554
+  },
+  {
+   "review_id": "r112",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4823951782784979
+  },
+  {
+   "review_id": "r112",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.46709686780330023
+  },
+  {
+   "review_id": "r113",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5992463127116269
+  },
+  {
+   "review_id": "r114",
+   "field": "delivery_speed",
+   "label": "negative",
+   "probability": 0.4975277818783381
+  },
+  {
+   "review_id": "r114",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.40903831671621466
+  },
+  {
+   "review_id": "r114",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5512048869366367
+  },
+  {
+   "review_id": "r115",
+   "field": "overall",
+   "label": "negative",
+   "probability": 0.3603680576043664
+  },
+  {
+   "review_id": "r115",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.3674247236613681
+  },
+  {
+   "review_id": "r115",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5520243235443261
+  },
+  {
+   "review_id": "r115",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3599889615685885
+  },
+  {
+   "review_id": "r115",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.2981530944446682
+  },
+  {
+   "review_id": "r115",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.3221211028425569
+  },
+  {
+   "review_id": "r116",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.46319716056605315
+  },
+  {
+   "review_id": "r116",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5316273992819951
+  },
+  {
+   "review_id": "r117",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5216706315362141
+  },
+  {
+   "review_id": "r117",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.487342195832788
+  },
+  {
+   "review_id": "r117",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5517108318861325
+  },
+  {
+   "review_id": "r119",
+   "field": "overall",
+   "label": "mixed",
+   "probability": 0.460507982286316
+  },
+  {
+   "review_id": "r119",
+   "field": "taste",
+   "label": "mixed",
+   "probability": 0.4443528794524347
+  },
+  {
+   "review_id": "r119",
+   "field": "delivery_speed",
+   "label": "positive",
+   "probability": 0.5403890199943292
+  },
+  {
+   "review_id": "r119",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.3016873609419844
+  },
+  {
+   "review_id": "r119",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4005535358335344
+  },
+  {
+   "review_id": "r119",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.3705052698900198
+  },
+  {
+   "review_id": "r119",
+   "field": "order_accuracy",
+   "label": "mixed",
+   "probability": 0.46466735745787907
+  },
+  {
+   "review_id": "r120",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4807312748618303
+  },
+  {
+   "review_id": "r120",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.4292749403178537
+  },
+  {
+   "review_id": "r121",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.48457039572657634
+  },
+  {
+   "review_id": "r121",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5904797882925313
+  },
+  {
+   "review_id": "r122",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5990775634641571
+  },
+  {
+   "review_id": "r122",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.5553535739920246
+  },
+  {
+   "review_id": "r123",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5493077920787222
+  },
+  {
+   "review_id": "r123",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.5865982169608241
+  },
+  {
+   "review_id": "r124",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.4982961397481916
+  },
+  {
+   "review_id": "r124",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5335070959021723
+  },
+  {
+   "review_id": "r124",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5389730795126176
+  },
+  {
+   "review_id": "r125",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.4918398211874465
+  },
+  {
+   "review_id": "r125",
+   "field": "delivery_speed",
+   "label": "neutral",
+   "probability": 0.42110560463582913
+  },
+  {
+   "review_id": "r125",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.46338028218209015
+  },
+  {
+   "review_id": "r125",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4574356969087905
+  },
+  {
+   "review_id": "r125",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.4747595325776514
+  },
+  {
+   "review_id": "r125",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.5636685895931687
+  },
+  {
+   "review_id": "r126",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.4927738366274521
+  },
+  {
+   "review_id": "r126",
+   "field": "delivery_speed",
+   "label": "negative",
+   "probability": 0.5733767457659282
+  },
+  {
+   "review_id": "r126",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.38489411089359293
+  },
+  {
+   "review_id": "r126",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.5209077392267562
+  },
+  {
+   "review_id": "r127",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.525864358900226
+  },
+  {
+   "review_id": "r127",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.534913211264436
+  },
+  {
+   "review_id": "r127",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.5732981740617018
+  },
+  {
+   "review_id": "r128",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.5434983634990839
+  },
+  {
+   "review_id": "r128",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.5370477443833579
+  },
+  {
+   "review_id": "r128",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5604607930276834
+  },
+  {
+   "review_id": "r128",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.4101094285558269
+  },
+  {
+   "review_id": "r128",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5864547104912025
+  },
+  {
+   "review_id": "r128",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.3898022512955441
+  },
+  {
+   "review_id": "r129",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.3871296781074851
+  },
+  {
+   "review_id": "r129",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.3514897724715891
+  },
+  {
+   "review_id": "r129",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4528184086901617
+  },
+  {
+   "review_id": "r129",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4598140288442847
+  },
+  {
+   "review_id": "r129",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.30404299586748124
+  },
+  {
+   "review_id": "r129",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.37352074053968365
+  },
+  {
+   "review_id": "r129",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.4120997837037831
+  },
+  {
+   "review_id": "r130",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.535781567607472
+  },
+  {
+   "review_id": "r131",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.49268677266672134
+  },
+  {
+   "review_id": "r131",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.45755685221200487
+  },
+  {
+   "review_id": "r131",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.2961968256475952
+  },
+  {
+   "review_id": "r131",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.39302850011648777
+  },
+  {
+   "review_id": "r131",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.43034483274521673
+  },
+  {
+   "review_id": "r131",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.31406029730700896
+  },
+  {
+   "review_id": "r133",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5020439197271539
+  },
+  {
+   "review_id": "r134",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5925854289853578
+  },
+  {
+   "review_id": "r134",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.38787596249520156
+  },
+  {
+   "review_id": "r134",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.49347927231585265
+  },
+  {
+   "review_id": "r134",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.43305549177552927
+  },
+  {
+   "review_id": "r135",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.42090810766983844
+  },
+  {
+   "review_id": "r135",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5130921807585388
+  },
+  {
+   "review_id": "r135",
+   "field": "packaging",
+   "label": "positive",
+   "probability": 0.5814919042573825
+  },
+  {
+   "review_id": "r135",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.45763291662142985
+  },
+  {
+   "review_id": "r135",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5538514756593165
+  },
+  {
+   "review_id": "r135",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.5952047751206462
+  },
+  {
+   "review_id": "r136",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5978652616925871
+  },
+  {
+   "review_id": "r136",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4911293499269035
+  },
+  {
+   "review_id": "r136",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.4060076397308614
+  },
+  {
+   "review_id": "r136",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5220543539776877
+  },
+  {
+   "review_id": "r138",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.43436110687592233
+  },
+  {
+   "review_id": "r138",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.4725325032751058
+  },
+  {
+   "review_id": "r138",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.4772466649620394
+  },
+  {
+   "review_id": "r139",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5711389335303292
+  },
+  {
+   "review_id": "r139",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5255550853780764
+  },
+  {
+   "review_id": "r140",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.4773128590279715
+  },
+  {
+   "review_id": "r140",
+   "field": "portion",
+   "label": "not_mentioned",
+   "probability": 0.4789427772011386
+  },
+  {
+   "review_id": "r140",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.4455899410333526
+  },
+  {
+   "review_id": "r141",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.547659144443097
+  },
+  {
+   "review_id": "r142",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.49255215611657194
+  },
+  {
+   "review_id": "r142",
+   "field": "packaging",
+   "label": "mixed",
+   "probability": 0.4154314840075146
+  },
+  {
+   "review_id": "r143",
+   "field": "overall",
+   "label": "positive",
+   "probability": 0.4634054162677224
+  },
+  {
+   "review_id": "r143",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.3713854033755455
+  },
+  {
+   "review_id": "r143",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.47951709115723296
+  },
+  {
+   "review_id": "r143",
+   "field": "packaging",
+   "label": "neutral",
+   "probability": 0.3843504922931275
+  },
+  {
+   "review_id": "r143",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.412231204273846
+  },
+  {
+   "review_id": "r143",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5198064273657566
+  },
+  {
+   "review_id": "r143",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.46951497228599676
+  },
+  {
+   "review_id": "r144",
+   "field": "overall",
+   "label": "neutral",
+   "probability": 0.5292911346050686
+  },
+  {
+   "review_id": "r144",
+   "field": "taste",
+   "label": "neutral",
+   "probability": 0.5258503276549411
+  },
+  {
+   "review_id": "r144",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4195424295041449
+  },
+  {
+   "review_id": "r144",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.5965283204422904
+  },
+  {
+   "review_id": "r144",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.3968427766133835
+  },
+  {
+   "review_id": "r144",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5273671732116798
+  },
+  {
+   "review_id": "r144",
+   "field": "order_accuracy",
+   "label": "neutral",
+   "probability": 0.4015816985971164
+  },
+  {
+   "review_id": "r145",
+   "field": "overall",
+   "label": "negative",
+   "probability": 0.4666352738776084
+  },
+  {
+   "review_id": "r145",
+   "field": "taste",
+   "label": "negative",
+   "probability": 0.4357783447972053
+  },
+  {
+   "review_id": "r145",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.4705253603824707
+  },
+  {
+   "review_id": "r145",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.46818730510787826
+  },
+  {
+   "review_id": "r145",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.4093731435754964
+  },
+  {
+   "review_id": "r145",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.36089296581560615
+  },
+  {
+   "review_id": "r145",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.33999338549559655
+  },
+  {
+   "review_id": "r146",
+   "field": "taste",
+   "label": "not_mentioned",
+   "probability": 0.567311098880129
+  },
+  {
+   "review_id": "r146",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.5191870122324881
+  },
+  {
+   "review_id": "r146",
+   "field": "portion",
+   "label": "neutral",
+   "probability": 0.5465603277456387
+  },
+  {
+   "review_id": "r147",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.5501933472653859
+  },
+  {
+   "review_id": "r147",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5318674628800087
+  },
+  {
+   "review_id": "r147",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.2554203921914991
+  },
+  {
+   "review_id": "r147",
+   "field": "price",
+   "label": "positive",
+   "probability": 0.5618378309226907
+  },
+  {
+   "review_id": "r147",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.36861762521655583
+  },
+  {
+   "review_id": "r147",
+   "field": "order_accuracy",
+   "label": "positive",
+   "probability": 0.32115416858863
+  },
+  {
+   "review_id": "r148",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.442781197833598
+  },
+  {
+   "review_id": "r149",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.49661475093737534
+  },
+  {
+   "review_id": "r149",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.563115757595245
+  },
+  {
+   "review_id": "r150",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.5122256561284458
+  },
+  {
+   "review_id": "r151",
+   "field": "delivery_speed",
+   "label": "mixed",
+   "probability": 0.5834028135134197
+  },
+  {
+   "review_id": "r151",
+   "field": "packaging",
+   "label": "mixed",
+   "probability": 0.4824920515308317
+  },
+  {
+   "review_id": "r151",
+   "field": "portion",
+   "label": "mixed",
+   "probability": 0.49761400886626267
+  },
+  {
+   "review_id": "r152",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5940797055709711
+  },
+  {
+   "review_id": "r152",
+   "field": "price",
+   "label": "mixed",
+   "probability": 0.42931040619923716
+  },
+  {
+   "review_id": "r153",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5067260104667259
+  },
+  {
+   "review_id": "r153",
+   "field": "price",
+   "label": "negative",
+   "probability": 0.5349707407212873
+  },
+  {
+   "review_id": "r154",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.5332561197801615
+  },
+  {
+   "review_id": "r154",
+   "field": "packaging",
+   "label": "negative",
+   "probability": 0.5478115677497576
+  },
+  {
+   "review_id": "r154",
+   "field": "price",
+   "label": "not_mentioned",
+   "probability": 0.3693134158474917
+  },
+  {
+   "review_id": "r154",
+   "field": "portion",
+   "label": "negative",
+   "probability": 0.5261509056267574
+  },
+  {
+   "review_id": "r154",
+   "field": "order_accuracy",
+   "label": "negative",
+   "probability": 0.4245832270126519
+  },
+  {
+   "review_id": "r155",
+   "field": "taste",
+   "label": "positive",
+   "probability": 0.4674731398783177
+  },
+  {
+   "review_id": "r155",
+   "field": "delivery_speed",
+   "label": "not_mentioned",
+   "probability": 0.39020238750986674
+  },
+  {
+   "review_id": "r155",
+   "field": "packaging",
+   "label": "not_mentioned",
+   "probability": 0.4607463657763535
+  },
+  {
+   "review_id": "r155",
+   "field": "price",
+   "label": "neutral",
+   "probability": 0.5136961480563088
+  },
+  {
+   "review_id": "r155",
+   "field": "portion",
+   "label": "positive",
+   "probability": 0.5387290078816777
+  },
+  {
+   "review_id": "r155",
+   "field": "order_accuracy",
+   "label": "not_mentioned",
+   "probability": 0.4052889005361427
+  }
+ ],
+ "invalid": [],
+ "medianMsPerReview": 637.9167919999891,
+ "costPerReview": 0
+}

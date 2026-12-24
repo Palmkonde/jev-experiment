@@ -9,7 +9,7 @@ TypeSafe's hosted model that answers typed questions with a probability for ever
 _Avoid_: JEV, Jev AI (except in a title)
 
 **Typed-decision model**:
-A model that answers typed questions (`noul`, `choice`, `score`) with a probability for every allowed answer and never writes free text. **Jev** is a hosted one; OpenThai-SystemOne is an open-weight one.
+A model that answers typed questions (`noul`, `choice`, `score`) with a probability for every allowed answer and never writes free text. **Jev** is a hosted one; OpenThai-SystemOne and `LiquidAI/d1-2B` are open-weight ones.
 _Avoid_: decision model, classifier, Jev-like model
 
 **LLM**:

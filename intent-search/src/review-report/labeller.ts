@@ -3,6 +3,7 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
+import { askD1, D1_MODEL, d1Access } from '../lib/d1.ts';
 import { askJev } from '../lib/jev.ts';
 import type { Field, HandLabels, JevResponse, Label, Question } from '../lib/types.ts';
 import { score, type Labels } from './scoring.ts';
@@ -89,7 +90,7 @@ const llama = (path: string, body?: unknown) => askLocal('llama-server', TYPHOON
 // What a labeller is to the job: a name, the model (name and version or file) it runs, and how to label one text.
 // ask gives the fields' labels and what the call cost in US dollars.
 // load runs once before the runs. For a model on this machine it loads it, and says what was loaded and how long it took; for the
-// hosted Typhoon it only checks the key and gives the prompts.
+// hosted Typhoon it only checks the key and gives the prompts, and for d1-2B it only checks the address and key.
 // probability is missing from a labeller that only writes the answer.
 // reply is what the model wrote where that is not an allowed answer: the label is then 'invalid'.
 export type LabelledFields = { field: Field; label: Label | 'invalid'; probability?: number; reply?: string }[];
@@ -284,6 +285,16 @@ const labellers: Record<string, (apiKey: string | undefined, questions: Record<s
       const response = await ollama('/v1/systemone', { model: SYSTEMONE_MODEL, state: { review: text }, questions });
       return { fields: fieldsOf(response, SYSTEMONE_MODEL, questions, 'SystemOne'), costUsd: 0 };
     },
+  }),
+  // d1-2B takes Jev's request too. It runs on the company server, so a call costs nothing (the server is not counted).
+  'd1-2b': (_apiKey, questions) => ({
+    name: 'd1-2b',
+    model: D1_MODEL,
+    load: async () => {
+      d1Access();
+      return {};
+    },
+    ask: async (text) => ({ fields: fieldsOf(await askD1({ state: { review: text }, questions }), D1_MODEL, questions, 'd1-2B'), costUsd: 0 }),
   }),
   // An SLM + guard: a model that writes text, held to the allowed answers. Its labels have no probabilities.
   typhoon: (_apiKey, questions) => typhoon(questions),

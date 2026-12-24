@@ -1,7 +1,7 @@
 // A labeller labels every review, the whole set 3 times: run 1 to one file, runs 2 and 3 to another for the
 // report page. Any failed call stops the job and saves nothing. Run from intent-search, after a review's text or
 // the pinned model changes:
-//   node review-sentiment/label.js [jev|systemone|typhoon|typhoon-30b|wangchanberta]   (jev is the default; savedFiles() says where each one saves)
+//   node review-sentiment/label.js [jev|systemone|typhoon|typhoon-30b|wangchanberta|d1-2b]   (jev is the default; savedFiles() says where each one saves)
 // jev needs TYPESAFE_API_KEY in intent-search/.env, and its files also hold each run's macro-F1.
 // systemone needs `ollama serve` and, once: ollama pull hf.co/iapp/OpenThai-SystemOne-Ollama:Q8_0
 //   ollama create openthai-systemone:0.8b-q8_0 -f review-sentiment/systemone.Modelfile
@@ -12,6 +12,7 @@
 // typhoon-30b needs TYPHOON, a Typhoon API key, in intent-search/.env. It sends the review texts to that API. A reply that is not an
 //   allowed answer is saved as invalid, and the run goes on.
 // wangchanberta needs its server: see wangchanberta/server.py. It gives the overall polarity only.
+// d1-2b needs LOCAL_DECITION_API_URL and LOCAL_DECITION_API_KEY in intent-search/.env: LiquidAI/d1-2B on a company server. It sends the review texts there.
 // Only Jev's runs are scored here: the others' wait until the label-set rule is picked (#25).
 import { readFileSync } from 'node:fs';
 import { parseJsonl, writeWhole } from '../src/review-report/files.ts';
@@ -22,7 +23,7 @@ const jsonl = (f) => parseJsonl(readFileSync(root(f), 'utf8'));
 
 const name = process.argv[2] ?? 'jev';
 const jev = name === 'jev';
-const keyName = { jev: 'TYPESAFE_API_KEY', 'typhoon-30b': 'TYPHOON' }[name];
+const keyName = { jev: 'TYPESAFE_API_KEY', 'typhoon-30b': 'TYPHOON', 'd1-2b': 'LOCAL_DECITION_API_KEY' }[name];
 if (keyName) process.loadEnvFile(root('.env'));
 const labeller = chooseLabeller(name, process.env[keyName]);
 // Only Jev is scored here: with no answer key, the job computes no score to print or save.

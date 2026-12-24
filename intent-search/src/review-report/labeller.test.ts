@@ -449,6 +449,59 @@ describe('Typhoon 2.5 30B, through the hosted API', () => {
   });
 });
 
+describe('d1-2B, on the company server', () => {
+  let requests: { url: string; init: any; body: any }[] = [];
+  const good = (body: any) => ({
+    model: '/models/d1-2B-Q4_K_M.gguf',
+    routed_worker: 'secret-worker',
+    answers: Object.fromEntries(Object.keys(body.questions).map((f) => [f, { type: 'choice', choice: 'positive', probabilities: { positive: 0.7 } }])),
+  });
+  function cannedServer(reply: (body: any) => Response = (body) => new Response(JSON.stringify(good(body)))) {
+    requests = [];
+    vi.stubGlobal('fetch', async (url: string, init: any) => {
+      const body = JSON.parse(init.body);
+      requests.push({ url, init, body });
+      return reply(body);
+    });
+  }
+  const run = () => labelJob(reviews, null, chooseLabeller('d1-2b', undefined));
+  beforeEach(() => {
+    vi.stubEnv('LOCAL_DECITION_API_URL', 'https://server.test/ask');
+    vi.stubEnv('LOCAL_DECITION_API_KEY', 'dummy');
+  });
+  afterEach(() => void vi.unstubAllEnvs());
+
+  it("gets Jev's frozen questions with the text only, and saves the model's file name but nothing about the server", async () => {
+    cannedServer();
+    const saved = await run();
+    expect(requests).toHaveLength(6);
+    expect(requests[0]!.url).toBe('https://server.test/ask');
+    expect(requests[0]!.init.headers.Authorization).toBe('Bearer dummy');
+    expect(requests[0]!.body).toEqual({ state: { review: 'อร่อยมาก' }, questions: LABEL_QUESTIONS });
+    expect(saved.labelsFile).toMatchObject({ labeller: 'd1-2b', model: 'd1-2B-Q4_K_M.gguf', costPerReview: 0 });
+    expect(saved.labelsFile.labels[0]).toMatchObject({ review_id: 'a', overall: 'positive', taste: 'positive' });
+    expect(JSON.stringify(saved)).not.toMatch(/secret-worker|server\.test|dummy|\/models/);
+  });
+
+  it.each(['LOCAL_DECITION_API_URL', 'LOCAL_DECITION_API_KEY'])('stops before it sends anything when %s is missing', async (name) => {
+    cannedServer();
+    vi.stubEnv(name, ' ');
+    await expect(run()).rejects.toThrow(`set ${name} in intent-search/.env`);
+    expect(requests).toEqual([]);
+  });
+
+  it.each([
+    ['another model', (body: any) => new Response(JSON.stringify({ ...good(body), model: '/models/other.gguf' })), /answered by other\.gguf/],
+    ['a missing answer', () => new Response(JSON.stringify({ model: '/models/d1-2B-Q4_K_M.gguf', answers: {} })), /no overall label/],
+    ['an error status', () => new Response('secret-worker is down', { status: 503 }), /d1-2B error 503$/],
+    ['a network failure', () => { throw new TypeError('fetch failed', { cause: Object.assign(new Error('ENOTFOUND server.test'), { code: 'ENOTFOUND' }) }); }, /Could not reach d1-2B: ENOTFOUND$/],
+    ['a bad address', () => { throw new TypeError('Failed to parse URL from server.test'); }, /Could not reach d1-2B: TypeError$/],
+  ])('stops on %s, without naming the server', async (_, reply, message) => {
+    cannedServer(reply);
+    await expect(run()).rejects.toThrow(message);
+  });
+});
+
 it("saves another labeller's runs apart from Jev's, which the page loads", () => {
   expect(savedFiles('jev')).toEqual({ labels: 'seed/review-labels.json', runs: 'review-sentiment/label-runs.json' });
   expect(savedFiles('systemone')).toEqual({ labels: 'review-sentiment/systemone-labels.json', runs: 'review-sentiment/systemone-label-runs.json' });
