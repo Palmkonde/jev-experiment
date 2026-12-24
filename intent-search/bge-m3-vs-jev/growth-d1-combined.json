@@ -1,0 +1,277 @@
+{
+ "modelAsked": "d1-2B-Q4_K_M.gguf",
+ "questionsPerRequest": 450,
+ "pauseMs": 10000,
+ "sizes": [
+  {
+   "names": 85,
+   "searches": [
+    {
+     "ms": 654.6967090000035,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 716.9836249999935,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 738.9685420000023,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1379,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 637.1923749999987,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 760.0817919999972,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 678.9710840000043,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1379,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 663.0085000000108,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 753.3447500000184,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 714.5368339999986,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1379,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 651.2950000000128,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 668.5672910000139,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 763.8983339999977,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1379,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 656.3569159999897,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 662.3965829999943,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 667.9428750000079,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1379,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 680.9679170000018,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 731.9622920000111,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 637.795541999978,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1379,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 654.7054169999901,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1406,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    },
+    {
+     "ms": 647.7506670000148,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 1433,
+       "outputTokens": 0,
+       "model": "d1-2B-Q4_K_M.gguf"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "retriever": {
+  "device": "mps:0",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181"
+ },
+ "runDate": "2026-12-24T07:34:19.161Z"
+}

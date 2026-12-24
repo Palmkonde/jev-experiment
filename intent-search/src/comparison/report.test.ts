@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReport } from './report.ts';
+import { buildReport, IN_TOP, repeatedRuns, reranked, verdictOf } from './report.ts';
 
 // One query over `scores` ({ name: score }), scored for one arm.
 const measure = (scores, mustShow, either = []) =>
@@ -407,5 +407,29 @@ describe('buildReport combined arm', () => {
     expect(three).toBeCloseTo(2.5);
     expect(four).toBeCloseTo(3);
     expect(cost({})).toEqual([null, null, null]);
+  });
+});
+
+describe('a shortlist scored in requests of its own', () => {
+  it('puts the names that were asked about first, by their score, and the rest after them in the first order', () => {
+    const similarity = { a: 0.9, b: 0.8, c: 0.7 };
+    expect(reranked(similarity, { a: 0.1, b: 0.5 })).toEqual({ a: IN_TOP + 0.1, b: IN_TOP + 0.5, c: 0.7 });
+  });
+});
+
+describe('repeated runs', () => {
+  it('counts the query and name pairs whose score is not the same in every run, and the widest gap', () => {
+    const same = { a: 0.5, b: 0.1 };
+    expect(repeatedRuns({ q: [same, same, same], r: [same, { a: 0.5, b: 0.4 }, { a: 0.5, b: 0.2 }] })).toEqual({ runs: 3, scores: 4, changed: 1, widest: 0.4 - 0.1 });
+    expect(repeatedRuns({ q: [same, same] })).toEqual({ runs: 2, scores: 2, changed: 0, widest: 0 });
+  });
+});
+
+describe('verdict on a difference', () => {
+  it('is clear only when the interval excludes 0', () => {
+    expect(verdictOf({ mean: -0.2, low: -0.3, high: -0.1 })).toBe('clearly worse');
+    expect(verdictOf({ mean: 0.2, low: 0.1, high: 0.3 })).toBe('clearly better');
+    expect(verdictOf({ mean: 0.1, low: 0, high: 0.2 })).toBe('no clear difference');
+    expect(verdictOf({ mean: -0.1, low: -0.2, high: 0 })).toBe('no clear difference');
   });
 });

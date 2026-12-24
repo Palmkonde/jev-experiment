@@ -1,9 +1,12 @@
 // The BGE-M3 vs Jev results at /bge-m3-vs-jev. It reads saved files only: no API call, no model.
 import { Fragment, type ReactNode } from 'react';
 import baseQueries from '../../bge-m3-vs-jev/base-queries.json';
+import d1Base from '../../bge-m3-vs-jev/d1-base.json';
 import jevBase from '../../bge-m3-vs-jev/jev-base.json';
 import jevGrowth from '../../bge-m3-vs-jev/growth-jev.json';
 import combinedGrowth from '../../bge-m3-vs-jev/growth-combined.json';
+import d1Growth from '../../bge-m3-vs-jev/growth-d1.json';
+import d1CombinedGrowth from '../../bge-m3-vs-jev/growth-d1-combined.json';
 import localGrowth from '../../bge-m3-vs-jev/growth-local.json';
 import names from '../../bge-m3-vs-jev/names.json';
 import throwawayQueries from '../../bge-m3-vs-jev/queries.json';
@@ -11,7 +14,7 @@ import queryVariants from '../../bge-m3-vs-jev/query-variants.json';
 import localScores from '../../bge-m3-vs-jev/scores.json';
 import tagScores from '../../bge-m3-vs-jev/tag-scores.json';
 import tags from '../../bge-m3-vs-jev/tags.json';
-import { buildReport, IN_TOP } from './report.ts';
+import { buildReport, IN_TOP, repeatedRuns, reranked, verdictOf } from './report.ts';
 
 type Report = ReturnType<typeof build>;
 type Measured = Record<'rPrecision' | 'averagePrecision', number> & { range?: Record<'rPrecision' | 'averagePrecision', number[]> };
@@ -22,7 +25,17 @@ const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'J
 const COMBINED = { first: 'bge-m3', then: 'jev', top: 20 };
 // The same with longer shortlists, shown in the shortlist table only.
 const LONGER_SHORTLISTS = Object.fromEntries([30, 50, names.length].map((top) => [`combined-${top}`, { ...COMBINED, top }]));
-const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER_SHORTLISTS));
+// The typed-decision models added after the first results (#49), shown in their own section only.
+const ADDED: Record<string, string> = { 'd1-2b': 'd1-2B', 'combined-d1': 'BGE-M3, then d1-2B' };
+const ADDED_COMPARE: [string, string][] = [['d1-2b', 'jev'], ['combined-d1', 'jev'], ['combined-d1', 'combined']];
+const relatednessOf = (runs: Record<string, { relatedness: object }[]>) =>
+  Object.fromEntries(Object.entries(runs).map(([query, calls]) => [query, calls.map((c) => c.relatedness as Record<string, number>)]));
+const D1_RUNS = relatednessOf(d1Base.runs);
+// Asked about BGE-M3's top 20 alone.
+const D1_TOP_RUNS = relatednessOf(d1Base.top20Runs);
+const SIMILARITY: Record<string, Record<string, number>> = localScores.scores['bge-m3'];
+const D1_COMBINED = Object.fromEntries(Object.entries(D1_TOP_RUNS).map(([query, runs]) => [query, runs.map((run) => reranked(SIMILARITY[query]!, run))]));
+const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER_SHORTLISTS) && !(arm in ADDED));
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
 type Measure = keyof typeof MEASURES;
@@ -63,9 +76,9 @@ const build = () =>
     names,
     queries: baseQueries,
     variants: queryVariants,
-    scores: localScores.scores,
+    scores: { ...localScores.scores, 'd1-2b': D1_RUNS, 'combined-d1': D1_COMBINED },
     jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
-    compare: COMPARE,
+    compare: [...COMPARE, ...ADDED_COMPARE],
     combine: { combined: COMBINED, ...LONGER_SHORTLISTS },
     tags: { tags: tags.tags, kept: tags.kept, scores: { jev: tags.jev, 'bge-m3': tagScores.scores } },
     growth: {
@@ -83,6 +96,7 @@ const build = () =>
 
 export function ComparisonPage() {
   const report = build();
+  const main = report.differences.filter((d) => !(d.arm in ADDED));
   return (
     <main lang="en">
       <header>
@@ -90,7 +104,8 @@ export function ComparisonPage() {
         <p>Search quality on the base queries and their query variants, menu growth and tag suggestion. There is no pass or fail.</p>
       </header>
 
-      <Quality {...report} variants={report.variants!} jev={report.jev!} />
+      <Quality {...report} differences={main} variants={report.variants!} jev={report.jev!} />
+      <Added {...report} />
       <Growth {...report.growth!} />
       <TagSuggestion {...report.tags!} />
 
@@ -333,6 +348,111 @@ function Shortlists({ names: nameCount, overall, overallQueries, kinds, shortlis
           The costs are estimates. Searches with {COMBINED.top} and with all {nameCount} names were measured, on a few throwaway queries (see As the
           menu grows); the lengths between are read off a straight line. They count Jev's input tokens only.
         </li>
+      </ul>
+    </>
+  );
+}
+
+// d1-2B alone and after BGE-M3's top 20, beside the two Jev arms they stand in for (#49).
+function Added({ names: nameCount, overall, overallQueries, types, differences, variants, growth }: Report) {
+  const arms = ['jev', 'd1-2b', 'combined', 'combined-d1'];
+  const label = (arm: string) => ADDED[arm] ?? ARMS[arm];
+  const negation = types.find((t) => t.type === 'negation')!.arms;
+  const against = (arm: string, minus: string) => {
+    const d = differences.find((x) => x.arm === arm && x.minus === minus);
+    return d && arm in ADDED ? `${interval(d.rPrecision)}: ${verdictOf(d.rPrecision)}` : '–';
+  };
+  const repeats = repeatedRuns(D1_RUNS);
+  const topRepeats = repeatedRuns(D1_TOP_RUNS);
+  const changed = repeats.changed + topRepeats.changed;
+  const allScores = count(repeats.scores + topRepeats.scores);
+  const shifts = Object.entries(D1_TOP_RUNS).flatMap(([query, [run]]) => Object.entries(run!).map(([name, p]) => Math.abs(p - D1_RUNS[query]![0]![name]!)));
+  // Priced at 0: the server's own cost is not counted.
+  const searches = { 'd1-2b': d1Growth.sizes[0]!.searches, 'combined-d1': d1CombinedGrowth.sizes[0]!.searches };
+  const d1Times = buildReport({ names, queries: [], scores: {}, growth: { pricePerMillionInputTokens: 0, sizes: [{ names: nameCount, searches }] } }).growth!;
+  const times = { ...growth!.sizes.find((s) => s.names === nameCount)!.arms, ...d1Times.sizes[0]!.arms };
+  return (
+    <>
+      <h2>Another typed-decision model: d1-2B</h2>
+      <p>
+        <strong>This was added after the first results were seen.</strong> <code>LiquidAI/d1-2B</code> is an open-weight typed-decision model. It ran as a 4-bit
+        version, <code>{d1Base.model}</code>, on a company server with an NVIDIA T4. It got the same names, queries, answer keys and relatedness question
+        as Jev, with no tuning, and ran {repeats.runs} times per query and per query variant.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Arm', ...Object.values(MEASURES), 'R-precision minus Jev', 'R-precision minus Combined']} />
+          <tbody>
+            {arms.map((arm) => (
+              <tr key={arm}>
+                <th scope="row">{label(arm)}</th>
+                {MEASURE_KEYS.map((m) => <td key={m}>{measure(overall[arm]!, m)}</td>)}
+                <td>{against(arm, 'jev')}</td>
+                <td>{against(arm, 'combined')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The same {overallQueries} base queries as above, negation left out. A difference is clear only when its 95% interval excludes 0.
+      </p>
+
+      <h3>R-precision on the query variants and on negation</h3>
+      <div className="scores">
+        <table>
+          <Head columns={['Arm', 'Base query', ...variants!.kinds.map((k) => KINDS[k.kind]!), 'Negation, base query']} />
+          <tbody>
+            {arms.map((arm) => (
+              <tr key={arm}>
+                <th scope="row">{label(arm)}</th>
+                <td>{measure(overall[arm]!, 'rPrecision')}</td>
+                {variants!.kinds.map((k) => <td key={k.kind}>{measure(k.arms[arm]!, 'rPrecision')}</td>)}
+                <td>{measure(negation[arm]!, 'rPrecision')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Response time and cost of one search on {nameCount} names</h3>
+      <div className="scores">
+        <table>
+          <Head columns={['Arm', 'Complete searches', 'Median response time', 'p95', 'Cost per 1,000 searches', 'Measured on']} />
+          <tbody>
+            {arms.map((arm) => {
+              const t = times[arm]!;
+              const measured = { jev: jevGrowth, combined: combinedGrowth, 'd1-2b': d1Growth, 'combined-d1': d1CombinedGrowth }[arm]!;
+              return (
+                <tr key={arm}>
+                  <th scope="row">{label(arm)}</th>
+                  <td>{t.complete} of {t.searches}</td>
+                  <td>{time(t.p50)}</td>
+                  <td>{time(t.p95)}</td>
+                  <td>{arm in ADDED ? '$0 per call, server cost not included' : usd(t.costPer1000)}</td>
+                  <td>{measured.runDate.slice(0, 10)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>
+          These are response times from the author's Mac, network included, not model speed. Jev was measured on another day. Each arm had{' '}
+          {d1Growth.sizes[0]!.searches.length} live searches, {d1Growth.pauseMs / 1000} s apart, on the same {throwawayQueries.length} throwaway queries.
+          The server may keep repeated requests in a cache.
+        </li>
+        <li>
+          Between its {repeats.runs} runs, {changed ? `${count(changed)} of d1-2B's ${allScores} scores changed, by ${Math.max(repeats.widest, topRepeats.widest).toFixed(3)} at most` : `none of d1-2B's ${allScores} scores changed`}.
+        </li>
+        <li>
+          <strong>d1-2B's score for a name depends on the other names in the request.</strong> Asked about BGE-M3's top {COMBINED.top} alone, it gave{' '}
+          {count(shifts.filter((s) => s > 0).length)} of {count(shifts.length)} names another score than with all {nameCount}: {(shifts.reduce((a, b) => a + b, 0) / shifts.length).toFixed(2)} apart on average,{' '}
+          {shifts.reduce((a, b) => Math.max(a, b), 0).toFixed(2)} at most. So BGE-M3, then d1-2B is scored from requests with those {COMBINED.top} names only, in BGE-M3's
+          order. Order counts too: a one-off check on 2026-12-24, on 5 base queries, reversed those {COMBINED.top} names and moved scores by up to 0.84.
+        </li>
+        <li>d1-2B was not tested on 1,000 or 10,000 names.</li>
       </ul>
     </>
   );

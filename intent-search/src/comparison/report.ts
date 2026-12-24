@@ -272,6 +272,24 @@ function bootstrap(differences: number[]): Interval {
   return { mean: average(differences), low: means[Math.floor(0.025 * RESAMPLES)]!, high: means[Math.ceil(0.975 * RESAMPLES) - 1]! };
 }
 
+// The issue's rule (#49): a difference is clear only when its 95% interval excludes 0.
+export const verdictOf = ({ low, high }: Interval) => (low > 0 ? 'clearly better' : high < 0 ? 'clearly worse' : 'no clear difference');
+
+// A combined arm's order keys from a run that asked about the shortlist alone, for a model whose scores change with the other
+// names in the request. `combine` is for one whose scores do not.
+export const reranked = (first: Score, run: Score): Score => Object.fromEntries(Object.entries(first).map(([name, s]) => [name, name in run ? IN_TOP + run[name]! : s]));
+
+// How far an arm's runs differ: of all its query and name pairs, how many do not score the same in every run, and the widest gap.
+export function repeatedRuns(byQuery: Record<string, Score[]>) {
+  const gaps = Object.values(byQuery).flatMap((runs) =>
+    Object.keys(runs[0]!).map((name) => {
+      const scores = runs.map((r) => r[name]!);
+      return Math.max(...scores) - Math.min(...scores);
+    }),
+  );
+  return { runs: Object.values(byQuery)[0]!.length, scores: gaps.length, changed: gaps.filter((g) => g > 0).length, widest: gaps.reduce((a, b) => Math.max(a, b), 0) };
+}
+
 // Tokens and cost of the saved calls, which are the answered ones.
 function jevUse({ pricePerMillionInputTokens, runs }: Jev, runsPerQuery: number) {
   const calls = Object.values(runs).flat();

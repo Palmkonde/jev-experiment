@@ -1,6 +1,6 @@
 # Future work: search methods and test data
 
-Written 2026-12-22. Only the longer Combined shortlist is done (2026-12-24, #48): the BGE-M3 vs Jev results page shows it. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
+Written 2026-12-22. Only the longer Combined shortlist (#48) and d1-2B (#49) are done (2026-12-24): the BGE-M3 vs Jev results page shows them. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
 
 Data comes first: both headline results rest on small test data written or checked by one person, so better data can change the conclusions more than another method can.
 
@@ -20,6 +20,7 @@ Data comes first: both headline results rest on small test data written or check
 | Method | Question it answers | Needs |
 |---|---|---|
 | A longer Combined shortlist | How many names must BGE-M3 pass to Jev? | Done (#48): on the results page |
+| `LiquidAI/d1-2B`, alone and after BGE-M3's top 20 | Can another decision model replace Jev? | Done (#49): both are clearly worse than the Jev arm they would replace. On the results page |
 | OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Ollama 0.35.1 (0.40.22 rejected the model). About 13 minutes for the 30 base queries, estimated from its speed on reviews |
 | BGE-M3 top 20, then OpenThai-SystemOne | Can Combined run with no API cost? | The scores of the row above |
 | BGE-M3 top 20, then `bge-reranker-v2-m3` | Does Jev beat a model made for reranking? | A download of about 2.3 GB |
