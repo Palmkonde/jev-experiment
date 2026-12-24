@@ -140,11 +140,11 @@ One of the three parts of a menu item's match confidence after the Regex parser:
 _Avoid_: weight, sub-score
 
 **Relatedness question**:
-A Jev yes/no question asking whether a menu item, given by its name and tags, is related to the query. Menu items with the same name and tags share one relatedness question.
+A yes/no question to Jev, or to another typed-decision model under test, asking whether a menu item, given by its name and tags, is related to the query. Menu items with the same name and tags share one relatedness question.
 _Avoid_: similarity question, match question
 
 **Relatedness**:
-Jev's probability, from 0 to 1, from the relatedness question, that a menu item is related to the query. After the Jev parser, menu items are sorted by it first. It hides nothing.
+The probability, from 0 to 1, that Jev or another typed-decision model under test gives in answer to the relatedness question, that a menu item is related to the query. After the Jev parser, menu items are sorted by it first. It hides nothing.
 _Avoid_: P(match), similarity, relevance, score
 
 **Recommended restaurant**:
@@ -242,7 +242,7 @@ Another way of typing a base query's want, such as with a typo, in English or in
 _Avoid_: paraphrase (it covers only rewording), noisy query, augmentation
 
 **Run-to-run variation**:
-Different answers from Jev to the same request on different runs. It is not what query variants test.
+Different answers from one model to the same request on different runs. It is not what query variants test.
 _Avoid_: randomness, noise, variance
 
 **Query type**:
