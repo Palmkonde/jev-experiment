@@ -1,6 +1,6 @@
 # Future work: search methods and test data
 
-Written 2026-12-22. Only the longer Combined shortlist (#48), and d1-2B and OpenThai-SystemOne (#49), are done (2026-12-24): the BGE-M3 vs Jev results page shows them. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
+Written 2026-12-22. Only the longer shortlist for BGE-M3 + Jev (#48), and d1-2B and OpenThai-SystemOne (#49), are done (2026-12-24): the BGE-M3 vs Jev results page shows them. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
 
 Data comes first: both headline results rest on small test data written or checked by one person, so better data can change the conclusions more than another method can.
 
@@ -19,11 +19,11 @@ Data comes first: both headline results rest on small test data written or check
 
 | Method | Question it answers | Needs |
 |---|---|---|
-| A longer Combined shortlist | How many names must BGE-M3 pass to Jev? | Done (#48): on the results page |
+| BGE-M3 + Jev with a longer shortlist | How many names must BGE-M3 pass to Jev? | Done (#48): on the results page |
 | `LiquidAI/d1-2B`, alone and after BGE-M3's top 20 | Can another typed-decision model replace Jev? | Done (#49): both are clearly worse than the Jev arm they would replace. On the results page |
 | OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Done (#49): no, it is clearly worse than Jev. On the results page. The query variants were not run |
-| BGE-M3 top 20, then OpenThai-SystemOne | Can Combined run with no API cost? | Done (#49): not with this model, which is clearly worse than Combined. On the results page |
-| BGE-M3 top 20, then `bge-reranker-v2-m3` | Does Jev beat a model made for reranking? | A download of about 2.3 GB |
+| BGE-M3 + OpenThai-SystemOne | Can retrieve and rerank run with no API cost? | Done (#49): not with this model, which is clearly worse than BGE-M3 + Jev. On the results page |
+| BGE-M3 + `bge-reranker-v2-m3` | Does Jev beat a model made for reranking? | A download of about 2.3 GB |
 | Correcting typos and romanized Thai before the search | Jev falls to 0.54 on romanized Thai | A way to convert the text; first check that real users type this way |
 
 Same rules for each new method: the same 85 names, base queries and answer keys, no tuning, and a note that it was added after the first results were seen.
@@ -34,7 +34,7 @@ Left out: Typhoon 2.5 4B, at an estimated 100 seconds per search on 85 names, is
 
 Both reuse the saved scores, with no new model calls, on the 25 base queries outside negation.
 
-**A longer shortlist helps Combined.** Values are R-precision. The costs are estimates: the 20-name and 85-name searches were measured, and the rows between are read off a straight line.
+**A longer shortlist helps BGE-M3 + Jev.** Values are R-precision. The costs are estimates: the 20-name and 85-name searches were measured, and the rows between are read off a straight line.
 
 | Names sent to Jev | Normal | Typo | English | Romanized | Must-show names in the shortlist | Cost per 1,000 searches |
 |---|---|---|---|---|---|---|

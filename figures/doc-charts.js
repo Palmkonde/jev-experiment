@@ -10,7 +10,7 @@ const load = (f) => import(join(APP, 'src', f));
 const INK = '#1a2233';
 const MUTED = '#55606e';
 // Each method keeps its colour in every chart of its half of the doc.
-const SEARCH = [['jev', 'Jev', '#2f6fde'], ['combined', 'Combined', '#d9822b'], ['bge-m3', 'BGE-M3', '#8b4fc4'], ['combined-d1', 'BGE-M3, then d1-2B', '#0f9d8a'], ['d1-2b', 'd1-2B', '#be185d'], ['combined-systemone', 'BGE-M3, then OpenThai', '#c9a400'], ['systemone', 'OpenThai-SystemOne', '#4d8b1f'], ['bm25', 'BM25', '#7b8794']];
+const SEARCH = [['jev', 'Jev', '#2f6fde'], ['combined', 'BGE-M3 + Jev', '#d9822b'], ['bge-m3', 'BGE-M3', '#8b4fc4'], ['combined-d1', 'BGE-M3 + d1-2B', '#0f9d8a'], ['d1-2b', 'd1-2B', '#be185d'], ['combined-systemone', 'BGE-M3 + OpenThai-SystemOne', '#c9a400'], ['systemone', 'OpenThai-SystemOne', '#4d8b1f'], ['bm25', 'BM25', '#7b8794']];
 const LABELLERS = [['jev', 'Jev', '#2f6fde'], ['typhoon', 'Typhoon 2.5 4B', '#f5823a'], ['d1-2b', 'd1-2B', '#be185d'], ['typhoon-30b', 'Typhoon 2.5 30B-A3B', '#8b5cf6'], ['systemone', 'OpenThai-SystemOne', '#22b492'], ['wangchanberta', 'WangchanBERTa', '#e8a91c']];
 
 const text = (x, y, s, { size = 12, fill = INK, anchor = 'start', bold = false } = {}) =>
@@ -30,7 +30,7 @@ function columns({ title, legendItems, groups, notes, width }) {
   const [left, right, top, plot] = [52, width - 20, legendItems ? 88 : 70, 270];
   const y = (v) => top + plot * (1 - v);
   const step = (right - left) / groups.length;
-  return svg(width, top + plot + 40 + notes.length * 17 + 10, [
+  return svg(width, top + plot + 48 + notes.length * 17 + 10, [
     text(width / 2, 27, title, { size: 17, anchor: 'middle', bold: true }),
     legendItems ? legend((width - legendItems.reduce((s, [n]) => s + 34 + n.length * 6.1, -20)) / 2, 54, legendItems) : [],
     [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [line(left, y(t), right, y(t), t ? '#e4e7eb' : '#98a1ab', 1), text(left - 8, y(t) + 4, t.toFixed(1), { anchor: 'end', fill: MUTED })]),
@@ -47,13 +47,14 @@ function columns({ title, legendItems, groups, notes, width }) {
             rect(x, y(value), w, plot * value, colour),
             low === undefined ? [] : [line(mid, y(low), mid, y(high)), line(mid - 9, y(low), mid + 9, y(low)), line(mid - 9, y(high), mid + 9, y(high))],
             text(mid, y(high ?? value) - 6, value.toFixed(2), { size: groups.length > 1 ? 10.5 : 12, anchor: 'middle', bold: true }),
-            under ? text(mid, top + plot + 20, under, { anchor: 'middle' }) : [],
+            // A pair's name takes two lines.
+            under ? under.split(/(?<= \+) /).map((part, l) => text(mid, top + plot + 20 + l * 15, part, { anchor: 'middle' })) : [],
           ];
         }),
         label ? text(from + (step - 26) / 2, top + plot + 20, label, { anchor: 'middle' }) : [],
       ];
     }),
-    notes.map((n, i) => text(width / 2, top + plot + 48 + i * 17, n, { size: 11, fill: MUTED, anchor: 'middle' })),
+    notes.map((n, i) => text(width / 2, top + plot + 56 + i * 17, n, { size: 11, fill: MUTED, anchor: 'middle' })),
   ]);
 }
 
@@ -150,6 +151,7 @@ async function searchCharts() {
   };
   const ranked = [...SEARCH].sort(([a], [b]) => report.overall[b].rPrecision - report.overall[a].rPrecision);
   const kinds = { 'food name': 'Food name', ingredient: 'Ingredient', 'taste/temperature/method': 'Taste, cooking way', category: 'Kind of food', situation: 'Situation' };
+  const pairs = 'A + B: A picks 20 foods, then B orders them.';
   const later = 'The d1-2B and OpenThai-SystemOne methods were added after the first results were seen.';
   const time = (file, size) => {
     const found = saved(file).sizes.find((s) => s.names === size);
@@ -172,14 +174,14 @@ async function searchCharts() {
       width: 1180,
       title: 'Overall R-precision, 25 searches',
       groups: [{ bars: ranked.map(([arm, label, colour]) => ({ colour, label, value: report.overall[arm].rPrecision, ...own(arm) })) }],
-      notes: ["Black lines: 95% bootstrap CI of each method's own score. Higher is better.", 'Overlapping lines do not mean two methods are equal: use the CI of the difference.', later],
+      notes: ["Black lines: 95% bootstrap CI of each method's own score. Higher is better.", 'Overlapping lines do not mean two methods are equal: use the CI of the difference.', pairs, later],
     }),
     'search-by-kind-added': columns({
       width: 1240,
       title: 'R-precision by kind of search, 5 searches each (higher is better)',
       legendItems: SEARCH.map(([, name, colour]) => [name, colour]),
       groups: Object.entries(kinds).map(([type, label]) => ({ label, bars: SEARCH.map(([arm, , colour]) => ({ colour, value: report.types.find((t) => t.type === type).arms[arm].rPrecision })) })),
-      notes: ['Combined = BGE-M3 top 20, then Jev. Jev and Combined are the mean of 5 runs, the d1-2B and OpenThai methods of 3.', later],
+      notes: [pairs, 'Jev and BGE-M3 + Jev are the mean of 5 runs, the d1-2B and OpenThai-SystemOne methods of 3.', later],
     }),
     'search-latency-added': times({
       width: 1000,
@@ -195,10 +197,11 @@ async function searchCharts() {
         }),
       })),
       notes: [
+        pairs,
         'Dashed line = 1 second, for reference, not a pass/fail target. 20 searches per test, timed from one Mac; larger menus repeat the same 85 foods.',
         "At 10,000 foods, 18 of Jev's 20 searches completed; 2 failed because of network problems.",
         'd1-2B ran on a company server (NVIDIA T4), on another day than Jev, and only on 85 foods. Its times include the network.',
-        `OpenThai-SystemOne is off this scale: a new search on 85 foods took ${firstSearches('growth-systemone', 0)} alone and ${firstSearches('growth-systemone-combined', 1)} after BGE-M3, on the Mac.`,
+        `OpenThai-SystemOne is off this scale: a new search on 85 foods took ${firstSearches('growth-systemone', 0)} alone and ${firstSearches('growth-systemone-combined', 1)} as BGE-M3 + OpenThai-SystemOne, on the Mac.`,
       ],
     }),
   };

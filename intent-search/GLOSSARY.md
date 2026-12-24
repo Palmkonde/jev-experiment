@@ -147,6 +147,14 @@ _Avoid_: similarity question, match question
 The probability, from 0 to 1, that Jev or another typed-decision model under test gives in answer to the relatedness question, that a menu item is related to the query. After the Jev parser, menu items are sorted by it first. It hides nothing.
 _Avoid_: P(match), similarity, relevance, score
 
+**Retrieve and rerank**:
+A way to order menu items in two steps: a first model picks a **Shortlist** from the whole menu, then a second model orders only that shortlist. Each pair is named in the order the models run: BGE-M3 + Jev means BGE-M3 first, then Jev. The two models' scores are not added together.
+_Avoid_: combined, hybrid (that merges two rankings), two-step
+
+**Shortlist**:
+The menu items the first model of a **Retrieve and rerank** passes to the second. It can be any size smaller than the whole menu. A menu item left out of it never reaches the second model.
+_Avoid_: candidates, top 20 (that is one size)
+
 **Recommended restaurant**:
 One of up to five restaurants with the highest match confidence for a query, shown beside the menu items. After the Jev parser, they follow the order of their best menu items instead, so they are ranked by relatedness first and the first one sells the first menu item.
 _Avoid_: top restaurant, suggested shop

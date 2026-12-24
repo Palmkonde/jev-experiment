@@ -8,12 +8,12 @@ describe('BGE-M3 vs Jev page, from the saved files', () => {
   const from = page.indexOf('Other typed-decision models');
   const section = page.slice(from, page.indexOf('As the menu grows', from));
 
-  it('gives d1-2B, alone and after BGE-M3, a verdict against Jev and against Combined', () => {
+  it('gives d1-2B, alone and after BGE-M3, a verdict against Jev and against BGE-M3 + Jev', () => {
     const difference = '[+−]\\d\\.\\d\\d \\([+−]\\d\\.\\d\\d to [+−]\\d\\.\\d\\d\\): (clearly better|clearly worse|no clear difference)';
     expect(section).toMatch(new RegExp(`d1-2B 0\\.53 [^A-Z]*?${difference} –`));
-    expect(section).toMatch(new RegExp(`BGE-M3, then d1-2B 0\\.\\d\\d [^A-Z]*?${difference} ${difference}`));
+    expect(section).toMatch(new RegExp(`BGE-M3 \\+ d1-2B 0\\.\\d\\d [^A-Z]*?${difference} ${difference}`));
     expect(section).toMatch(new RegExp(` OpenThai-SystemOne 0\\.\\d\\d [^A-Z]*?${difference} –`));
-    expect(section).toMatch(new RegExp(`BGE-M3, then OpenThai-SystemOne 0\\.\\d\\d [^A-Z]*?${difference} ${difference}`));
+    expect(section).toMatch(new RegExp(`BGE-M3 \\+ OpenThai-SystemOne 0\\.\\d\\d [^A-Z]*?${difference} ${difference}`));
   });
 
   it('says that they were added later, where they ran, whether runs differed, and what the cost leaves out', () => {
@@ -21,7 +21,7 @@ describe('BGE-M3 vs Jev page, from the saved files', () => {
       expect(section).toContain(part);
     }
     expect(section).toMatch(/OpenThai-SystemOne's 3,150 relatedness values changed/);
-    for (const arm of ['d1-2B', 'OpenThai-SystemOne', 'BGE-M3, then d1-2B', 'BGE-M3, then OpenThai-SystemOne']) expect(section).toMatch(new RegExp(`${arm} 20 of 20 [\\d.]+ (ms|s)`));
+    for (const arm of ['d1-2B', 'OpenThai-SystemOne', 'BGE-M3 \\+ d1-2B', 'BGE-M3 \\+ OpenThai-SystemOne']) expect(section).toMatch(new RegExp(`${arm} 20 of 20 [\\d.]+ (ms|s)`));
   });
 
   it('says that OpenThai-SystemOne is slower on a query it has not seen', () => {
@@ -30,6 +30,11 @@ describe('BGE-M3 vs Jev page, from the saved files', () => {
 
   it('says that the scores depend on the other names in the request', () => {
     expect(section).toMatch(/depends on the other names in the request.*d1-2B: with the top 20 alone instead of all 85, 3,000 of 3,000 moved.*OpenThai-SystemOne: with the top 20 alone/);
+  });
+
+  it('names each pair by its models, and gives the shortlist size where sizes are compared', () => {
+    expect(page).not.toMatch(/combined/i);
+    for (const part of ['BGE-M3 + Jev: BGE-M3 picks a shortlist of 20 names', 'BGE-M3 + Jev (top 20) 0.76', 'BGE-M3 + Jev (top 50) 0.83', 'Jev alone (all 85) 0.84']) expect(page).toContain(part);
   });
 
   it('leaves the first arms’ tables as they were', () => {

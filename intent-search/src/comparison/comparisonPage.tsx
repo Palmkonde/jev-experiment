@@ -23,7 +23,7 @@ type Report = ReturnType<typeof build>;
 type Measured = Record<'rPrecision' | 'averagePrecision', number> & { range?: Record<'rPrecision' | 'averagePrecision', number[]> };
 type Row = { key: string; cells: ReactNode[]; measures: Measured };
 
-const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev', combined: 'Combined' };
+const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev', combined: 'BGE-M3 + Jev' };
 // The combined arm: BGE-M3's top 20 ordered by Jev. arms.py (COMBINED_TOP) times a search with the same 20.
 const COMBINED = { first: 'bge-m3', then: 'jev', top: 20 };
 // The same with longer shortlists, shown in the shortlist table only.
@@ -45,7 +45,7 @@ const D1 = addedModel('d1-2B', 'd1-2b', d1Base, d1Growth, d1CombinedGrowth, '$0 
 // Only the base queries, so it is scored in a report of its own: see baseReport.
 const SYSTEMONE = addedModel('OpenThai-SystemOne', 'systemone', systemoneBase, systemoneGrowth, systemoneCombinedGrowth, '$0 per call, Mac not included');
 const ADDED_MODELS = [D1, SYSTEMONE];
-const ADDED: Record<string, string> = Object.fromEntries(ADDED_MODELS.flatMap((m) => [[m.arm, m.name], [m.combinedArm, `BGE-M3, then ${m.name}`]]));
+const ADDED: Record<string, string> = Object.fromEntries(ADDED_MODELS.flatMap((m) => [[m.arm, m.name], [m.combinedArm, `BGE-M3 + ${m.name}`]]));
 const ADDED_COMPARE = ADDED_MODELS.flatMap((m): [string, string][] => [[m.arm, 'jev'], [m.combinedArm, 'jev'], [m.combinedArm, 'combined']]);
 const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER_SHORTLISTS) && !(arm in ADDED));
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
@@ -176,7 +176,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       </p>
 
       <p>
-        The combined arm: BGE-M3 picks its top {COMBINED.top} names, Jev's relatedness orders them, and the other names follow in BGE-M3's order.
+        <strong>BGE-M3 + Jev:</strong> BGE-M3 picks a shortlist of {COMBINED.top} names, then Jev's relatedness orders them, and the other names follow in BGE-M3's order.
         Its quality is computed from the saved scores of those two arms, one order per Jev run, with no call of its own. A check before the runs
         found no change in a name's relatedness from the other names in its request that it could detect, on 3 queries; that does not show there
         is none.
@@ -246,7 +246,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
         Open a query to see what each arm put first: its first 10 places, or R places when R is larger, with a line after place R. Either names take
         no place. Its query variants open below the base query's lists. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
         A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
-        relatedness of its runs, so Jev's list is not the order of any one run. The combined arm shows Jev's mean relatedness for BGE-M3's top{' '}
+        relatedness of its runs, so Jev's list is not the order of any one run. BGE-M3 + Jev shows Jev's mean relatedness for BGE-M3's top{' '}
         {COMBINED.top} names and BGE-M3's similarity for the rest.
       </p>
       {rows.map((q) => <QueryView key={q.query} {...q} />)}
@@ -337,18 +337,18 @@ function Shortlists({ names: nameCount, overall, overallQueries, kinds, shortlis
   const percent = (share: number) => `${Math.round(share * 100)}%`;
   return (
     <>
-      <h3>Combined with a longer shortlist</h3>
+      <h3>BGE-M3 + Jev with a longer shortlist</h3>
       <p>
-        The combined arm again, with more of BGE-M3's top names passed to Jev. The numbers are R-precision on the same {overallQueries} base queries
+        BGE-M3 + Jev again, with more of BGE-M3's top names passed to Jev. The numbers are R-precision on the same {overallQueries} base queries
         and their query variants, negation left out, from the saved scores with no new model call. This was added after the first results were seen.
       </p>
       <div className="scores">
         <table>
-          <Head columns={['Names sent to Jev', 'Base query', ...kinds.map((k) => KINDS[k.kind]!), 'Must-show names in the shortlist, base queries', 'Estimated cost per 1,000 searches']} />
+          <Head columns={['Arm', 'Base query', ...kinds.map((k) => KINDS[k.kind]!), 'Must-show names in the shortlist, base queries', 'Estimated cost per 1,000 searches']} />
           <tbody>
             {Object.entries(shortlists).map(([arm, { top, mustShowShare, costPer1000 }]) => (
               <tr key={arm}>
-                <th scope="row">{top === nameCount ? `All ${top}, the same as Jev alone` : top}</th>
+                <th scope="row">{top === nameCount ? `Jev alone (all ${top})` : `BGE-M3 + Jev (top ${top})`}</th>
                 <td>{measure(overall[arm]!, 'rPrecision')}</td>
                 {kinds.map((k) => <td key={k.kind}>{measure(k.arms[arm]!, 'rPrecision')}</td>)}
                 <td>{percent(mustShowShare)}</td>
@@ -401,7 +401,8 @@ function Added({ names: nameCount, variants, growth }: Report) {
       <h2>Other typed-decision models: d1-2B and OpenThai-SystemOne</h2>
       <p>
         <strong>These were added after the first results were seen.</strong> Both are open-weight typed-decision models. They got the same names, queries,
-        answer keys and relatedness question as Jev, with no tuning, and ran {repeatedRuns(D1.runs).runs} times.
+        answer keys and relatedness question as Jev, with no tuning, and ran {repeatedRuns(D1.runs).runs} times. In BGE-M3 + d1-2B and BGE-M3 +
+        OpenThai-SystemOne, BGE-M3 picks a shortlist of {COMBINED.top} names, then the other model orders them.
       </p>
       <ul>
         <li>
@@ -416,7 +417,7 @@ function Added({ names: nameCount, variants, growth }: Report) {
       </ul>
       <div className="scores">
         <table>
-          <Head columns={['Arm', ...Object.values(MEASURES), 'R-precision minus Jev', 'R-precision minus Combined', 'R-precision on negation']} />
+          <Head columns={['Arm', ...Object.values(MEASURES), 'R-precision minus Jev', 'R-precision minus BGE-M3 + Jev', 'R-precision on negation']} />
           <tbody>
             {arms.map((arm) => (
               <tr key={arm}>
@@ -603,9 +604,9 @@ function Growth({ sizes, models }: NonNullable<Report['growth']>) {
         <li>The 20 searches cycle {throwawayQueries.length} throwaway queries. BM25 and BGE-M3 get one untimed search first; Jev's times may include opening
           connections again after the pause between searches.</li>
         <li>
-          A combined search is timed whole, not added up: BGE-M3 reads the query and picks {COMBINED.top} names from menu vectors made beforehand,
+          A BGE-M3 + Jev search is timed whole, not added up: BGE-M3 reads the query and picks {COMBINED.top} names from menu vectors made beforehand,
           then Jev is asked about those only. Run on {combinedGrowth.runDate.slice(0, 10)}, {combinedGrowth.pauseMs / 1000} s between searches.
-          BGE-M3 alone was timed with no pause between searches, and Jev alone some hours earlier, so network and machine conditions differ. The combined arm also needs everything in the
+          BGE-M3 alone was timed with no pause between searches, and Jev alone some hours earlier, so network and machine conditions differ. BGE-M3 + Jev also needs everything in the
           BGE-M3 table below, and its cost counts Jev's tokens only.
         </li>
         <li>
