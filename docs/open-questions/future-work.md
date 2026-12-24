@@ -1,6 +1,6 @@
 # Future work: search methods and test data
 
-Written 2026-12-22. Nothing here is started. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
+Written 2026-12-22. Only the longer Combined shortlist is done (2026-12-24, #48): the BGE-M3 vs Jev results page shows it. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
 
 Data comes first: both headline results rest on small test data written or checked by one person, so better data can change the conclusions more than another method can.
 
@@ -19,7 +19,7 @@ Data comes first: both headline results rest on small test data written or check
 
 | Method | Question it answers | Needs |
 |---|---|---|
-| A longer Combined shortlist | How many names must BGE-M3 pass to Jev? | Nothing: saved scores (first look below) |
+| A longer Combined shortlist | How many names must BGE-M3 pass to Jev? | Done (#48): on the results page |
 | OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Ollama 0.35.1 (0.40.22 rejected the model). About 13 minutes for the 30 base queries, estimated from its speed on reviews |
 | BGE-M3 top 20, then OpenThai-SystemOne | Can Combined run with no API cost? | The scores of the row above |
 | BGE-M3 top 20, then `bge-reranker-v2-m3` | Does Jev beat a model made for reranking? | A download of about 2.3 GB |
@@ -33,13 +33,13 @@ Left out: Typhoon 2.5 4B, at an estimated 100 seconds per search on 85 names, is
 
 Both reuse the saved scores, with no new model calls, on the 25 base queries outside negation.
 
-**A longer shortlist helps Combined.** Values are R-precision. The costs are estimates from the measured tokens per name.
+**A longer shortlist helps Combined.** Values are R-precision. The costs are estimates: the 20-name and 85-name searches were measured, and the rows between are read off a straight line.
 
 | Names sent to Jev | Normal | Typo | English | Romanized | Must-show names in the shortlist | Cost per 1,000 searches |
 |---|---|---|---|---|---|---|
-| 20 (now) | 0.76 | 0.45 | 0.54 | 0.29 | 78% | $0.12 |
+| 20 (now) | 0.76 | 0.45 | 0.54 | 0.29 | 78% | $0.11 |
 | 30 | 0.77 | 0.51 | 0.65 | 0.34 | 86% | about $0.16 |
-| 50 | 0.83 | 0.59 | 0.77 | 0.39 | 92% | about $0.27 |
+| 50 | 0.83 | 0.59 | 0.77 | 0.39 | 92% | about $0.26 |
 | 85 (Jev alone) | 0.84 | 0.76 | 0.84 | 0.54 | 100% | $0.44 |
 
 50 names is 59% of this menu, so this does not show that 50 is enough for a large one.

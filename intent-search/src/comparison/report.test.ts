@@ -329,7 +329,7 @@ describe('buildReport combined arm', () => {
       queries: [{ query: 'q', mustShow: ['b'], either: [] }],
       scores: { 'bge-m3': { q: retriever } },
       jev: { pricePerMillionInputTokens: 0.042, runs },
-      combine: { first: 'bge-m3', then: 'jev', top: 2 },
+      combine: { combined: { first: 'bge-m3', then: 'jev', top: 2 } },
       ...extra,
     });
 
@@ -367,5 +367,46 @@ describe('buildReport combined arm', () => {
 
   it('names the arm whose score is missing, not the combined arm', () => {
     expect(() => build({})).toThrow('jev has no score for "a" on "q"');
+  });
+
+  it('holds several versions at once, each with its own shortlist, and none changes another', () => {
+    // d has the highest relatedness, but only the version that takes all 4 names asks about it.
+    const runs = { q: [jevRun({ a: 0.1, b: 0.5, c: 0.2, d: 0.99 }), jevRun({ a: 0.6, b: 0.5, c: 0.2, d: 0.99 })] };
+    const version = (top) => ({ first: 'bge-m3', then: 'jev', top });
+    const report = build(runs, { combine: { combined: version(2), longer: version(4) } });
+    expect(report.queries[0].arms.longer.top.map((t) => t.name)).toEqual(['d', 'b', 'a', 'c']);
+    expect(report.overall.longer).toEqual(report.overall.jev);
+    expect(report.queries[0].arms.combined).toEqual(build(runs).queries[0].arms.combined);
+  });
+
+  it("gives each version's share of must-show names in its shortlist, the mean over the queries outside negation", () => {
+    const query = (name, type, mustShow) => ({ query: name, type, mustShow, either: [] });
+    const texts = ['one', 'two', 'not'];
+    // The top 2 is a and b: it holds 1 of 1 and 1 of 3 must-show names (mean 2/3, pooled 2/4). The top 3 holds 2 of the 3.
+    const { shortlists } = build(Object.fromEntries(texts.map((t) => [t, [jevRun(retriever)]])), {
+      queries: [query('one', 'ingredient', ['a']), query('two', 'situation', ['b', 'c', 'd']), query('not', 'negation', ['d'])],
+      scores: { 'bge-m3': Object.fromEntries(texts.map((t) => [t, retriever])) },
+      combine: { combined: { first: 'bge-m3', then: 'jev', top: 2 }, longer: { first: 'bge-m3', then: 'jev', top: 3 } },
+    });
+    expect(shortlists.combined).toMatchObject({ top: 2 });
+    expect(shortlists.combined.mustShowShare).toBeCloseTo(2 / 3);
+    expect(shortlists.longer.mustShowShare).toBeCloseTo((1 + 2 / 3) / 2);
+  });
+
+  it('estimates the cost of a shortlist from the searches measured on this menu, on a line between the two lengths', () => {
+    const search = (inputTokens) => [{ ms: 1, requests: [{ status: 200, questions: 1, answered: 1, inputTokens, model: 'jev-1' }] }];
+    const version = (top) => ({ first: 'bge-m3', then: 'jev', top });
+    // At $1 per million tokens, 1,000 searches cost $2 with 2 names and $3 with all 4, so $2.50 with 3. The larger menu does not count.
+    const sizes = [
+      { names: 4, searches: { jev: search(3000), combined: search(2000) } },
+      { names: 1000, searches: { jev: search(900_000), combined: search(9000) } },
+    ];
+    const combine = { combined: version(2), longer: version(3), all: version(4) };
+    const cost = (extra) => Object.values(build({ q: [jevRun(retriever)] }, { combine, ...extra }).shortlists).map((s) => s.costPer1000);
+    const [two, three, four] = cost({ growth: { pricePerMillionInputTokens: 1, sizes } });
+    expect(two).toBeCloseTo(2);
+    expect(three).toBeCloseTo(2.5);
+    expect(four).toBeCloseTo(3);
+    expect(cost({})).toEqual([null, null, null]);
   });
 });

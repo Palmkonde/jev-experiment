@@ -10,9 +10,11 @@
 // `variants`: [{ query: base query, typo, english, romanized, chatty }], one per base query, scored with its answer key. Adds
 //   report.variants: { kinds: [{ kind, arms: { arm: measured and drop }, negation?: like arms }] } and, on each query,
 //   variants: [{ kind, query, arms: like the query's }]. drop is the base queries minus the variants, like a difference.
-// `combine` adds the arm `combined`: the `first` arm's `top` names ordered by the `then` arm's score, one order per run of
-// `then`, the rest after them in `first`'s order. Its scores are order keys: IN_TOP + the `then` score, else the `first` score.
+// `combine`: { arm: { first, then, top } } adds one combined arm per entry: the `first` arm's `top` names ordered by the `then`
+// arm's score, one order per run of `then`, the rest after them in `first`'s order. Its scores are order keys: IN_TOP + the `then` score, else the `first` score.
 // So `then` must be a probability and `first` never reach IN_TOP, as Jev's relatedness and a cosine similarity do.
+//   Adds report.shortlists: { arm: { top, mustShowShare, costPer1000 } }. mustShowShare is the share of a query's must-show
+//   names inside the shortlist, the mean over the queries outside negation. costPer1000 is an estimate: see shortlistCost.
 // Every name that is neither must show nor either is must hide. Throws on a missing score or run, a key that cannot be
 // scored, a missing variant, or a text used twice.
 import { seededRandom } from '../lib/random.ts';
@@ -37,6 +39,7 @@ type Tags = { tags: string[]; kept: Record<string, string[]>; scores: Record<str
 type JevRequest = { status?: number; error?: string; questions: number; answered: number; inputTokens?: number; model?: string };
 type GrowthSize = { names: number; searches: Record<string, { ms: number; requests?: JevRequest[] }[]> };
 type Growth<S> = { pricePerMillionInputTokens: number; sizes: S[] };
+type Combine = { first: string; then: string; top: number };
 type Tied = { score: number; names: number; mustShow: number };
 type Top = { name: string; score: number; mark: 'mustShow' | 'either' | 'mustHide'; place: number | null; lastPlace: number | null };
 type Names = { top: Top[]; tied: Tied | null };
@@ -52,7 +55,7 @@ export function buildReport<S extends GrowthSize>({
   scores,
   jev,
   compare = [],
-  combine,
+  combine = {},
   tags,
   growth,
 }: {
@@ -63,7 +66,7 @@ export function buildReport<S extends GrowthSize>({
   scores: Record<string, Record<string, Score | Score[]>>;
   jev?: Jev;
   compare?: [string, string][];
-  combine?: { first: string; then: string; top: number };
+  combine?: Record<string, Combine>;
   tags?: Tags;
   growth?: Growth<S>;
 }) {
@@ -71,8 +74,8 @@ export function buildReport<S extends GrowthSize>({
   if (jev) {
     arms.jev = Object.fromEntries(Object.entries(jev.runs).map(([query, calls]) => [query, calls.map((c) => c.relatedness)]));
   }
-  // Added last: a score missing from `first` or `then` is reported under their names before this arm is read.
-  if (combine) arms.combined = combined(arms[combine.first]!, arms[combine.then]!, names, combine.top);
+  // Added last: a score missing from `first` or `then` is reported under their names before these arms are read.
+  for (const [arm, { first, then, top }] of Object.entries(combine)) arms[arm] = combined(arms[first]!, arms[then]!, names, top);
   const runCount: Record<string, number> = {};
   // Every arm's runs on one text, against one answer key.
   const scoreText = (query: string, mustShow: string[], either: string[]): Scored => {
@@ -148,6 +151,21 @@ export function buildReport<S extends GrowthSize>({
     return Object.fromEntries(Object.entries(byArm).map(([arm, { top, tied }]) => [arm, { ...measured[arm]!, top, tied }]));
   };
 
+  const grown = growth && menuGrowth(growth);
+  const shortlists = Object.fromEntries(
+    Object.entries(combine).map(([arm, version]) => {
+      const { first, top } = version;
+      const shares = queries
+        .filter((q) => q.type !== NEGATION)
+        .map(({ query, mustShow }) => {
+          const inTop = shortlist(arms[first]![query] as Score, names, top);
+          return mustShow.filter((n) => inTop.has(n)).length / mustShow.length;
+        });
+      const measured = grown?.sizes.find((size) => size.names === names.length)?.arms ?? {};
+      return [arm, { top, mustShowShare: average(shares), costPer1000: shortlistCost(version, combine, measured, names.length) }];
+    }),
+  );
+
   return {
     names: names.length,
     overall,
@@ -166,20 +184,38 @@ export function buildReport<S extends GrowthSize>({
     }),
     ...(jev && { jev: jevUse(jev, runCount.jev ?? 0) }),
     ...(tags && { tags: tagSuggestion(tags) }),
-    ...(growth && { growth: menuGrowth(growth) }),
+    ...(grown && { growth: grown }),
+    shortlists,
   };
 }
 
 // Names tied with the last of the top are in it too, so that list order decides none.
+function shortlist(score: Score, names: string[], top: number) {
+  const cut = names.map((n) => score[n]!).sort((a, b) => b - a)[top - 1] ?? -Infinity;
+  return new Set(names.filter((n) => score[n]! >= cut));
+}
+
 function combined(first: Record<string, Score | Score[]>, then: Record<string, Score | Score[]>, names: string[], top: number) {
   return Object.fromEntries(
     Object.entries(first).map(([query, scores]) => {
       const retrieved = scores as Score;
-      const cut = names.map((n) => retrieved[n]!).sort((a, b) => b - a)[top - 1] ?? -Infinity;
+      const inTop = shortlist(retrieved, names, top);
       const runs = [then[query] ?? {}].flat() as Score[];
-      return [query, runs.map((run) => Object.fromEntries(names.map((n) => [n, retrieved[n]! >= cut ? IN_TOP + run[n]! : retrieved[n]!])))];
+      return [query, runs.map((run) => Object.fromEntries(names.map((n) => [n, inTop.has(n) ? IN_TOP + run[n]! : retrieved[n]!])))];
     }),
   );
+}
+
+// The cost on the straight line through two measured searches on this menu: the `then` arm on every name, and a combined arm
+// with the same `then` on its shortlist. A line, because a request has a fixed part beside its cost per name.
+// null when either was not measured.
+function shortlistCost({ then, top }: Combine, versions: Record<string, Combine>, measured: Record<string, { costPer1000: number | null }>, all: number) {
+  const shorter = Object.entries(versions).find(([arm, v]) => v.then === then && v.top < all && measured[arm]);
+  const allCost = measured[then]?.costPer1000 ?? null;
+  const shorterCost = shorter ? measured[shorter[0]]!.costPer1000 : null;
+  if (!shorter || allCost === null || shorterCost === null) return null;
+  const from = shorter[1].top;
+  return shorterCost + ((allCost - shorterCost) * (top - from)) / (all - from);
 }
 
 // -> { base query: its variants }. Scores are saved by text, so no text may stand for two queries.

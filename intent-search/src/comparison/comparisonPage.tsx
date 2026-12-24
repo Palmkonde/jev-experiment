@@ -19,7 +19,10 @@ type Row = { key: string; cells: ReactNode[]; measures: Measured };
 
 const ARMS: Record<string, string> = { bm25: 'BM25', 'bge-m3': 'BGE-M3', jev: 'Jev', combined: 'Combined' };
 // The combined arm: BGE-M3's top 20 ordered by Jev. arms.py (COMBINED_TOP) times a search with the same 20.
-const COMBINE = { first: 'bge-m3', then: 'jev', top: 20 };
+const COMBINED = { first: 'bge-m3', then: 'jev', top: 20 };
+// The same with longer shortlists, shown in the shortlist table only.
+const LONGER = Object.fromEntries([30, 50, names.length].map((top) => [`combined-${top}`, { ...COMBINED, top }]));
+const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER));
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
 type Measure = keyof typeof MEASURES;
@@ -63,7 +66,7 @@ const build = () =>
     scores: localScores.scores,
     jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
     compare: COMPARE,
-    combine: COMBINE,
+    combine: { combined: COMBINED, ...LONGER },
     tags: { tags: tags.tags, kept: tags.kept, scores: { jev: tags.jev, 'bge-m3': tagScores.scores } },
     growth: {
       pricePerMillionInputTokens: JEV_PRICE,
@@ -106,10 +109,10 @@ export function ComparisonPage() {
 
 type QualityProps = Omit<Report, 'variants' | 'jev' | 'tags' | 'growth'> & { variants: NonNullable<Report['variants']>; jev: NonNullable<Report['jev']> };
 
-function Quality({ names: nameCount, overall, overallQueries, types, differences, variants, queries: rows, jev }: QualityProps) {
+function Quality({ names: nameCount, overall, overallQueries, types, differences, variants, queries: rows, jev, shortlists }: QualityProps) {
   const negation = types.find((t) => t.type === 'negation')!;
   const armRows = (arms: Record<string, Measured>, before: ReactNode[] = [], key: string | undefined = ''): Row[] =>
-    Object.entries(arms).map(([arm, measures]) => ({ key: `${key} ${arm}`, cells: [...before, ARMS[arm]], measures }));
+    mainArms(arms).map(([arm, measures]) => ({ key: `${key} ${arm}`, cells: [...before, ARMS[arm]], measures }));
   return (
     <>
       <h2>Search quality</h2>
@@ -136,7 +139,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       </p>
 
       <p>
-        The combined arm: BGE-M3 picks its top {COMBINE.top} names, Jev's relatedness orders them, and the other names follow in BGE-M3's order.
+        The combined arm: BGE-M3 picks its top {COMBINED.top} names, Jev's relatedness orders them, and the other names follow in BGE-M3's order.
         Its quality is computed from the saved scores of those two arms, one order per Jev run, with no call of its own. A check before the runs
         found no change in a name's relatedness from the other names in its request that it could detect, on 3 queries; that does not show there
         is none.
@@ -191,6 +194,8 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
       <p>{negation.queries} base queries are very few: read these drops and intervals as rough, even where an interval stays clear of zero.</p>
       <VariantScores base={negation.arms} kinds={variants.kinds} of="negation" />
 
+      <Shortlists names={nameCount} overall={overall} overallQueries={overallQueries} kinds={variants.kinds} shortlists={shortlists} />
+
       <h3>How to read the numbers</h3>
       <ul>
         <li>R is the number of must-show names. R-precision is the share of the first R names that are must show.</li>
@@ -205,7 +210,7 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
         no place. Its query variants open below the base query's lists. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
         A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
         relatedness of its runs, so Jev's list is not the order of any one run. The combined arm shows Jev's mean relatedness for BGE-M3's top{' '}
-        {COMBINE.top} names and BGE-M3's similarity for the rest.
+        {COMBINED.top} names and BGE-M3's similarity for the rest.
       </p>
       {rows.map((q) => <QueryView key={q.query} {...q} />)}
 
@@ -271,7 +276,7 @@ function VariantScores({ base, kinds, of }: { base: Record<string, Measured>; ki
         <Head columns={['Typed as', 'Arm', ...Object.values(MEASURES).flatMap((label) => [label, `${label} drop`])]} />
         <tbody>
           {groups.flatMap(([key, label, arms]) =>
-            Object.entries(arms).map(([arm, measured]) => (
+            mainArms(arms).map(([arm, measured]) => (
               <tr key={`${key} ${arm}`}>
                 <th scope="row">{label}</th>
                 <td>{ARMS[arm]}</td>
@@ -290,7 +295,50 @@ function VariantScores({ base, kinds, of }: { base: Record<string, Measured>; ki
   );
 }
 
-const rPrecisions = (arms: Record<string, Measured>) => `R-precision: ${Object.entries(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
+// R-precision of the combined arm by shortlist length, on the base queries and each variant kind, negation left out.
+function Shortlists({ names: nameCount, overall, overallQueries, kinds, shortlists }: Pick<QualityProps, 'names' | 'overall' | 'overallQueries' | 'shortlists'> & { kinds: QualityProps['variants']['kinds'] }) {
+  const percent = (share: number) => `${Math.round(share * 100)}%`;
+  return (
+    <>
+      <h3>Combined with a longer shortlist</h3>
+      <p>
+        The combined arm again, with more of BGE-M3's top names passed to Jev. The numbers are R-precision on the same {overallQueries} base queries
+        and their query variants, negation left out, from the saved scores with no new model call. This was added after the first results were seen.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Names sent to Jev', 'Base query', ...kinds.map((k) => KINDS[k.kind]!), 'Must-show names in the shortlist', 'Estimated cost per 1,000 searches']} />
+          <tbody>
+            {Object.entries(shortlists).map(([arm, { top, mustShowShare, costPer1000 }]) => (
+              <tr key={arm}>
+                <th scope="row">{top === nameCount ? `All ${top}, the same as Jev alone` : top}</th>
+                <td>{measure(overall[arm]!, 'rPrecision')}</td>
+                {kinds.map((k) => <td key={k.kind}>{measure(k.arms[arm]!, 'rPrecision')}</td>)}
+                <td>{percent(mustShowShare)}</td>
+                <td>{costPer1000 === null ? '–' : `about ${usd(costPer1000)}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>
+          50 names is {percent(50 / nameCount)} of this menu, so this does not show that a shortlist of 50 is enough for a large one.
+        </li>
+        <li>
+          Must-show names in the shortlist: the share of a query's must-show names that BGE-M3 passes to Jev, as the mean over the base queries. Jev
+          cannot move up a name it never gets.
+        </li>
+        <li>
+          The costs are estimates. Searches with {COMBINED.top} and with all {nameCount} names were measured, on a few throwaway queries (see As the
+          menu grows); the lengths between are read off a straight line. They count Jev's input tokens only.
+        </li>
+      </ul>
+    </>
+  );
+}
+
+const rPrecisions = (arms: Record<string, Measured>) => `R-precision: ${mainArms(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
 
 function QueryView({ type, query, mustShow, either, arms, variants }: Report['queries'][number]) {
   return (
@@ -317,7 +365,7 @@ function QueryView({ type, query, mustShow, either, arms, variants }: Report['qu
 function TopNames({ arms, mustShow }: { arms: Report['queries'][number]['arms']; mustShow: number }) {
   return (
     <div className="tops">
-      {Object.entries(arms).map(([arm, { top, tied, ...measured }]) => (
+      {mainArms(arms).map(([arm, { top, tied, ...measured }]) => (
         <section key={arm}>
           <h4>{ARMS[arm]}</h4>
           <p className="calc">
@@ -380,7 +428,7 @@ function Growth({ sizes, models }: NonNullable<Report['growth']>) {
         <li>The 20 searches cycle {throwawayQueries.length} throwaway queries. BM25 and BGE-M3 get one untimed search first; Jev's times may include opening
           connections again after the pause between searches.</li>
         <li>
-          A combined search is timed whole, not added up: BGE-M3 reads the query and picks {COMBINE.top} names from menu vectors made beforehand,
+          A combined search is timed whole, not added up: BGE-M3 reads the query and picks {COMBINED.top} names from menu vectors made beforehand,
           then Jev is asked about those only. Run on {combinedGrowth.runDate.slice(0, 10)}, {combinedGrowth.pauseMs / 1000} s between searches.
           BGE-M3 alone was timed with no pause between searches, and Jev alone some hours earlier, so network and machine conditions differ. The combined arm also needs everything in the
           BGE-M3 table below, and its cost counts Jev's tokens only.
