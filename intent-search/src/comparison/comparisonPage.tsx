@@ -42,11 +42,17 @@ function addedModel(name: string, arm: string, saved: SavedCalls, growth: typeof
   return { name, arm, combinedArm: `combined-${arm}`, runs, topRuns, reversed, scores: { [arm]: runs, [`combined-${arm}`]: combined }, growth, combinedGrowth, cost };
 }
 const D1 = addedModel('d1-2B', 'd1-2b', d1Base, d1Growth, d1CombinedGrowth, '$0 per call, server cost not included');
-// Only the base queries, so it is scored in a report of its own: see baseReport.
 const SYSTEMONE = addedModel('OpenThai-SystemOne', 'systemone', systemoneBase, systemoneGrowth, systemoneCombinedGrowth, '$0 per call, Mac not included');
+// Its query variants ran once, and a report needs as many runs on every query: so run 1 of each. baseReport has all 3 base runs.
+const SYSTEMONE_RUN_1 = Object.fromEntries(
+  Object.entries(SYSTEMONE.scores).map(([arm, byQuery]) => [arm, Object.fromEntries(Object.entries(byQuery).map(([query, runs]) => [query, runs[0]!]))]),
+);
 const ADDED_MODELS = [D1, SYSTEMONE];
 const ADDED: Record<string, string> = Object.fromEntries(ADDED_MODELS.flatMap((m) => [[m.arm, m.name], [m.combinedArm, `BGE-M3 + ${m.name}`]]));
 const ADDED_COMPARE = ADDED_MODELS.flatMap((m): [string, string][] => [[m.arm, 'jev'], [m.combinedArm, 'jev'], [m.combinedArm, 'combined']]);
+const armName = (arm: string) => ADDED[arm] ?? ARMS[arm];
+// Every arm of the per-query lists: the first arms, then the added ones.
+const listedArms = <T extends object>(arms: Record<string, T>) => [...mainArms(arms), ...Object.keys(ADDED).map((arm) => [arm, arms[arm]!] as const)];
 const mainArms = <T,>(arms: Record<string, T>) => Object.entries(arms).filter(([arm]) => !(arm in LONGER_SHORTLISTS) && !(arm in ADDED));
 const TAG_METHODS: Record<string, string> = { jev: 'Jev (tag probability)', 'bge-m3': 'BGE-M3 (cosine)', contains: 'The name contains the tag word (floor)' };
 const MEASURES = { rPrecision: 'R-precision', averagePrecision: 'Average precision' };
@@ -76,9 +82,12 @@ const signed = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
 // The mean, with the lowest and highest run in brackets when there are several.
 const measure = (measured: Measured, m: Measure) => `${twoPlaces(measured[m])}${measured.range ? ` (${measured.range[m].map(twoPlaces).join('–')})` : ''}`;
 const interval = ({ mean, low, high }: { mean: number; low: number; high: number }) => `${signed(mean)} (${signed(low)} to ${signed(high)})`;
-// The combined arm's score is an order key: say whose score it holds.
-const shownScore = (arm: string, score: number) =>
-  arm !== 'combined' ? score.toFixed(3) : score >= IN_TOP ? `Jev ${(score - IN_TOP).toFixed(3)}` : `BGE-M3 ${score.toFixed(3)}`;
+// A pair's score is an order key: say whose score it holds.
+const shownScore = (arm: string, score: number) => {
+  const second = arm === 'combined' ? 'Jev' : ADDED_MODELS.find((m) => m.combinedArm === arm)?.name.replace('-SystemOne', ''); // short, to fit the column
+  if (!second) return score.toFixed(3);
+  return score >= IN_TOP ? `${second} ${(score - IN_TOP).toFixed(3)}` : `BGE-M3 ${score.toFixed(3)}`;
+};
 const failures = (failed: Record<string, number>) =>
   Object.entries(failed).map(([why, n]) => `${why === '429' ? '429 rate limit' : why} × ${n}`).join(', ') || 'none';
 
@@ -88,7 +97,7 @@ const build = () =>
     names,
     queries: baseQueries,
     variants: queryVariants,
-    scores: { ...localScores.scores, ...D1.scores },
+    scores: { ...localScores.scores, ...D1.scores, ...SYSTEMONE_RUN_1 },
     jev: { pricePerMillionInputTokens: JEV_PRICE, runs: jevBase.runs },
     compare: COMPARE,
     combine: { combined: COMBINED, ...LONGER_SHORTLISTS },
@@ -106,7 +115,7 @@ const build = () =>
     },
   });
 
-// Every added arm on the base queries, beside the two Jev arms they stand in for. No query variants: not every added model ran on them.
+// Every added arm on the base queries, beside the two Jev arms they stand in for, with every run.
 const baseReport = () =>
   buildReport({
     names,
@@ -246,8 +255,9 @@ function Quality({ names: nameCount, overall, overallQueries, types, differences
         Open a query to see what each arm put first: its first 10 places, or R places when R is larger, with a line after place R. Either names take
         no place. Its query variants open below the base query's lists. Tied names share a range of places, and a dashed edge marks a tie that runs across place R: R-precision averages over its orders.
         A tied group that does not fit is counted, not listed. BM25's score is its own, BGE-M3's is cosine similarity, Jev's is the mean
-        relatedness of its runs, so Jev's list is not the order of any one run. BGE-M3 + Jev shows Jev's mean relatedness for BGE-M3's top{' '}
-        {COMBINED.top} names and BGE-M3's similarity for the rest.
+        relatedness of its runs, so Jev's list is not the order of any one run. d1-2B's and OpenThai-SystemOne's is their
+        relatedness. A pair such as BGE-M3 + Jev shows its second model's relatedness for BGE-M3's top {COMBINED.top} names, and BGE-M3's similarity for the rest. The
+        d1-2B and OpenThai-SystemOne arms were added after the first results were seen.
       </p>
       {rows.map((q) => <QueryView key={q.query} {...q} />)}
 
@@ -379,38 +389,51 @@ function Shortlists({ names: nameCount, overall, overallQueries, kinds, shortlis
 function Added({ names: nameCount, variants, growth }: Report) {
   const { overall, overallQueries, types, differences } = baseReport();
   const arms = ['jev', ...ADDED_MODELS.map((m) => m.arm), 'combined', ...ADDED_MODELS.map((m) => m.combinedArm)];
-  const label = (arm: string) => ADDED[arm] ?? ARMS[arm];
   const negation = types.find((t) => t.type === 'negation')!.arms;
   const against = (arm: string, minus: string) => {
     const d = differences.find((x) => x.arm === arm && x.minus === minus);
     return d ? `${interval(d.rPrecision)}: ${verdictOf(d.rPrecision)}` : '–';
   };
   // Priced at 0: the machine's own cost is not counted.
-  const searches = Object.fromEntries(ADDED_MODELS.flatMap((m) => [[m.arm, m.growth.sizes[0]!.searches], [m.combinedArm, m.combinedGrowth.sizes[0]!.searches]]));
-  const addedTimes = buildReport({ names, queries: [], scores: {}, growth: { pricePerMillionInputTokens: 0, sizes: [{ names: nameCount, searches }] } }).growth!;
-  const times = { ...growth!.sizes.find((s) => s.names === nameCount)!.arms, ...addedTimes.sizes[0]!.arms };
+  const timed = Object.fromEntries(ADDED_MODELS.flatMap((m) => [[m.arm, m.growth], [m.combinedArm, m.combinedGrowth]]));
+  const addedTimes = buildReport({
+    names,
+    queries: [],
+    scores: {},
+    growth: {
+      pricePerMillionInputTokens: 0,
+      sizes: growth!.sizes.map((size) => ({
+        names: size.names,
+        searches: Object.fromEntries(Object.entries(timed).flatMap(([arm, saved]) => saved.sizes.filter((s) => s.names === size.names).map((s) => [arm, s.searches]))),
+      })),
+    },
+  }).growth!;
+  const timeRows = growth!.sizes.flatMap((size, i) => {
+    const measured = { ...size.arms, ...addedTimes.sizes[i]!.arms };
+    return arms.filter((arm) => arm in measured).map((arm) => ({ names: size.names, arm, ...measured[arm]! }));
+  });
   const runDates: Record<string, string> = Object.fromEntries([
     ['jev', jevGrowth.runDate],
     ['combined', combinedGrowth.runDate],
     ...ADDED_MODELS.flatMap((m) => [[m.arm, m.growth.runDate], [m.combinedArm, m.combinedGrowth.runDate]]),
   ]);
-  const range = (timed: { ms: number }[]) => `${time(Math.min(...timed.map((t) => t.ms)))} to ${time(Math.max(...timed.map((t) => t.ms)))}`;
-  const costOf = (arm: string) => ADDED_MODELS.find((m) => m.arm === arm || m.combinedArm === arm)?.cost ?? usd(times[arm]!.costPer1000);
+  const costOf = (arm: string) => ADDED_MODELS.find((m) => m.arm === arm || m.combinedArm === arm)?.cost;
   return (
     <>
       <h2>Other typed-decision models: d1-2B and OpenThai-SystemOne</h2>
       <p>
         <strong>These were added after the first results were seen.</strong> Both are open-weight typed-decision models. They got the same names, queries,
-        answer keys and relatedness question as Jev, with no tuning, and ran {repeatedRuns(D1.runs).runs} times. In BGE-M3 + d1-2B and BGE-M3 +
+        answer keys and relatedness question as Jev, with no tuning. In BGE-M3 + d1-2B and BGE-M3 +
         OpenThai-SystemOne, BGE-M3 picks a shortlist of {COMBINED.top} names, then the other model orders them.
       </p>
       <ul>
         <li>
           <code>LiquidAI/d1-2B</code> ran as a 4-bit version, <code>{d1Base.model}</code>, on a company server with an NVIDIA T4, on the base queries and the
-          query variants.
+          query variants, {repeatedRuns(D1.runs).runs} times each.
         </li>
         <li>
-          OpenThai-SystemOne (0.8B) ran as an 8-bit version, <code>{systemoneBase.model}</code>, on an Apple M2 Mac with 16 GB, on the base queries only. Its
+          OpenThai-SystemOne (0.8B) ran as an 8-bit version, <code>{systemoneBase.model}</code>, on an Apple M2 Mac with 16 GB, {repeatedRuns(SYSTEMONE.runs).runs} times
+          on the base queries and once on the query variants. Its
           server takes 64 questions at most, so the {nameCount} names go in requests of {systemoneGrowth.questionsPerRequest} and{' '}
           {nameCount - systemoneGrowth.questionsPerRequest}. That split was fixed before any score was seen.
         </li>
@@ -421,7 +444,7 @@ function Added({ names: nameCount, variants, growth }: Report) {
           <tbody>
             {arms.map((arm) => (
               <tr key={arm}>
-                <th scope="row">{label(arm)}</th>
+                <th scope="row">{armName(arm)}</th>
                 {MEASURE_KEYS.map((m) => <td key={m}>{measure(overall[arm]!, m)}</td>)}
                 <td>{against(arm, 'jev')}</td>
                 <td>{against(arm, 'combined')}</td>
@@ -435,14 +458,14 @@ function Added({ names: nameCount, variants, growth }: Report) {
         The same {overallQueries} base queries as above, with negation only in the last column. A difference is clear only when its 95% interval excludes 0.
       </p>
 
-      <h3>d1-2B on the query variants: R-precision</h3>
+      <h3>R-precision on the query variants</h3>
       <div className="scores">
         <table>
           <Head columns={['Arm', 'Base query', ...variants!.kinds.map((k) => KINDS[k.kind]!)]} />
           <tbody>
-            {['jev', D1.arm, 'combined', D1.combinedArm].map((arm) => (
+            {arms.map((arm) => (
               <tr key={arm}>
-                <th scope="row">{label(arm)}</th>
+                <th scope="row">{armName(arm)}</th>
                 <td>{measure(overall[arm]!, 'rPrecision')}</td>
                 {variants!.kinds.map((k) => <td key={k.kind}>{measure(k.arms[arm]!, 'rPrecision')}</td>)}
               </tr>
@@ -451,40 +474,39 @@ function Added({ names: nameCount, variants, growth }: Report) {
         </table>
       </div>
 
-      <h3>Response time and cost of one search on {nameCount} names</h3>
+      <h3>Response time and cost of one search, as the menu grows</h3>
       <div className="scores">
         <table>
-          <Head columns={['Arm', 'Complete searches', 'Median response time', 'p95', 'Cost per 1,000 searches', 'Measured on']} />
+          <Head columns={['Names', 'Arm', 'Complete searches', 'Median response time', 'p95', 'Cost per 1,000 searches', 'Measured on']} />
           <tbody>
-            {arms.map((arm) => {
-              const t = times[arm]!;
-              return (
-                <tr key={arm}>
-                  <th scope="row">{label(arm)}</th>
-                  <td>{t.complete} of {t.searches}</td>
-                  <td>{time(t.p50)}</td>
-                  <td>{time(t.p95)}</td>
-                  <td>{costOf(arm)}</td>
-                  <td>{runDates[arm]!.slice(0, 10)}</td>
-                </tr>
-              );
-            })}
+            {timeRows.map((t) => (
+              <tr key={`${t.names} ${t.arm}`}>
+                <th scope="row">{count(t.names)}</th>
+                <td>{armName(t.arm)}</td>
+                <td>{t.complete} of {t.searches}</td>
+                <td>{time(t.p50)}</td>
+                <td>{time(t.p95)}</td>
+                <td>{costOf(t.arm) ?? usd(t.costPer1000)}</td>
+                <td>{runDates[t.arm]!.slice(0, 10)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
       <ul>
         <li>
           These are response times from the author's Mac, not model speed. Jev's and d1-2B's include the network, and OpenThai-SystemOne ran on that Mac.
-          Jev was measured on another day. Each arm had {d1Growth.sizes[0]!.searches.length} live searches, {d1Growth.pauseMs / 1000} s apart, on the same{' '}
-          {throwawayQueries.length} throwaway queries.
+          Jev was measured on another day. Each arm had {d1Growth.sizes[0]!.searches.length} live searches per size, {d1Growth.pauseMs / 1000} s apart.
         </li>
         <li>
-          <strong>OpenThai-SystemOne's medians are mostly of repeated queries, which its server answers faster from a cache.</strong> The first search of each query took{' '}
-          {range(systemoneGrowth.sizes[0]!.searches.slice(0, throwawayQueries.length))} on all {nameCount} names, and{' '}
-          {range(systemoneCombinedGrowth.sizes[0]!.searches.slice(1, throwawayQueries.length))} after BGE-M3, where the untimed warm-up had used the first query. Expect those times for a new search.
-          The other arms show no such gap.
+          Jev and d1-2B cycle {throwawayQueries.length} throwaway queries. OpenThai-SystemOne's server answers a repeated query faster, from a cache, so each of its
+          searches has its own query, from the base queries.
         </li>
-        <li>Neither model was tested on 1,000 or 10,000 names.</li>
+        <li>
+          d1-2B's names go in requests of up to {d1Growth.questionsPerRequest}, sent in parallel. OpenThai-SystemOne's go in requests of up to{' '}
+          {systemoneGrowth.questionsPerRequest}, one after another, because its server answers one at a time.
+        </li>
+        <li>The larger menus are the {nameCount} real names copied and numbered, so they show time only. Neither model was timed alone on 10,000 names.</li>
       </ul>
 
       <h3>Their relatedness depends on the other names in the request</h3>
@@ -514,7 +536,7 @@ function Dependence({ name, runs, topRuns, reversed, nameCount }: (typeof ADDED_
   );
 }
 
-const rPrecisions = (arms: Record<string, Measured>) => `R-precision: ${mainArms(arms).map(([arm, m]) => `${ARMS[arm]} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
+const rPrecisions = (arms: Record<string, Measured>) => `R-precision: ${listedArms(arms).map(([arm, m]) => `${armName(arm)} ${twoPlaces(m.rPrecision)}`).join(', ')}`;
 
 function QueryView({ type, query, mustShow, either, arms, variants }: Report['queries'][number]) {
   return (
@@ -541,9 +563,9 @@ function QueryView({ type, query, mustShow, either, arms, variants }: Report['qu
 function TopNames({ arms, mustShow }: { arms: Report['queries'][number]['arms']; mustShow: number }) {
   return (
     <div className="tops">
-      {mainArms(arms).map(([arm, { top, tied, ...measured }]) => (
+      {listedArms(arms).map(([arm, { top, tied, ...measured }]) => (
         <section key={arm}>
-          <h4>{ARMS[arm]}</h4>
+          <h4>{armName(arm)}</h4>
           <p className="calc">
             R-precision {measure(measured, 'rPrecision')}, average precision {measure(measured, 'averagePrecision')}
           </p>

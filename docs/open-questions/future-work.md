@@ -21,7 +21,7 @@ Data comes first: both headline results rest on small test data written or check
 |---|---|---|
 | BGE-M3 + Jev with a longer shortlist | How many names must BGE-M3 pass to Jev? | Done (#48): on the results page |
 | `LiquidAI/d1-2B`, alone and after BGE-M3's top 20 | Can another typed-decision model replace Jev? | Done (#49): both are clearly worse than the Jev arm they would replace. On the results page |
-| OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Done (#49): no, it is clearly worse than Jev. On the results page. The query variants were not run |
+| OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Done (#49): no, it is clearly worse than Jev. On the results page |
 | BGE-M3 + OpenThai-SystemOne | Can retrieve and rerank run with no API cost? | Done (#49): not with this model, which is clearly worse than BGE-M3 + Jev. On the results page |
 | BGE-M3 + `bge-reranker-v2-m3` | Does Jev beat a model made for reranking? | A download of about 2.3 GB |
 | Correcting typos and romanized Thai before the search | Jev falls to 0.54 on romanized Thai | A way to convert the text; first check that real users type this way |

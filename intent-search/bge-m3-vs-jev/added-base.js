@@ -2,7 +2,7 @@
 //   node bge-m3-vs-jev/added-base.js d1          d1-2B on every base query and query variant, into d1-base.json.
 //     Needs LOCAL_DECITION_API_URL and LOCAL_DECITION_API_KEY in intent-search/.env.
 //   node bge-m3-vs-jev/added-base.js systemone   OpenThai-SystemOne on the base queries, into systemone-base.json; `systemone variants`
-//     adds the query variants. Needs `ollama serve` and the model: see review-sentiment/label.js.
+//     adds the query variants, 1 round only: its 3 rounds on the base queries gave the same answers. Needs `ollama serve` and the model: see review-sentiment/label.js.
 // The same questions as jev-base.js, but 3 rounds. Writes after every call; run again to continue, finished calls are not asked again.
 // A failed or incomplete answer stops the run and is not saved.
 //
@@ -21,12 +21,12 @@ const here = (f) => new URL(f, import.meta.url);
 const read = (f) => JSON.parse(readFileSync(here(f), 'utf8'));
 
 const MODELS = {
-  d1: { model: D1_MODEL, askRelatedness: askD1Relatedness, variants: true },
-  systemone: { model: SYSTEMONE_MODEL, askRelatedness: askSystemOneRelatedness, variants: process.argv[3] === 'variants' },
+  d1: { model: D1_MODEL, askRelatedness: askD1Relatedness, variantRuns: RUNS },
+  systemone: { model: SYSTEMONE_MODEL, askRelatedness: askSystemOneRelatedness, variantRuns: process.argv[3] === 'variants' ? 1 : 0 },
 };
 const name = process.argv[2];
 if (!Object.hasOwn(MODELS, name ?? '')) throw new Error(`Name a model: ${Object.keys(MODELS).join(' or ')}`);
-const { model, askRelatedness, variants } = MODELS[name];
+const { model, askRelatedness, variantRuns } = MODELS[name];
 const FILE = `${name}-base.json`;
 
 if (name === 'd1') process.loadEnvFile(here('../.env'));
@@ -34,7 +34,7 @@ const names = read('names.json');
 const baseQueries = read('base-queries.json').map((q) => q.query);
 const queries = [
   ...baseQueries,
-  ...(variants ? read('query-variants.json').flatMap(({ query, ...typed }) => Object.values(typed)) : []),
+  ...(variantRuns ? read('query-variants.json').flatMap(({ query, ...typed }) => Object.values(typed)) : []),
 ];
 const similarity = read('scores.json').scores['bge-m3'];
 
@@ -52,7 +52,7 @@ for (const [runs, asked] of [[saved.runs, () => names], [saved.top20Runs, top20]
   for (let round = 0; round < RUNS; round++) {
     for (const query of queries) {
       const calls = (runs[query] ??= []);
-      if (calls.length > round) continue;
+      if (calls.length > round || (round >= variantRuns && !baseQueries.includes(query))) continue;
       calls.push(await ask(query, asked(query)));
       save();
       console.log(`run ${round + 1}`, query, `${calls.at(-1).ms} ms`);

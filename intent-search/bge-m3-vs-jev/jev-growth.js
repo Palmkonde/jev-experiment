@@ -3,10 +3,12 @@
 // growth-jev.json after every search; run again to continue, finished searches are not asked again.
 // `node bge-m3-vs-jev/jev-growth.js combined` measures the combined arm instead, into growth-combined.json: BGE-M3
 // (arms.py serve) picks the top 20 names, then Jev is asked about those only, all timed as one search.
-// `d1` and `d1-combined` measure d1-2B the same two ways, on the 85 real names only, into growth-d1.json and growth-d1-combined.json.
+// `d1` and `d1-combined` measure d1-2B the same two ways, but not alone on 10,000 names, into growth-d1.json and growth-d1-combined.json.
 // They need LOCAL_DECITION_API_URL and LOCAL_DECITION_API_KEY instead, and save nothing about the server.
 // `systemone` and `systemone-combined` do the same for OpenThai-SystemOne on this machine, into growth-systemone.json and
-// growth-systemone-combined.json. They need `ollama serve` and the model: see review-sentiment/label.js.
+// growth-systemone-combined.json. They need `ollama serve` and the model: see review-sentiment/label.js. Two differences: Ollama
+// answers one request at a time, so they are sent one after another; and it answers a repeated query faster, from a cache, so each
+// of the 20 searches has its own query, the first 20 base queries. Start `ollama serve` afresh for each run of this script.
 //
 // A search asks the product's relatedness question about every name, split into requests under the 64k-token limit and
 // sent in parallel; it takes until the last one answers. No retries: a rate-limit error is part of the result.
@@ -29,14 +31,15 @@ const PAUSE_MS = 10_000;
 const MODELS = {
   // About 130 input tokens a question, so about 58k a request.
   jev: { asked: JEV_MODEL, sent: JEV_MODEL, sizes: [85, 1000, 10_000], questionsPerRequest: 450, errorText: true },
-  d1: { asked: D1_MODEL, sizes: [85], questionsPerRequest: 450, errorText: false },
-  systemone: { asked: SYSTEMONE_MODEL, sent: SYSTEMONE_MODEL, sizes: [85], questionsPerRequest: SYSTEMONE_NAMES_PER_REQUEST, errorText: true },
+  d1: { asked: D1_MODEL, sizes: [85, 1000], questionsPerRequest: 450, errorText: false },
+  systemone: { asked: SYSTEMONE_MODEL, sent: SYSTEMONE_MODEL, sizes: [85, 1000], questionsPerRequest: SYSTEMONE_NAMES_PER_REQUEST, errorText: true, oneAtATime: true, newQueries: true },
 };
 const MODE = process.argv[2] ?? 'jev';
 const COMBINED = MODE.endsWith('combined');
 const NAME = MODE === 'combined' ? 'jev' : MODE.replace('-combined', '');
 if (!Object.hasOwn(MODELS, NAME)) throw new Error(`Unknown mode "${MODE}"`);
 const MODEL = MODELS[NAME];
+const SIZES = COMBINED ? [85, 1000, 10_000] : MODEL.sizes;
 const FILE = `growth-${MODE}.json`;
 
 const here = (f) => new URL(f, import.meta.url);
@@ -52,7 +55,10 @@ function access() {
 }
 const { url, key: apiKey } = access();
 const generated = read('generated-names.json');
-const queries = read('queries.json').map((q) => q.query);
+const queries = read(MODEL.newQueries ? 'base-queries.json' : 'queries.json').map((q) => q.query);
+
+// The last base query is not timed.
+const warmUp = MODEL.newQueries ? queries.at(-1) : queries[0];
 
 // Not askRelatednessAndUnwanted: an error status is a result here, and a large request may take longer than its 10 s.
 async function ask(query, names) {
@@ -110,14 +116,17 @@ async function search(query, menu, retriever) {
   const names = retriever ? await retriever.top(query) : menu;
   const parts = [];
   for (let i = 0; i < names.length; i += MODEL.questionsPerRequest) parts.push(names.slice(i, i + MODEL.questionsPerRequest));
-  const requests = await Promise.all(parts.map((part) => ask(query, part)));
+  const requests = [];
+  if (MODEL.oneAtATime) for (const part of parts) requests.push(await ask(query, part));
+  else requests.push(...(await Promise.all(parts.map((part) => ask(query, part)))));
   return { ms: performance.now() - start, requests };
 }
 
 const saved = existsSync(here(FILE))
   ? read(FILE)
-  : { modelAsked: MODEL.asked, questionsPerRequest: MODEL.questionsPerRequest, pauseMs: PAUSE_MS, sizes: MODEL.sizes.map((names) => ({ names, searches: [] })) };
+  : { modelAsked: MODEL.asked, questionsPerRequest: MODEL.questionsPerRequest, pauseMs: PAUSE_MS, sizes: [] };
 if (saved.questionsPerRequest !== MODEL.questionsPerRequest) throw new Error(`${FILE} was split differently: delete it to start over`);
+for (const names of SIZES) if (!saved.sizes.some((s) => s.names === names)) saved.sizes.push({ names, searches: [] });
 
 for (const size of saved.sizes) {
   const names = generated.slice(0, size.names);
@@ -128,8 +137,8 @@ for (const size of saved.sizes) {
   // warms both its halves with a whole search.
   if (retriever) {
     saved.retriever = await retriever.ready();
-    await search(queries[0], names, retriever);
-  } else await ask(queries[0], names.slice(0, 1));
+    await search(warmUp, names, retriever);
+  } else await ask(warmUp, names.slice(0, 1));
   while (size.searches.length < SEARCHES) {
     await sleep(PAUSE_MS);
     const done = await search(queries[size.searches.length % queries.length], names, retriever);

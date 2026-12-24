@@ -7,49 +7,7 @@
    "names": 85,
    "searches": [
     {
-     "ms": 8432.681290999999,
-     "requests": [
-      {
-       "questions": 43,
-       "answered": 43,
-       "status": 200,
-       "inputTokens": 114843,
-       "outputTokens": 44,
-       "model": "openthai-systemone:0.8b-q8_0"
-      },
-      {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 8666.229333000003,
-     "requests": [
-      {
-       "questions": 43,
-       "answered": 43,
-       "status": 200,
-       "inputTokens": 114628,
-       "outputTokens": 44,
-       "model": "openthai-systemone:0.8b-q8_0"
-      },
-      {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 110870,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 9048.582083000001,
+     "ms": 8114.612583,
      "requests": [
       {
        "questions": 43,
@@ -70,49 +28,7 @@
      ]
     },
     {
-     "ms": 5423.0770829999965,
-     "requests": [
-      {
-       "questions": 43,
-       "answered": 43,
-       "status": 200,
-       "inputTokens": 114843,
-       "outputTokens": 44,
-       "model": "openthai-systemone:0.8b-q8_0"
-      },
-      {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 5120.142707999999,
-     "requests": [
-      {
-       "questions": 43,
-       "answered": 43,
-       "status": 200,
-       "inputTokens": 114628,
-       "outputTokens": 44,
-       "model": "openthai-systemone:0.8b-q8_0"
-      },
-      {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 110870,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 5095.0427920000075,
+     "ms": 8154.920208,
      "requests": [
       {
        "questions": 43,
@@ -133,28 +49,7 @@
      ]
     },
     {
-     "ms": 5138.416750000004,
-     "requests": [
-      {
-       "questions": 43,
-       "answered": 43,
-       "status": 200,
-       "inputTokens": 114843,
-       "outputTokens": 44,
-       "model": "openthai-systemone:0.8b-q8_0"
-      },
-      {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 5329.114499999996,
+     "ms": 8146.626750000003,
      "requests": [
       {
        "questions": 43,
@@ -175,7 +70,369 @@
      ]
     },
     {
-     "ms": 5152.216749999992,
+     "ms": 8185.782667000007,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114671,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110912,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8181.867875000011,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8221.145040999996,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8209.179541999998,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8287.48775,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8197.813750000001,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8130.425790999987,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8143.669582999981,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8139.466750000021,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8159.042749999993,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8129.179166999995,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110744,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8146.798583999975,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8150.940416000027,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114628,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110870,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8164.941875000019,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8140.833832999982,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8148.24337500002,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114628,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110870,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 8162.135458000004,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 42,
+       "answered": 42,
+       "status": 200,
+       "inputTokens": 110786,
+       "outputTokens": 43,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "names": 1000,
+   "searches": [
+    {
+     "ms": 97278.18479199999,
      "requests": [
       {
        "questions": 43,
@@ -186,59 +443,193 @@
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 110828,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 5255.923875000008,
-     "requests": [
-      {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114843,
+       "inputTokens": 116305,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 5173.187999999995,
-     "requests": [
-      {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114628,
+       "inputTokens": 121938,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 110870,
-       "outputTokens": 43,
+       "inputTokens": 123529,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122024,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122626,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122884,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123271,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122024,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123701,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125292,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123873,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124260,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8625,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5137.246375000017,
+     "ms": 99629.56479099992,
      "requests": [
       {
        "questions": 43,
@@ -249,38 +640,193 @@
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
-       "status": 200,
-       "inputTokens": 110828,
-       "outputTokens": 43,
-       "model": "openthai-systemone:0.8b-q8_0"
-      }
-     ]
-    },
-    {
-     "ms": 5314.1625829999975,
-     "requests": [
-      {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114843,
+       "inputTokens": 116305,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123529,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122024,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122626,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122884,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123271,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122024,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123701,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125292,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123873,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124260,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8625,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5118.069958999986,
+     "ms": 104344.19004100002,
      "requests": [
       {
        "questions": 43,
@@ -291,59 +837,2557 @@
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 110870,
-       "outputTokens": 43,
+       "inputTokens": 116348,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123572,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122067,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123271,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122669,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122927,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123314,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122067,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123873,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125335,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123916,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125292,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124303,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8636,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5271.318207999982,
+     "ms": 107779.68091700005,
      "requests": [
       {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114585,
+       "inputTokens": 114671,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 110828,
-       "outputTokens": 43,
+       "inputTokens": 116391,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122024,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122110,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123314,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122497,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122712,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122497,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123357,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122110,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123916,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125378,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123959,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125335,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124346,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8647,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5216.297457999986,
+     "ms": 108118.33095900004,
      "requests": [
       {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114843,
+       "inputTokens": 114542,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5197.632584000006,
+     "ms": 107633.44408300007,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 108047.33200000017,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 108118.10662500001,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 108612.35012500011,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 110050.72220800002,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 108550.88416600018,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 107658.76450000005,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 107880.64629200008,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 104239.28475000011,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114499,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116219,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121852,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123443,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122239,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122970,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122540,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122798,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121938,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123615,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125163,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124174,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8603,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 109763.66683300026,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 108947.85700000031,
      "requests": [
       {
        "questions": 43,
@@ -354,59 +3398,587 @@
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 110870,
-       "outputTokens": 43,
+       "inputTokens": 116348,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123572,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122067,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123271,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122669,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122927,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123314,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122067,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123873,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125335,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123916,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125292,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124303,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8636,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5190.910875000001,
+     "ms": 109089.47091699997,
      "requests": [
       {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114585,
+       "inputTokens": 114542,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 110828,
-       "outputTokens": 43,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5158.719541999977,
+     "ms": 111013.67799999984,
      "requests": [
       {
        "questions": 43,
        "answered": 43,
        "status": 200,
-       "inputTokens": 114843,
+       "inputTokens": 114542,
        "outputTokens": 44,
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 111080,
-       "outputTokens": 43,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 5184.418000000005,
+     "ms": 109797.22395899985,
      "requests": [
       {
        "questions": 43,
@@ -417,11 +3989,384 @@
        "model": "openthai-systemone:0.8b-q8_0"
       },
       {
-       "questions": 42,
-       "answered": 42,
+       "questions": 43,
+       "answered": 43,
        "status": 200,
-       "inputTokens": 110870,
-       "outputTokens": 43,
+       "inputTokens": 116348,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123572,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122067,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123271,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122411,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123142,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122669,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122927,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122454,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123314,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122067,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123873,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123744,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125335,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123916,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125292,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124303,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8636,
+       "outputTokens": 12,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 108543.73195799999,
+     "requests": [
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 114542,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 116262,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121895,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123486,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123185,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122282,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123013,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122325,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123056,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123099,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122583,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122841,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 122368,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123228,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 121981,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123787,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123658,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125249,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 123830,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 125206,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 43,
+       "answered": 43,
+       "status": 200,
+       "inputTokens": 124217,
+       "outputTokens": 44,
+       "model": "openthai-systemone:0.8b-q8_0"
+      },
+      {
+       "questions": 11,
+       "answered": 11,
+       "status": 200,
+       "inputTokens": 8614,
+       "outputTokens": 12,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
@@ -429,5 +4374,5 @@
    ]
   }
  ],
- "runDate": "2026-12-24T08:26:31.837Z"
+ "runDate": "2026-12-24T10:18:55.923Z"
 }

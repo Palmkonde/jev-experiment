@@ -125,22 +125,126 @@ function times({ kicker, title, subtitle, panels, max, end, notes, width }) {
   ]);
 }
 
+// Differences with their intervals around a zero line. groups: [{ title, rows: [{ name, colour, mean, low, high, verdict }] }]
+function differences({ title, subtitle, groups, notes, min, max }) {
+  const [width, left, right, top] = [900, 240, 700, 84];
+  const x = (v) => left + ((right - left) * (v - min)) / (max - min);
+  const signed = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+  let y = top;
+  const parts = groups.map((group) => {
+    const head = text(30, y + 14, group.title, { size: 13.5, bold: true });
+    y += 28;
+    const drawn = group.rows.map(({ name, colour, mean, low, high, verdict }) => {
+      const mid = y + 15;
+      y += 34;
+      return [
+        text(left - 14, mid + 4, name, { anchor: 'end' }),
+        line(x(low), mid, x(high), mid, colour, 3),
+        `<circle cx="${x(mean)}" cy="${mid}" r="6.5" fill="${colour}"/>`,
+        text(right + 16, mid + 4, signed(mean), { size: 13, bold: true }),
+        text(right + 62, mid + 4, verdict, { fill: verdict.startsWith('clearly') ? INK : MUTED, bold: verdict.startsWith('clearly') }),
+      ];
+    });
+    y += 14;
+    return [head, drawn];
+  });
+  const ticks = Array.from({ length: Math.round((max - min) / 0.1) + 1 }, (_, i) => min + i * 0.1);
+  return svg(width, y + 46 + notes.length * 17, [
+    text(30, 32, title, { size: 17, bold: true }),
+    text(30, 54, subtitle, { size: 12.5, fill: MUTED }),
+    ticks.map((t) => [line(x(t), top, x(t), y, '#e4e7eb', 1), text(x(t), y + 17, Math.abs(t) < 0.01 ? '0' : signed(t), { size: 11, anchor: 'middle', fill: MUTED })]),
+    line(x(0), top, x(0), y, INK, 1.5),
+    parts,
+    notes.map((n, i) => text(30, y + 44 + i * 17, n, { size: 11, fill: MUTED })),
+  ]);
+}
+
+// One line per food, from its probability in the normal order to the one in the reversed order. panels: [{ title, colour, note, foods: [{ name, from, to }] }]
+// The 3 foods that moved most are coloured and named.
+function slopes({ title, subtitle, panels, notes }) {
+  const [width, top, plot, gap] = [1000, 124, 330, 40];
+  const w = (width - 60 - gap * (panels.length - 1)) / panels.length;
+  const y = (v) => top + plot * (1 - v);
+  return svg(width, top + plot + 50 + notes.length * 17, [
+    text(30, 34, title, { size: 17, bold: true }),
+    text(30, 56, subtitle, { size: 12.5, fill: MUTED }),
+    panels.map(({ title: name, colour, note, foods }, p) => {
+      const from = 30 + p * (w + gap);
+      const [x0, x1] = [from + 40, from + w - 190];
+      const moved = [...foods].sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
+      let labelY = -Infinity;
+      const drawn = (f, stroke, width) => [line(x0, y(f.from), x1, y(f.to), stroke, width), ...[[x0, f.from], [x1, f.to]].map(([x, v]) => `<circle cx="${x}" cy="${y(v)}" r="${width + 1.5}" fill="${stroke}"/>`)];
+      return [
+        text(from, 84, name, { size: 14, bold: true }),
+        text(from, 102, note, { size: 11.5, fill: MUTED }),
+        [0, 0.5, 1].map((t) => [line(x0, y(t), x1, y(t), '#e4e7eb', 1), text(x0 - 10, y(t) + 4, t.toFixed(1), { size: 11, anchor: 'end', fill: MUTED })]),
+        moved.slice(3).map((f) => drawn(f, '#c3cad3', 1.25)),
+        moved.slice(0, 3).sort((a, b) => b.to - a.to).map((f) => {
+          // Pushed down when it would touch the label above.
+          labelY = Math.max(y(f.to), labelY + 34);
+          return [drawn(f, colour, 3), text(x1 + 12, labelY - 2, f.name, { size: 12, bold: true }), text(x1 + 12, labelY + 13, `${f.from.toFixed(2)} to ${f.to.toFixed(2)}`, { size: 11, fill: MUTED })];
+        }),
+        text(x0, top + plot + 20, 'Normal order', { size: 11.5, anchor: 'middle' }),
+        text(x1, top + plot + 20, 'Reversed', { size: 11.5, anchor: 'middle' }),
+      ];
+    }),
+    notes.map((n, i) => text(30, top + plot + 48 + i * 17, n, { size: 11, fill: MUTED })),
+  ]);
+}
+
+// Times as dots on one log scale. panels: [{ title, rows: [{ name, colour, ms }] }]; ms null is "not tested".
+function logTimes({ title, subtitle, panels, min, max, notes }) {
+  const [width, nameWidth, gap, top] = [1240, 200, 22, 100];
+  const w = (width - 60 - nameWidth - gap * (panels.length - 1)) / panels.length;
+  const height = 44 + panels[0].rows.length * 38 + 34;
+  const shown = (ms) => (ms < 1000 ? `${(ms / 1000).toFixed(2)} s` : ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`);
+  const rowY = (i) => top + 62 + i * 38;
+  return svg(width, top + height + notes.length * 18 + 22, [
+    text(30, 40, title, { size: 21, bold: true }),
+    text(30, 64, subtitle, { size: 12.5, fill: MUTED }),
+    panels[0].rows.map(({ name }, i) => text(30, rowY(i) + 4, name, { size: 12.5, bold: true })),
+    panels.map((panel, p) => {
+      const from = 30 + nameWidth + p * (w + gap);
+      const x = (ms) => from + 18 + ((w - 76) * Math.log10(ms / min)) / Math.log10(max / min);
+      const ticks = [10, 100, 1000, 10_000, 100_000].filter((t) => t >= min && t <= max);
+      return [
+        rect(from, top, w, height, '#f7f8fc', 8),
+        text(from + 14, top + 28, panel.title, { size: 15, bold: true }),
+        ticks.map((t) => [
+          line(x(t), top + 44, x(t), top + height - 32, t === 1000 ? '#46505f' : '#dfe3ea', t === 1000 ? 1.5 : 1, t === 1000 ? 'stroke-dasharray="4 2"' : ''),
+          text(x(t), top + height - 14, `${t / 1000} s`, { size: 11, fill: MUTED, anchor: 'middle', bold: t === 1000 }),
+        ]),
+        panel.rows.map(({ colour, ms }, i) =>
+          ms === null
+            ? text(from + 18, rowY(i) + 4, 'not tested', { size: 12, fill: MUTED })
+            : [`<circle cx="${x(ms)}" cy="${rowY(i)}" r="7" fill="${colour}"/>`, rect(x(ms) + 10, rowY(i) - 9, shown(ms).length * 7 + 5, 18, '#f7f8fc'), text(x(ms) + 13, rowY(i) + 4, shown(ms), { size: 12.5, bold: true })],
+        ),
+      ];
+    }),
+    notes.map((n, i) => text(30, top + height + 24 + i * 18, n, { size: 11, fill: MUTED })),
+  ]);
+}
+
 async function searchCharts() {
-  const { buildReport, reranked } = await load('comparison/report.ts');
+  const { buildReport, reranked, verdictOf } = await load('comparison/report.ts');
   const { seededRandom } = await load('lib/random.ts');
   const saved = (f) => read(`bge-m3-vs-jev/${f}.json`);
   const local = saved('scores').scores;
   const relatedness = (runs, change = (_, r) => r) => Object.fromEntries(Object.entries(runs).map(([q, calls]) => [q, calls.map((c) => change(q, c.relatedness))]));
+  // Run 1 only: OpenThai-SystemOne's query variants ran once, and no run of either model differs from run 1.
+  const run1 = (calls) => Object.fromEntries(Object.entries(calls).map(([q, [first]]) => [q, [first]]));
   const added = (file, arm, combinedArm) => {
     const { runs, top20Runs } = saved(file);
-    return { [arm]: relatedness(runs), [combinedArm]: relatedness(top20Runs, (q, r) => reranked(local['bge-m3'][q], r)) };
+    return { [arm]: relatedness(run1(runs)), [combinedArm]: relatedness(run1(top20Runs), (q, r) => reranked(local['bge-m3'][q], r)) };
   };
   const report = buildReport({
     names: saved('names'),
     queries: saved('base-queries'),
+    variants: saved('query-variants'),
     scores: { ...local, ...added('d1-base', 'd1-2b', 'combined-d1'), ...added('systemone-base', 'systemone', 'combined-systemone') },
     jev: { pricePerMillionInputTokens: 0, runs: saved('jev-base').runs },
     combine: { combined: { first: 'bge-m3', then: 'jev', top: 20 } },
+    compare: [['combined-systemone', 'combined'], ['combined-d1', 'combined'], ['d1-2b', 'jev'], ['systemone', 'jev'], ...['combined-systemone', 'combined-d1', 'd1-2b', 'systemone'].map((arm) => [arm, 'bge-m3'])],
   });
   // The 95% percentile bootstrap interval of one arm's own mean, over the queries.
   const own = (arm) => {
@@ -152,6 +256,8 @@ async function searchCharts() {
   const ranked = [...SEARCH].sort(([a], [b]) => report.overall[b].rPrecision - report.overall[a].rPrecision);
   const kinds = { 'food name': 'Food name', ingredient: 'Ingredient', 'taste/temperature/method': 'Taste, cooking way', category: 'Kind of food', situation: 'Situation' };
   const pairs = 'A + B: A picks 20 foods, then B orders them.';
+  // The search of the doc's top 5 example.
+  const example = 'ก๋วยเตี๋ยว';
   const later = 'The d1-2B and OpenThai-SystemOne methods were added after the first results were seen.';
   const time = (file, size) => {
     const found = saved(file).sizes.find((s) => s.names === size);
@@ -162,13 +268,13 @@ async function searchCharts() {
     const ms = searches.filter((s) => (s.requests ?? []).every((r) => r.status === 200 && r.answered === r.questions)).map((s) => s.ms).sort((a, b) => a - b);
     return ms[Math.ceil(ms.length / 2) - 1];
   };
-  const timed = { jev: 'growth-jev', combined: 'growth-combined', 'combined-d1': 'growth-d1-combined', 'd1-2b': 'growth-d1' };
-  // The first search of each of the 3 queries: OpenThai-SystemOne's server answers repeated ones faster, from a cache.
-  // After BGE-M3 the warm-up had already used the first query.
-  const firstSearches = (file, from) => {
-    const s = time(file, 85).slice(from, 3).map((x) => x.ms / 1000);
-    return `${Math.min(...s).toFixed(1)} to ${Math.max(...s).toFixed(1)} s`;
-  };
+  const timed = { jev: 'growth-jev', combined: 'growth-combined', 'combined-d1': 'growth-d1-combined', 'd1-2b': 'growth-d1', 'combined-systemone': 'growth-systemone-combined', systemone: 'growth-systemone' };
+  const against = (pairs) => pairs.map(([arm, minus]) => {
+    const [, name, colour] = SEARCH.find(([id]) => id === arm);
+    const d = report.differences.find((x) => x.arm === arm && x.minus === minus).rPrecision;
+    return { name, colour, ...d, verdict: verdictOf(d) };
+  });
+  const typed = { typo: 'Typo', english: 'English', romanized: 'Thai in English letters', chatty: 'Long sentence' };
   return {
     'search-overall-added': columns({
       width: 1180,
@@ -183,15 +289,14 @@ async function searchCharts() {
       groups: Object.entries(kinds).map(([type, label]) => ({ label, bars: SEARCH.map(([arm, , colour]) => ({ colour, value: report.types.find((t) => t.type === type).arms[arm].rPrecision })) })),
       notes: [pairs, 'Jev and BGE-M3 + Jev are the mean of 5 runs, the d1-2B and OpenThai-SystemOne methods of 3.', later],
     }),
-    'search-latency-added': times({
-      width: 1000,
-      kicker: 'SEARCH SPEED',
+    'search-latency-added': logTimes({
       title: 'Median time per search',
-      subtitle: 'Same scale in every panel · shorter bars mean faster · all times in milliseconds',
-      max: 1600,
+      subtitle: 'Further left is faster. Each step on the scale is 10 times longer.',
+      min: 10,
+      max: 100_000,
       panels: [85, 1000, 10_000].map((size) => ({
         title: `${size.toLocaleString('en-US')} foods`,
-        bars: SEARCH.filter(([arm]) => arm in timed || arm === 'bge-m3').map(([arm, name, colour]) => {
+        rows: SEARCH.filter(([arm]) => arm in timed || arm === 'bge-m3').map(([arm, name, colour]) => {
           const searches = arm === 'bge-m3' ? time('growth-local', size)['bge-m3'] : time(timed[arm], size);
           return { name, colour, ms: searches && p50(searches) };
         }),
@@ -200,9 +305,47 @@ async function searchCharts() {
         pairs,
         'Dashed line = 1 second, for reference, not a pass/fail target. 20 searches per test, timed from one Mac; larger menus repeat the same 85 foods.',
         "At 10,000 foods, 18 of Jev's 20 searches completed; 2 failed because of network problems.",
-        'd1-2B ran on a company server (NVIDIA T4), on another day than Jev, and only on 85 foods. Its times include the network.',
-        `OpenThai-SystemOne is off this scale: a new search on 85 foods took ${firstSearches('growth-systemone', 0)} alone and ${firstSearches('growth-systemone-combined', 1)} as BGE-M3 + OpenThai-SystemOne, on the Mac.`,
+        'd1-2B ran on a company server (NVIDIA T4) and OpenThai-SystemOne on the Mac (M2, 16 GB), on another day than Jev. Jev and d1-2B times include the network.',
       ],
+    }),
+    'search-differences-added': differences({
+      title: 'Can an open-weight model do the job? Difference in R-precision',
+      subtitle: 'Left of the zero line is worse. Lines are 95% intervals; a difference is clear only when its line does not touch zero.',
+      min: -0.6,
+      max: 0.2,
+      groups: [
+        { title: 'Against the Jev method it would replace', rows: against([['combined-systemone', 'combined'], ['combined-d1', 'combined'], ['d1-2b', 'jev'], ['systemone', 'jev']]) },
+        { title: 'Against BGE-M3 alone, which needs no second model', rows: against([['combined-systemone', 'bge-m3'], ['combined-d1', 'bge-m3'], ['d1-2b', 'bge-m3'], ['systemone', 'bge-m3']]) },
+      ],
+      notes: [pairs, 'The "+" methods are compared with BGE-M3 + Jev, and the models alone with Jev alone. 25 searches, 85 foods.', later],
+    }),
+    'search-order-added': slopes({
+      title: 'The same 20 foods, listed in reverse, get other answers',
+      subtitle: `Search: ${example}. Each line is one food, and its height is the model's probability that the food fits the search.`,
+      panels: [['d1-base', 'd1-2b'], ['systemone-base', 'systemone']].map(([file, arm]) => {
+        const { top20Runs, top20Reversed } = saved(file);
+        const [, title, colour] = SEARCH.find(([id]) => id === arm);
+        const topFive = (r) => Object.entries(r).sort(([, a], [, b]) => b - a).slice(0, 5).map(([n]) => n);
+        const kept = Object.entries(top20Reversed).map(([q, { relatedness: after }]) => topFive(top20Runs[q][0].relatedness).filter((n) => topFive(after).includes(n)).length);
+        const to = top20Reversed[example].relatedness;
+        return {
+          title,
+          colour,
+          note: `Over all ${kept.length} searches, ${(5 - kept.reduce((s, k) => s + k) / kept.length).toFixed(1)} of its top 5 foods change on average.`,
+          foods: Object.entries(top20Runs[example][0].relatedness).map(([n, from]) => ({ name: n.replace(/ \([^(]*\)$/, ''), from, to: to[n] })),
+        };
+      }),
+      notes: ['The 3 foods that moved most are coloured. A model that judged each food on its own would draw flat lines.'],
+    }),
+    'search-typed-added': columns({
+      width: 1240,
+      title: 'The same 25 searches, typed five ways: R-precision (higher is better)',
+      legendItems: SEARCH.map(([, name, colour]) => [name, colour]),
+      groups: [
+        { label: 'Normal', bars: SEARCH.map(([arm, , colour]) => ({ colour, value: report.overall[arm].rPrecision })) },
+        ...Object.entries(typed).map(([kind, label]) => ({ label, bars: SEARCH.map(([arm, , colour]) => ({ colour, value: report.variants.kinds.find((k) => k.kind === kind).arms[arm].rPrecision })) })),
+      ],
+      notes: [pairs, later],
     }),
   };
 }

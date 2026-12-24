@@ -285,15 +285,16 @@ export function scoreShifts(run: Record<string, Score>, from: Record<string, Sco
   return { scores: shifts.length, changed: shifts.filter((s) => s > 0).length, mean: average(shifts), widest: shifts.reduce((a, b) => Math.max(a, b), 0) };
 }
 
-// How far an arm's runs differ: of all its query and name pairs, how many do not score the same in every run, and the widest gap.
+// How far an arm's runs differ, over the queries that ran more than once: of all its query and name pairs, how many do not score the same in every run, and the widest gap.
 export function repeatedRuns(byQuery: Record<string, Score[]>) {
-  const gaps = Object.values(byQuery).flatMap((runs) =>
+  const repeated = Object.values(byQuery).filter((runs) => runs.length > 1);
+  const gaps = repeated.flatMap((runs) =>
     Object.keys(runs[0]!).map((name) => {
       const scores = runs.map((r) => r[name]!);
       return Math.max(...scores) - Math.min(...scores);
     }),
   );
-  return { runs: Object.values(byQuery)[0]!.length, scores: gaps.length, changed: gaps.filter((g) => g > 0).length, widest: gaps.reduce((a, b) => Math.max(a, b), 0) };
+  return { runs: repeated[0]?.length ?? 1, scores: gaps.length, changed: gaps.filter((g) => g > 0).length, widest: gaps.reduce((a, b) => Math.max(a, b), 0) };
 }
 
 // Tokens and cost of the saved calls, which are the answered ones.

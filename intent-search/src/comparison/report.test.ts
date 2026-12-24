@@ -429,6 +429,8 @@ describe('repeated runs', () => {
     const same = { a: 0.5, b: 0.1 };
     expect(repeatedRuns({ q: [same, same, same], r: [same, { a: 0.5, b: 0.4 }, { a: 0.5, b: 0.2 }] })).toEqual({ runs: 3, scores: 4, changed: 1, widest: 0.4 - 0.1 });
     expect(repeatedRuns({ q: [same, same] })).toEqual({ runs: 2, scores: 2, changed: 0, widest: 0 });
+    // A query that ran once shows nothing about repeats.
+    expect(repeatedRuns({ once: [same], q: [same, same] })).toEqual({ runs: 2, scores: 2, changed: 0, widest: 0 });
   });
 });
 

@@ -7,260 +7,790 @@
    "names": 85,
    "searches": [
     {
-     "ms": 1936.1830000000045,
+     "ms": 2141.224709000002,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25110,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 2636.533209000001,
+     "ms": 1975.9257920000018,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25270,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 2172.110708,
+     "ms": 2018.8544580000016,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 24930,
+       "inputTokens": 25890,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1961.5223750000005,
+     "ms": 2054.5205419999984,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25450,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1664.7472500000003,
+     "ms": 2870.8444170000002,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25230,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1673.464374999996,
+     "ms": 2596.5427499999932,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 24930,
+       "inputTokens": 25830,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1278.1317080000008,
+     "ms": 1988.3301670000073,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25590,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1340.872583999997,
+     "ms": 3123.8687079999945,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25830,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1699.6317920000001,
+     "ms": 2142.1843749999825,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 24930,
+       "inputTokens": 25170,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1278.1474160000216,
+     "ms": 2135.649207999988,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25310,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1307.8912920000148,
+     "ms": 1965.4987499999988,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25350,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1299.2667920000094,
+     "ms": 1949.4434170000022,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 24930,
+       "inputTokens": 25050,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1732.8932080000232,
+     "ms": 2039.8875839999819,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25870,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1658.5909170000232,
+     "ms": 1982.9764580000192,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25710,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1325.260540999996,
+     "ms": 2515.3697500000126,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 24930,
+       "inputTokens": 25110,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1432.9050839999982,
+     "ms": 1974.7591250000114,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25750,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1317.8682910000207,
+     "ms": 2216.8744170000136,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25570,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1329.5984999999928,
+     "ms": 2370.442624999996,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 24930,
+       "inputTokens": 24810,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1325.3019170000043,
+     "ms": 2155.184332999983,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25390,
+       "inputTokens": 25350,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
      ]
     },
     {
-     "ms": 1641.6459579999791,
+     "ms": 2344.729667000007,
      "requests": [
       {
        "questions": 20,
        "answered": 20,
        "status": 200,
-       "inputTokens": 25810,
+       "inputTokens": 25330,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "names": 1000,
+   "searches": [
+    {
+     "ms": 2017.6581660000375,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 27130,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1999.9537919999566,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26430,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2059.4084589999984,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 28350,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2055.240541999985,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 28470,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1961.0912919999682,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25930,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2027.9695409999695,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26410,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1848.329625000013,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25750,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2031.628209000046,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26210,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1962.3082919999724,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25630,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1993.7847089999705,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26190,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2790.769166000013,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26350,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2585.688166000007,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25550,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2039.4283750000177,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26170,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2627.698916000023,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26890,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2209.9461669999873,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25310,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2335.8400000000256,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 28930,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2513.5951670000213,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26050,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2062.8211669999873,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 24890,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1493.6487920000218,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25350,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2008.223915999988,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26930,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "names": 10000,
+   "searches": [
+    {
+     "ms": 2035.3707500000019,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 27390,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1992.314124999917,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26410,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2073.2902079999913,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 28710,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2102.9140829999233,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 29410,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1992.8008339999942,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26670,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1959.9555420000106,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26210,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1882.185625000042,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26070,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1992.1556249998976,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26690,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1977.321833999944,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26410,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1993.8943750000326,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26370,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2021.311624999973,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26950,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1969.5045829999726,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25430,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 1888.426458000089,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26690,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2034.3665000000037,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 27390,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2012.3909579999745,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25670,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2074.3264590000035,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 29170,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2606.4319999999134,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 26190,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2342.3297500000335,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25410,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2526.656583999982,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 25850,
+       "outputTokens": 21,
+       "model": "openthai-systemone:0.8b-q8_0"
+      }
+     ]
+    },
+    {
+     "ms": 2103.2523749999236,
+     "requests": [
+      {
+       "questions": 20,
+       "answered": 20,
+       "status": 200,
+       "inputTokens": 28030,
        "outputTokens": 21,
        "model": "openthai-systemone:0.8b-q8_0"
       }
@@ -273,5 +803,5 @@
   "device": "mps:0",
   "revision": "5617a9f61b028005a4858fdac845db406aefb181"
  },
- "runDate": "2026-12-24T08:30:51.384Z"
+ "runDate": "2026-12-24T09:33:38.055Z"
 }
