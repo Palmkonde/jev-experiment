@@ -5,13 +5,11 @@ import { homedir } from 'node:os';
 import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { askD1, D1_MODEL, d1Access } from '../lib/d1.ts';
 import { askJev } from '../lib/jev.ts';
+import { OLLAMA_URL, SYSTEMONE_MODEL } from '../lib/systemone.ts';
 import type { Field, HandLabels, JevResponse, Label, Question } from '../lib/types.ts';
 import { score, type Labels } from './scoring.ts';
 
 const RUNS = 3;
-// Ollama on this machine, and the model that review-sentiment/systemone.Modelfile creates.
-const OLLAMA_URL = 'http://127.0.0.1:11434';
-const SYSTEMONE_MODEL = 'openthai-systemone:0.8b-q8_0';
 // Seven prompts to a small model on a laptop, so far longer than Jev is given.
 const LOCAL_TIMEOUT_MS = 120_000;
 // The WangchanBERTa server (wangchanberta/server.py) and the pinned checkpoint it runs.

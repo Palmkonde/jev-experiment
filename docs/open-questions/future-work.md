@@ -1,6 +1,6 @@
 # Future work: search methods and test data
 
-Written 2026-12-22. Only the longer Combined shortlist (#48) and d1-2B (#49) are done (2026-12-24): the BGE-M3 vs Jev results page shows them. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
+Written 2026-12-22. Only the longer Combined shortlist (#48), and d1-2B and OpenThai-SystemOne (#49), are done (2026-12-24): the BGE-M3 vs Jev results page shows them. The tickets are the sub-issues of #42, plus #34 and #36 for real reviews. It builds on [BGE-M3 vs Jev: limits and open questions](bge-m3-vs-jev-limits-and-open-questions.md), and terms follow `intent-search/GLOSSARY.md`.
 
 Data comes first: both headline results rest on small test data written or checked by one person, so better data can change the conclusions more than another method can.
 
@@ -21,8 +21,8 @@ Data comes first: both headline results rest on small test data written or check
 |---|---|---|
 | A longer Combined shortlist | How many names must BGE-M3 pass to Jev? | Done (#48): on the results page |
 | `LiquidAI/d1-2B`, alone and after BGE-M3's top 20 | Can another typed-decision model replace Jev? | Done (#49): both are clearly worse than the Jev arm they would replace. On the results page |
-| OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Ollama 0.35.1 (0.40.22 rejected the model). About 13 minutes for the 30 base queries, estimated from its speed on reviews |
-| BGE-M3 top 20, then OpenThai-SystemOne | Can Combined run with no API cost? | The scores of the row above |
+| OpenThai-SystemOne on every name | Can a free decision model replace Jev? | Done (#49): no, it is clearly worse than Jev. On the results page. The query variants were not run |
+| BGE-M3 top 20, then OpenThai-SystemOne | Can Combined run with no API cost? | Done (#49): not with this model, which is clearly worse than Combined. On the results page |
 | BGE-M3 top 20, then `bge-reranker-v2-m3` | Does Jev beat a model made for reranking? | A download of about 2.3 GB |
 | Correcting typos and romanized Thai before the search | Jev falls to 0.54 on romanized Thai | A way to convert the text; first check that real users type this way |
 

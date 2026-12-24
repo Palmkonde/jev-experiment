@@ -1,6 +1,6 @@
 // LiquidAI/d1-2B on the company server, for the offline test jobs only. It takes Jev's request format.
 // The address is private: no error or saved result may hold it, nor the reply's `routed_worker`.
-import { relatednessQuestion } from './constants.ts';
+import { relatednessFrom } from './relatedness.ts';
 import type { JevRequest, JevResponse } from './types.ts';
 
 // The file name in the model path that the server reports: a 4-bit version.
@@ -41,14 +41,5 @@ export async function askD1(request: Omit<JevRequest, 'model'>) {
   return { model, answers: response.answers, usage: response.usage };
 }
 
-// The product's relatedness question for each name, in one request, as Jev gets it.
-export async function askD1Relatedness(query: string, names: string[]): Promise<Record<string, number>> {
-  const { answers } = await askD1({ state: { query }, questions: Object.fromEntries(names.map((n, i) => [`m${i}`, relatednessQuestion(n)])) });
-  return Object.fromEntries(
-    names.map((name, i) => {
-      const p = answers?.[`m${i}`]?.noul;
-      if (typeof p !== 'number') throw new Error(`d1-2B's response has no relatedness for "${name}"`);
-      return [name, p];
-    }),
-  );
-}
+// All names in one request.
+export const askD1Relatedness = (query: string, names: string[]) => relatednessFrom(askD1, 'd1-2B', query, names);

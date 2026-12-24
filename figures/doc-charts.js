@@ -1,4 +1,4 @@
-// The Lark doc's charts that show d1-2B, drawn from the saved files: node figures/doc-charts.js (from the repo root).
+// The Lark doc's charts that show the models added later (#49), drawn from the saved files: node figures/doc-charts.js (from the repo root).
 // Writes PNGs to lark-docs/images, at 2x. Needs intent-search's node_modules and its Playwright Chromium.
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -10,7 +10,7 @@ const load = (f) => import(join(APP, 'src', f));
 const INK = '#1a2233';
 const MUTED = '#55606e';
 // Each method keeps its colour in every chart of its half of the doc.
-const SEARCH = [['jev', 'Jev', '#2f6fde'], ['combined', 'Combined', '#d9822b'], ['bge-m3', 'BGE-M3', '#8b4fc4'], ['combined-d1', 'BGE-M3, then d1-2B', '#0f9d8a'], ['d1-2b', 'd1-2B', '#be185d'], ['bm25', 'BM25', '#7b8794']];
+const SEARCH = [['jev', 'Jev', '#2f6fde'], ['combined', 'Combined', '#d9822b'], ['bge-m3', 'BGE-M3', '#8b4fc4'], ['combined-d1', 'BGE-M3, then d1-2B', '#0f9d8a'], ['d1-2b', 'd1-2B', '#be185d'], ['combined-systemone', 'BGE-M3, then OpenThai', '#c9a400'], ['systemone', 'OpenThai-SystemOne', '#4d8b1f'], ['bm25', 'BM25', '#7b8794']];
 const LABELLERS = [['jev', 'Jev', '#2f6fde'], ['typhoon', 'Typhoon 2.5 4B', '#f5823a'], ['d1-2b', 'd1-2B', '#be185d'], ['typhoon-30b', 'Typhoon 2.5 30B-A3B', '#8b5cf6'], ['systemone', 'OpenThai-SystemOne', '#22b492'], ['wangchanberta', 'WangchanBERTa', '#e8a91c']];
 
 const text = (x, y, s, { size = 12, fill = INK, anchor = 'start', bold = false } = {}) =>
@@ -129,12 +129,15 @@ async function searchCharts() {
   const { seededRandom } = await load('lib/random.ts');
   const saved = (f) => read(`bge-m3-vs-jev/${f}.json`);
   const local = saved('scores').scores;
-  const d1 = saved('d1-base');
   const relatedness = (runs, change = (_, r) => r) => Object.fromEntries(Object.entries(runs).map(([q, calls]) => [q, calls.map((c) => change(q, c.relatedness))]));
+  const added = (file, arm, combinedArm) => {
+    const { runs, top20Runs } = saved(file);
+    return { [arm]: relatedness(runs), [combinedArm]: relatedness(top20Runs, (q, r) => reranked(local['bge-m3'][q], r)) };
+  };
   const report = buildReport({
     names: saved('names'),
     queries: saved('base-queries'),
-    scores: { ...local, 'd1-2b': relatedness(d1.runs), 'combined-d1': relatedness(d1.top20Runs, (q, r) => reranked(local['bge-m3'][q], r)) },
+    scores: { ...local, ...added('d1-base', 'd1-2b', 'combined-d1'), ...added('systemone-base', 'systemone', 'combined-systemone') },
     jev: { pricePerMillionInputTokens: 0, runs: saved('jev-base').runs },
     combine: { combined: { first: 'bge-m3', then: 'jev', top: 20 } },
   });
@@ -147,7 +150,7 @@ async function searchCharts() {
   };
   const ranked = [...SEARCH].sort(([a], [b]) => report.overall[b].rPrecision - report.overall[a].rPrecision);
   const kinds = { 'food name': 'Food name', ingredient: 'Ingredient', 'taste/temperature/method': 'Taste, cooking way', category: 'Kind of food', situation: 'Situation' };
-  const added = 'The two d1-2B methods were added after the first results were seen.';
+  const later = 'The d1-2B and OpenThai-SystemOne methods were added after the first results were seen.';
   const time = (file, size) => {
     const found = saved(file).sizes.find((s) => s.names === size);
     return found ? found.searches : null;
@@ -158,21 +161,27 @@ async function searchCharts() {
     return ms[Math.ceil(ms.length / 2) - 1];
   };
   const timed = { jev: 'growth-jev', combined: 'growth-combined', 'combined-d1': 'growth-d1-combined', 'd1-2b': 'growth-d1' };
+  // The first search of each of the 3 queries: OpenThai-SystemOne's server answers repeated ones faster, from a cache.
+  // After BGE-M3 the warm-up had already used the first query.
+  const firstSearches = (file, from) => {
+    const s = time(file, 85).slice(from, 3).map((x) => x.ms / 1000);
+    return `${Math.min(...s).toFixed(1)} to ${Math.max(...s).toFixed(1)} s`;
+  };
   return {
-    'search-overall-d1': columns({
-      width: 860,
+    'search-overall-added': columns({
+      width: 1180,
       title: 'Overall R-precision, 25 searches',
       groups: [{ bars: ranked.map(([arm, label, colour]) => ({ colour, label, value: report.overall[arm].rPrecision, ...own(arm) })) }],
-      notes: ["Black lines: 95% bootstrap CI of each method's own score. Higher is better.", 'Overlapping lines do not mean two methods are equal: use the CI of the difference.', added],
+      notes: ["Black lines: 95% bootstrap CI of each method's own score. Higher is better.", 'Overlapping lines do not mean two methods are equal: use the CI of the difference.', later],
     }),
-    'search-by-kind-d1': columns({
-      width: 1000,
+    'search-by-kind-added': columns({
+      width: 1240,
       title: 'R-precision by kind of search, 5 searches each (higher is better)',
       legendItems: SEARCH.map(([, name, colour]) => [name, colour]),
       groups: Object.entries(kinds).map(([type, label]) => ({ label, bars: SEARCH.map(([arm, , colour]) => ({ colour, value: report.types.find((t) => t.type === type).arms[arm].rPrecision })) })),
-      notes: ['Combined = BGE-M3 top 20, then Jev. Jev and Combined are the mean of 5 runs, the d1-2B methods of 3.', added],
+      notes: ['Combined = BGE-M3 top 20, then Jev. Jev and Combined are the mean of 5 runs, the d1-2B and OpenThai methods of 3.', later],
     }),
-    'search-latency-d1': times({
+    'search-latency-added': times({
       width: 1000,
       kicker: 'SEARCH SPEED',
       title: 'Median time per search',
@@ -180,7 +189,7 @@ async function searchCharts() {
       max: 1600,
       panels: [85, 1000, 10_000].map((size) => ({
         title: `${size.toLocaleString('en-US')} foods`,
-        bars: SEARCH.filter(([arm]) => arm !== 'bm25').map(([arm, name, colour]) => {
+        bars: SEARCH.filter(([arm]) => arm in timed || arm === 'bge-m3').map(([arm, name, colour]) => {
           const searches = arm === 'bge-m3' ? time('growth-local', size)['bge-m3'] : time(timed[arm], size);
           return { name, colour, ms: searches && p50(searches) };
         }),
@@ -189,6 +198,7 @@ async function searchCharts() {
         'Dashed line = 1 second, for reference, not a pass/fail target. 20 searches per test, timed from one Mac; larger menus repeat the same 85 foods.',
         "At 10,000 foods, 18 of Jev's 20 searches completed; 2 failed because of network problems.",
         'd1-2B ran on a company server (NVIDIA T4), on another day than Jev, and only on 85 foods. Its times include the network.',
+        `OpenThai-SystemOne is off this scale: a new search on 85 foods took ${firstSearches('growth-systemone', 0)} alone and ${firstSearches('growth-systemone-combined', 1)} after BGE-M3, on the Mac.`,
       ],
     }),
   };
