@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COMBINED_PROMPT } from '../lib/constants.ts';
 import { rebuildDb } from '../server/db.ts';
-import { chooseLabeller, handLabelProblems, labellerNames, savedFiles, textsHash, TYPHOON_PROMPTS, typhoonPrompts } from './labeller.ts';
+import { chooseLabeller, COMBINED_GRAMMAR, handLabelProblems, labellerNames, savedFiles, textsHash, TYPHOON_PROMPTS, typhoonPrompts } from './labeller.ts';
 import { QUESTIONS as WISESIGHT_QUESTIONS } from './wisesight.ts';
 
 const url = (path: string) => new URL(`../../${path}`, import.meta.url);
@@ -37,7 +37,8 @@ describe.skipIf(!made.length)("labellers' saved runs", () => {
     if (name === 'typhoon') expect(saved.prompts, `The prompts changed since the labels were made. ${rerun}`).toEqual(TYPHOON_PROMPTS);
     // The 30B gets the 4B's prompts, without the grammar it would ignore.
     if (name === 'typhoon-30b') expect(saved.prompts, `The prompts changed since the labels were made. ${rerun}`).toEqual(Object.fromEntries(Object.entries(TYPHOON_PROMPTS).map(([field, { prompt }]) => [field, { prompt }])));
-    if (name.endsWith('-combined')) expect(saved.prompts.combined.prompt, `The prompt changed since the labels were made. ${rerun}`).toBe(COMBINED_PROMPT);
+    if (name === 'typhoon-combined') expect(saved.prompts, `The prompt changed since the labels were made. ${rerun}`).toEqual({ combined: { prompt: COMBINED_PROMPT, grammar: COMBINED_GRAMMAR } });
+    if (name === 'typhoon-30b-combined') expect(saved.prompts, `The prompt changed since the labels were made. ${rerun}`).toEqual({ combined: { prompt: COMBINED_PROMPT } });
   });
 });
 

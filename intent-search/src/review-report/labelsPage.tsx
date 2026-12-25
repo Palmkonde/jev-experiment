@@ -88,8 +88,8 @@ export function LabelsPage() {
     runs: jsonApp<Runs>(`review-sentiment/${id}-label-runs.json`).runs.map((r) => ({ medianMsPerReview: r.medianMsPerReview!, invalid: r.invalid?.length ?? 0 })),
   });
   const prompted = [
-    { name: OTHER_NAMES.typhoon, answerKey: key, seven: promptRuns('typhoon'), combined: promptRuns('typhoon-combined') },
-    { name: OTHER_NAMES['typhoon-30b'], answerKey: key, seven: promptRuns('typhoon-30b'), combined: promptRuns('typhoon-30b-combined') },
+    { name: OTHER_NAMES.typhoon, seven: promptRuns('typhoon'), combined: promptRuns('typhoon-combined') },
+    { name: OTHER_NAMES['typhoon-30b'], seven: promptRuns('typhoon-30b'), combined: promptRuns('typhoon-30b-combined') },
   ];
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
   // A labeller qualifies when it beats the strongest simple method in the overall table, and in the pooled aspects table if it has one.
@@ -206,7 +206,7 @@ export function LabelsPage() {
         {(key.length * (1 + ASPECTS.length)).toLocaleString('en')} in each run: {runs30b.map((r) => `${r.invalid!.length} in run ${r.run}`).join(', ')}.
       </p>
 
-      <PromptComparison models={prompted} />
+      <PromptComparison answerKey={key} models={prompted} />
 
       <h2>Default labeller</h2>
       <p>
@@ -398,7 +398,7 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
 type Prompted = { labels: Labels[]; runs: { medianMsPerReview: number; invalid: number }[] };
 
 // The same model asked two ways (#56): one prompt a question, or all 7 questions in one prompt. Scored under key-only, from run 1.
-export function PromptComparison({ models }: { models: { name: string; answerKey: Labels[]; seven: Prompted; combined: Prompted }[] }) {
+export function PromptComparison({ answerKey, models }: { answerKey: Labels[]; models: { name: string; seven: Prompted; combined: Prompted }[] }) {
   return (
     <>
       <h2>Seven prompts or one combined prompt</h2>
@@ -411,7 +411,8 @@ export function PromptComparison({ models }: { models: { name: string; answerKey
         The difference is the combined prompt’s macro-F1 minus the seven prompts’, under key-only, from run 1, with a 95% paired-bootstrap interval. “Clearly”
         is used only where the interval does not include 0.
       </p>
-      {models.map(({ name, answerKey, seven, combined }) => {
+      {models.map(({ name, seven, combined }) => {
+        // `jev` names the labeller compared against: here, the seven prompts.
         const { tables } = score(answerKey, [], [{ name: 'seven', labels: seven.labels }, { name: 'combined', labels: combined.labels }], { jev: 'seven', labelSet: 'key-only' });
         return (
           <div className="scores" key={name}>

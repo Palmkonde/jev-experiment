@@ -182,6 +182,9 @@ export const LABEL_QUESTIONS: Record<string, Question> = {
   ...Object.fromEntries(ASPECTS.map((aspect) => [aspect, aspectQuestion(aspect)])),
 };
 
+// The order of the keys in the combined prompt's reply.
+export const COMBINED_FIELDS = [...ASPECTS, 'overall'] as const;
+
 // The same questions as one prompt for a model that writes text (#56): the shared parts once, the six aspects first and overall last.
 // Frozen before its first scored run too: never tune it against the answer key.
 export const COMBINED_PROMPT = `\`review\`:
@@ -201,4 +204,4 @@ Use one of these words only for each label:
 ${Object.entries(polarityCriteria).map(([answer, meaning]) => `${answer}: ${meaning}`).join('\n')}
 not_mentioned: Not mentioned: the text says nothing about this aspect. For the six aspects only, never for overall.
 
-Reply with one JSON object only, with no other text and no code fence. Its keys are, in this order: ${[...ASPECTS, 'overall'].join(', ')}. Each value is one of the words above.`;
+Reply with one JSON object only, with no other text and no code fence. Its keys are, in this order: ${COMBINED_FIELDS.join(', ')}. Each value is one of the words above.`;

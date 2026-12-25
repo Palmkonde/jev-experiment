@@ -2,7 +2,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { ASPECTS, COMBINED_PROMPT, LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS, NOT_MENTIONED, POLARITIES } from '../lib/constants.ts';
+import { COMBINED_FIELDS, COMBINED_PROMPT, LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS, NOT_MENTIONED, POLARITIES } from '../lib/constants.ts';
 import { askD1, D1_MODEL, d1Access } from '../lib/d1.ts';
 import { askJev } from '../lib/jev.ts';
 import { OLLAMA_URL, SYSTEMONE_MODEL } from '../lib/systemone.ts';
@@ -169,7 +169,7 @@ const sevenPrompts = (name: string, questions: Record<string, Question>): Asked 
 
 // All 7 labels in one reply. The grammar allows one JSON object, with its keys in the prompt's order.
 const quoted = (words: readonly string[]) => words.map((w) => `"${w}"`).join(' | ');
-const COMBINED_GRAMMAR = `root ::= "{" ${[...ASPECTS.map((a) => [a, 'aspect']), ['overall', 'polarity']].map(([field, rule]) => `"\\"${field}\\": \\"" ${rule} "\\""`).join(' ", " ')} "}"
+export const COMBINED_GRAMMAR = `root ::= "{" ${COMBINED_FIELDS.map((field) => `"\\"${field}\\": \\"" ${field === 'overall' ? 'polarity' : 'aspect'} "\\""`).join(' ", " ')} "}"
 polarity ::= ${quoted(POLARITIES)}
 aspect ::= polarity | "${NOT_MENTIONED}"`;
 
@@ -186,7 +186,7 @@ function combinedPrompt(name: string, questions: Record<string, Question>): Aske
       } catch {
         // Not JSON: every field is invalid.
       }
-      return [...ASPECTS, 'overall'].map((field) => labelOf(field, answers?.[field], Object.keys(questions[field]!.criteria), reply));
+      return COMBINED_FIELDS.map((field) => labelOf(field, answers?.[field], Object.keys(questions[field]!.criteria), reply));
     },
   };
 }

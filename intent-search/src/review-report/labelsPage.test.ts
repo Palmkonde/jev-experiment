@@ -217,10 +217,10 @@ describe('labels page, from the saved files', () => {
 describe('seven prompts against the combined prompt', () => {
   const run = (medianMsPerReview: number, invalid: number) => ({ medianMsPerReview, invalid });
   const models = [
-    { name: 'Small', answerKey: key, seven: { labels: alwaysPositive, runs: [run(8600, 0), run(8700, 0)] }, combined: { labels: key, runs: [run(4000, 0), run(4100, 0)] } },
-    { name: 'Big', answerKey: key, seven: { labels: key, runs: [run(1000, 1), run(5000, 2)] }, combined: { labels: key, runs: [run(1500, 7), run(900, 0)] } },
+    { name: 'Small', seven: { labels: alwaysPositive, runs: [run(8600, 0), run(8700, 0)] }, combined: { labels: key, runs: [run(4000, 0), run(4100, 0)] } },
+    { name: 'Big', seven: { labels: key, runs: [run(1000, 1), run(5000, 2)] }, combined: { labels: key, runs: [run(1500, 7), run(900, 0)] } },
   ];
-  const page = text(createElement(PromptComparison, { models }));
+  const page = text(createElement(PromptComparison, { answerKey: key, models }));
 
   it('gives, for each model and table, both scores and the paired difference from the seven prompts', () => {
     // Always positive scores 0.33 on a half-and-half key; the combined prompt is exact, so it is up by 0.67.
