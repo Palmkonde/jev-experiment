@@ -18,8 +18,14 @@ type Runs = { runs: { run: number; labels?: Labels[]; invalid?: unknown[]; media
 type Wisesight = { dataset: string; split: string; revision: string; model: string; rows: number; dropped: number; key: Polarity[]; wordList: Polarity[]; jev: Polarity[]; compared?: Record<string, WisesightRun> };
 // In the order of the columns.
 const WISESIGHT_NAMES = { systemone: 'SystemOne', wangchanberta: 'WangchanBERTa', typhoon: 'Typhoon 2.5 4B' };
-// Every labeller compared with Jev on the invented reviews. The 30B and d1-2B did not run on wisesight.
-const OTHER_NAMES = { ...WISESIGHT_NAMES, 'typhoon-30b': 'Typhoon 2.5 30B', 'd1-2b': 'd1-2B' };
+// Every labeller compared with Jev on the invented reviews. Those added here did not run on wisesight.
+const OTHER_NAMES = {
+  ...WISESIGHT_NAMES,
+  'typhoon-30b': 'Typhoon 2.5 30B',
+  'd1-2b': 'd1-2B',
+  'typhoon-combined': 'Typhoon 2.5 4B, combined prompt',
+  'typhoon-30b-combined': 'Typhoon 2.5 30B, combined prompt',
+};
 // What the WangchanBERTa checkpoint's card reports on wisesight, over four classes (question too).
 const CARD_MACRO_F1 = 0.645;
 // The setup check (#29), as printed by review-sentiment/wisesight-four-class.js on 2026-12-17.
@@ -74,9 +80,17 @@ export function LabelsPage() {
     timed('Jev', jev as unknown as Timed),
     ...Object.entries(OTHER_NAMES).map(([id, name]) => timed(name, jsonApp<Timed>(`review-sentiment/${id}-labels.json`))),
   );
-  speed[OTHER_NAMES['typhoon-30b']]!.costNote = 'free API';
+  for (const id of ['typhoon-30b', 'typhoon-30b-combined'] as const) speed[OTHER_NAMES[id]]!.costNote = 'free API';
   speed[OTHER_NAMES['d1-2b']]!.costNote = 'server cost not included';
   const { runs: runs30b } = jsonApp<Runs>('review-sentiment/typhoon-30b-label-runs.json');
+  const promptRuns = (id: keyof typeof OTHER_NAMES) => ({
+    labels: others.find((o) => o.name === OTHER_NAMES[id])!.labels,
+    runs: jsonApp<Runs>(`review-sentiment/${id}-label-runs.json`).runs.map((r) => ({ medianMsPerReview: r.medianMsPerReview!, invalid: r.invalid?.length ?? 0 })),
+  });
+  const prompted = [
+    { name: OTHER_NAMES.typhoon, answerKey: key, seven: promptRuns('typhoon'), combined: promptRuns('typhoon-combined') },
+    { name: OTHER_NAMES['typhoon-30b'], answerKey: key, seven: promptRuns('typhoon-30b'), combined: promptRuns('typhoon-30b-combined') },
+  ];
   const { tables: comparison } = score(key, floors, compared, { jev: 'Jev', labelSet: 'key-only' });
   // A labeller qualifies when it beats the strongest simple method in the overall table, and in the pooled aspects table if it has one.
   const beats = (field: string, name: string) => comparison.find((t) => t.field === field)!.methods.find((m) => m.name === name)?.verdict?.beats;
@@ -138,8 +152,9 @@ export function LabelsPage() {
         </li>
       </ul>
       <p>
-        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B, Typhoon 2.5 30B, d1-2B and WangchanBERTa) are compared with Jev in the table of verdicts below. The sanity
-        check at the end runs them on public data too, except Typhoon 2.5 30B and d1-2B.
+        The other labellers (OpenThai-SystemOne, Typhoon 2.5 4B, Typhoon 2.5 30B, d1-2B, WangchanBERTa, and both Typhoon models again with one combined
+        prompt) are compared with Jev in the table of verdicts below. The sanity check at the end runs them on public data too, except Typhoon 2.5 30B, d1-2B
+        and the two with the combined prompt.
       </p>
 
       <h2>Macro-F1</h2>
@@ -187,9 +202,11 @@ export function LabelsPage() {
         another day than Jev.
       </p>
       <p>
-        A reply that is not one of the allowed answers is invalid and counts as wrong. Invalid replies, out of{' '}
+        A reply that is not one of the allowed answers is invalid and counts as wrong. Invalid replies of Typhoon 2.5 30B with seven prompts, out of{' '}
         {(key.length * (1 + ASPECTS.length)).toLocaleString('en')} in each run: {runs30b.map((r) => `${r.invalid!.length} in run ${r.run}`).join(', ')}.
       </p>
+
+      <PromptComparison models={prompted} />
 
       <h2>Default labeller</h2>
       <p>
@@ -199,7 +216,8 @@ export function LabelsPage() {
       <p>
         A labeller qualifies only if it is clearly above the strongest simple method in the overall table and in the pooled aspects table, those it has: the
         95% interval of the difference is above 0 and no polarity is clearly worse. Labellers that qualify and show no clear difference from the best one are
-        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen, and Typhoon 2.5 30B and d1-2B were added after the first scores were seen. The reviews are invented
+        a close call, settled by cost per 1,000 reviews and then median time per review. This rule was fixed after the scores were seen, and Typhoon 2.5 30B, d1-2B and the two
+        labellers with the combined prompt were added after the first scores were seen. The reviews are invented
         and the key is ours.
       </p>
 
@@ -370,6 +388,71 @@ export function Comparison({ tables, speed }: { tables: Table[]; speed: Speed })
                 <td>{per1000(speed[name]?.costPerReview)}{speed[name]?.costNote && ` (${speed[name].costNote})`}</td>
               </tr>
             ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+type Prompted = { labels: Labels[]; runs: { medianMsPerReview: number; invalid: number }[] };
+
+// The same model asked two ways (#56): one prompt a question, or all 7 questions in one prompt. Scored under key-only, from run 1.
+export function PromptComparison({ models }: { models: { name: string; answerKey: Labels[]; seven: Prompted; combined: Prompted }[] }) {
+  return (
+    <>
+      <h2>Seven prompts or one combined prompt</h2>
+      <p>
+        Both Typhoon models were first asked one question at a time: 7 prompts a review. Here one combined prompt asks for all 7 labels at once. It keeps the
+        wording of the frozen questions, says their shared rules once, and wants one JSON object back: the six aspects first, the overall polarity last. Both
+        models got the same text. It was written once and frozen before its first scored run.
+      </p>
+      <p>
+        The difference is the combined prompt’s macro-F1 minus the seven prompts’, under key-only, from run 1, with a 95% paired-bootstrap interval. “Clearly”
+        is used only where the interval does not include 0.
+      </p>
+      {models.map(({ name, answerKey, seven, combined }) => {
+        const { tables } = score(answerKey, [], [{ name: 'seven', labels: seven.labels }, { name: 'combined', labels: combined.labels }], { jev: 'seven', labelSet: 'key-only' });
+        return (
+          <div className="scores" key={name}>
+            <table>
+              <Head columns={[name, 'Seven prompts', 'Combined prompt', 'Difference (95% interval)', 'Result']} />
+              <tbody>
+                {tables.map(({ field, methods: [before, after] }) => {
+                  const { low, high, outcome, worseRecall } = after!.vsJev!;
+                  return (
+                    <tr key={field}>
+                      <th scope="row">{displayName(field)}</th>
+                      <td>{twoDecimals(before!.macroF1)}</td>
+                      <td>{twoDecimals(after!.macroF1)}</td>
+                      <td>{twoDecimals(after!.macroF1 - before!.macroF1)} ({twoDecimals(low)} to {twoDecimals(high)})</td>
+                      <td>{outcome}{worseRecall.length > 0 && `; clearly worse at finding ${worseRecall.join(' and ')}`}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
+      <p>
+        Time and invalid replies, run by run. The 4B is held to the allowed answers by a grammar, so it cannot give an invalid reply. The 30B is not, so its
+        replies are checked: a missing key or an answer off the list makes that field invalid, and a reply that is not JSON makes all 7 invalid. The 30B’s
+        time also moves with the load on its server.
+      </p>
+      <div className="scores">
+        <table>
+          <Head columns={['Labeller', 'Median time per review, each run', 'Invalid replies, each run']} />
+          <tbody>
+            {models.flatMap(({ name, seven, combined }) =>
+              ([['seven prompts', seven], ['combined prompt', combined]] as const).map(([prompt, { runs }]) => (
+                <tr key={`${name} ${prompt}`}>
+                  <th scope="row">{name}, {prompt}</th>
+                  <td>{runs.map((r) => time(r.medianMsPerReview)).join(', ')}</td>
+                  <td>{runs.map((r) => r.invalid).join(', ')}</td>
+                </tr>
+              )),
+            )}
           </tbody>
         </table>
       </div>

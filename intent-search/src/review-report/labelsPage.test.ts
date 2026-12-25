@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Comparison, LabelSetRules, LabelsPage, UnderCutFields, Verdict, WhereTheyFail } from './labelsPage.tsx';
+import { Comparison, LabelSetRules, LabelsPage, PromptComparison, UnderCutFields, Verdict, WhereTheyFail } from './labelsPage.tsx';
 import { ASPECTS } from '../lib/constants.ts';
 import { score, type Labels } from './scoring.ts';
 
@@ -156,13 +156,13 @@ describe('labels page, from the saved files', () => {
     expect(page).toContain('The key is unchecked');
     expect(page).not.toMatch(/self.?relabel|kappa of/i);
     expect(page).toContain('compared with Jev in the table of verdicts below');
-    // Where each labeller fails: a run table row for all six, three runs each.
-    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B', 'Typhoon 2.5 30B', 'd1-2B']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
-    // The saved runs of the other labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon 4B, Typhoon 30B, d1-2B), WangchanBERTa with no aspect scores.
-    expect(page).toMatch(/Overall( \d\.\d\d){12}/);
-    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – –( \d\.\d\d){6}/);
-    // The summary has a row for each of the six labellers, with a time and cost for each.
-    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 30B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(free API\) d1-2B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(server cost not included\)/);
+    // Where each labeller fails: a run table row for every labeller, three runs each.
+    for (const name of ['Jev', 'SystemOne', 'WangchanBERTa', 'Typhoon 2.5 4B', 'Typhoon 2.5 30B', 'd1-2B', 'Typhoon 2.5 4B, combined prompt', 'Typhoon 2.5 30B, combined prompt']) expect(page).toMatch(new RegExp(`${name} (\\d\\.\\d\\d ){3}\\d\\.\\d\\d`));
+    // The saved runs of the other labellers are in the rule table: a column pair each (Jev, SystemOne, WangchanBERTa, Typhoon 4B, Typhoon 30B, d1-2B, then the 4B and 30B with the combined prompt), WangchanBERTa with no aspect scores.
+    expect(page).toMatch(/Overall( \d\.\d\d){16}/);
+    expect(page).toMatch(/Taste \d\.\d\d \d\.\d\d \d\.\d\d \d\.\d\d – –( \d\.\d\d){10}/);
+    // The summary has a row for each of the eight labellers, with a time and cost for each.
+    expect(page).toMatch(/Jev \d\.\d\d \d\.\d\d \d+ ms \$0\.12 SystemOne \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 WangchanBERTa \d\.\d\d – [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 4B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 Typhoon 2\.5 30B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(free API\) d1-2B \d\.\d\d \d\.\d\d [\d.]+ (ms|s) \$0\.00 \(server cost not included\) Typhoon 2\.5 4B, combined prompt \d\.\d\d \d\.\d\d 3\.7 s \$0\.00 Typhoon 2\.5 30B, combined prompt \d\.\d\d \d\.\d\d 1\.6 s \$0\.00 \(free API\)/);
     expect(page).toMatch(/WangchanBERTa cannot say mixed/);
     // The page names a Default labeller, or says none qualifies, with the rule.
     expect(page).toMatch(/Default labeller (\S+( \S+)? is the Default labeller|No Default labeller: none qualifies)/);
@@ -172,22 +172,30 @@ describe('labels page, from the saved files', () => {
   it('says where d1-2B ran and that it was added later, and leaves it out of the public data', () => {
     expect(page).toContain('d1-2B-Q4_K_M.gguf');
     expect(page).toContain('company server with an NVIDIA T4');
-    expect(page).toContain('Typhoon 2.5 30B and d1-2B were added after the first scores were seen');
+    expect(page).toContain('Typhoon 2.5 30B, d1-2B and the two labellers with the combined prompt were added after the first scores were seen');
     expect(page.slice(page.indexOf('Sanity check on public data'))).not.toContain('d1-2B');
-    expect(page).toContain('runs them on public data too, except Typhoon 2.5 30B and d1-2B');
+    expect(page).toContain('runs them on public data too, except Typhoon 2.5 30B, d1-2B and the two with the combined prompt');
+  });
+
+  it('compares the seven prompts with the combined prompt for both Typhoon models, from the saved runs', () => {
+    const section = page.slice(page.indexOf('Seven prompts or one combined prompt'), page.indexOf('Default labeller', page.indexOf('Seven prompts or one combined prompt')));
+    expect(section).toContain('All six aspects pooled 0.59 0.67 0.07 (0.01 to 0.15) clearly better');
+    expect(section).toContain('All six aspects pooled 0.68 0.75 0.06 (-0.02 to 0.14) no clear difference; clearly worse at finding positive');
+    expect(section).toContain('Typhoon 2.5 4B, combined prompt 3.7 s, 3.7 s, 3.7 s 0, 0, 0');
+    expect(section).toContain('Typhoon 2.5 30B, combined prompt 1.6 s, 1.6 s, 1.5 s 0, 0, 0');
   });
 
   describe('Typhoon 2.5 30B', () => {
     const section = (from: string, to: string) => page.slice(page.indexOf(from), page.indexOf(to, page.indexOf(from)));
 
     it('has its place in the comparison and in the failure tables', () => {
-      expect(section('Each labeller against Jev', 'Summary Quality')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Overall');
-      expect(section('By field', 'By case type')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Overall');
-      expect(section('By case type', 'Run to run')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Negation');
+      expect(section('Each labeller against Jev', 'Summary Quality')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Typhoon 2.5 4B, combined prompt Typhoon 2.5 30B, combined prompt Overall');
+      expect(section('By field', 'By case type')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Typhoon 2.5 4B, combined prompt Typhoon 2.5 30B, combined prompt Overall');
+      expect(section('By case type', 'Run to run')).toContain('Typhoon 2.5 4B Typhoon 2.5 30B d1-2B Typhoon 2.5 4B, combined prompt Typhoon 2.5 30B, combined prompt Negation');
     });
 
     it('shows how many replies were invalid in each run', () => {
-      expect(page).toContain('Invalid replies, out of 1,085 in each run: 1 in run 1, 1 in run 2, 2 in run 3');
+      expect(page).toContain('Invalid replies of Typhoon 2.5 30B with seven prompts, out of 1,085 in each run: 1 in run 1, 1 in run 2, 2 in run 3');
     });
 
     it('says what differs from the 4B, beside the summary', () => {
@@ -196,13 +204,35 @@ describe('labels page, from the saved files', () => {
     });
 
     it('says in the Default labeller section that it was added after the first scores were seen', () => {
-      expect(section('Default labeller', 'Where each labeller fails')).toContain('Typhoon 2.5 30B and d1-2B were added after the first scores were seen');
+      expect(section('Default labeller', 'Where each labeller fails')).toContain('Typhoon 2.5 30B, d1-2B and the two labellers with the combined prompt were added after the first scores were seen');
     });
 
     it('is not in the wisesight section', () => {
       expect(page.slice(page.indexOf('Sanity check on public data'))).not.toContain('30B');
     expect(page).toContain('runs them on public data too, except Typhoon 2.5 30B');
     });
+  });
+});
+
+describe('seven prompts against the combined prompt', () => {
+  const run = (medianMsPerReview: number, invalid: number) => ({ medianMsPerReview, invalid });
+  const models = [
+    { name: 'Small', answerKey: key, seven: { labels: alwaysPositive, runs: [run(8600, 0), run(8700, 0)] }, combined: { labels: key, runs: [run(4000, 0), run(4100, 0)] } },
+    { name: 'Big', answerKey: key, seven: { labels: key, runs: [run(1000, 1), run(5000, 2)] }, combined: { labels: key, runs: [run(1500, 7), run(900, 0)] } },
+  ];
+  const page = text(createElement(PromptComparison, { models }));
+
+  it('gives, for each model and table, both scores and the paired difference from the seven prompts', () => {
+    // Always positive scores 0.33 on a half-and-half key; the combined prompt is exact, so it is up by 0.67.
+    expect(page).toMatch(/Small Seven prompts Combined prompt Difference \(95% interval\) Result Overall 0\.33 1\.00 0\.67 \(0\.\d\d to 0\.\d\d\) clearly better/);
+    expect(page).toMatch(/Big Seven prompts .*? Overall 1\.00 1\.00 0\.00 \(0\.00 to 0\.00\) no clear difference/);
+    expect(page.match(/All six aspects pooled/g)).toHaveLength(2);
+  });
+
+  it('shows the time per review and the invalid replies of every run', () => {
+    expect(page).toContain('Small, seven prompts 8.6 s, 8.7 s 0, 0');
+    expect(page).toContain('Small, combined prompt 4.0 s, 4.1 s 0, 0');
+    expect(page).toContain('Big, combined prompt 1.5 s, 900 ms 7, 0');
   });
 });
 

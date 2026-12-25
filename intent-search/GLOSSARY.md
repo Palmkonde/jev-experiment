@@ -220,7 +220,7 @@ What most of a **Restaurant**'s reviews agree on about one **Aspect**, worked ou
 _Avoid_: key point, highlight, topic
 
 **Labeller**:
-A method that gives a **Review** its overall **Polarity** and one polarity for each **Aspect**, such as Jev, a word list or a model. A person's labels are the **Answer key**, not a labeller's. A review is not a **Query**, so a labeller is not a **Parser**.
+A method that gives a **Review** its overall **Polarity** and one polarity for each **Aspect**, such as Jev, a word list or a model. A person's labels are the **Answer key**, not a labeller's. A review is not a **Query**, so a labeller is not a **Parser**. The same model with a different prompt is a different labeller: Typhoon asked one question at a time and Typhoon asked all 7 at once are two.
 _Avoid_: parser (for reviews), classifier, annotator
 
 **Default labeller**:
