@@ -71,11 +71,9 @@ class OrderEffect(m.Scene):
         idea = label("A model should score the food, not its place in the list.", 28, MUTED)
         test = label("Our test: send the same 20 foods again, in reverse order.", 28, MUTED)
         text = m.VGroup(title, idea, test).arrange(m.DOWN, buff=0.45)
-        self.play(m.FadeIn(title))
-        self.play(m.FadeIn(idea))
-        self.wait(1.5)
-        self.play(m.FadeIn(test))
-        self.wait(2.5)
+        # There from the first frame: Lark shows that frame as the video's preview.
+        self.add(text)
+        self.wait(7)
         self.play(m.FadeOut(text))
 
     def one_search(self):
