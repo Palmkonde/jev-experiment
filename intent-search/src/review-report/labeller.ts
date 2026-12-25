@@ -2,7 +2,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS } from '../lib/constants.ts';
+import { ASPECTS, COMBINED_PROMPT, LABEL_CUT, LABEL_MODEL, LABEL_QUESTIONS, NOT_MENTIONED, POLARITIES } from '../lib/constants.ts';
 import { askD1, D1_MODEL, d1Access } from '../lib/d1.ts';
 import { askJev } from '../lib/jev.ts';
 import { OLLAMA_URL, SYSTEMONE_MODEL } from '../lib/systemone.ts';
@@ -150,11 +150,51 @@ export const typhoonPrompts = (questions: Record<string, Question>) =>
 // The review labeller's. Frozen: saved with every run.
 export const TYPHOON_PROMPTS = typhoonPrompts(LABEL_QUESTIONS);
 
-function typhoon(questions: Record<string, Question>): Labeller {
-  const prompts = typhoonPrompts(questions);
+// What a Typhoon labeller asks about a text: its prompts, one request each, and how to read each one's reply.
+type Asked = { name: string; prompts: Record<string, { prompt: string; grammar: string }>; maxTokens: number; read: (prompt: string, reply: string) => LabelledFields };
+
+// An answer off the list is a result, not a failure: the label is invalid, with the whole reply kept.
+const labelOf = (field: string, answer: unknown, allowed: readonly string[], reply: string): LabelledFields[number] => {
+  const label = typeof answer === 'string' ? answer.trim() : '';
+  return { field: field as Field, ...(allowed.includes(label) ? { label: label as Label } : { label: 'invalid', reply }) };
+};
+
+// One prompt a question.
+const sevenPrompts = (name: string, questions: Record<string, Question>): Asked => ({
+  name,
+  prompts: typhoonPrompts(questions),
+  maxTokens: 16,
+  read: (field, reply) => [labelOf(field, reply, Object.keys(questions[field]!.criteria), reply)],
+});
+
+// All 7 labels in one reply. The grammar allows one JSON object, with its keys in the prompt's order.
+const quoted = (words: readonly string[]) => words.map((w) => `"${w}"`).join(' | ');
+const COMBINED_GRAMMAR = `root ::= "{" ${[...ASPECTS.map((a) => [a, 'aspect']), ['overall', 'polarity']].map(([field, rule]) => `"\\"${field}\\": \\"" ${rule} "\\""`).join(' ", " ')} "}"
+polarity ::= ${quoted(POLARITIES)}
+aspect ::= polarity | "${NOT_MENTIONED}"`;
+
+function combinedPrompt(name: string, questions: Record<string, Question>): Asked {
+  if (questions !== LABEL_QUESTIONS) throw new Error(`${name} asks the frozen questions only`);
+  return {
+    name,
+    prompts: { combined: { prompt: COMBINED_PROMPT, grammar: COMBINED_GRAMMAR } },
+    maxTokens: 256,
+    read: (_, reply) => {
+      let answers: any;
+      try {
+        answers = JSON.parse(reply);
+      } catch {
+        // Not JSON: every field is invalid.
+      }
+      return [...ASPECTS, 'overall'].map((field) => labelOf(field, answers?.[field], Object.keys(questions[field]!.criteria), reply));
+    },
+  };
+}
+
+function typhoon({ name, prompts, maxTokens, read }: Asked): Labeller {
   let server: ChildProcess | undefined;
   return {
-    name: 'typhoon',
+    name,
     model: TYPHOON_MODEL,
     load: async () => {
       const healthy = () => llama('/health').then(() => true, () => false);
@@ -179,22 +219,25 @@ function typhoon(questions: Record<string, Question>): Labeller {
       return { loadMs, memoryBytes, quantization: 'Q4_K_M', digest, from: TYPHOON_MODEL, runtime: `llama.cpp ${build_info}`, prompts };
     },
     close: () => void server?.kill(),
-    // One request a question. It runs here, so a call costs nothing.
+    // One request a prompt. It runs here, so a call costs nothing.
     ask: async (text) => {
       const fields: LabelledFields = [];
-      for (const [field, { prompt, grammar }] of Object.entries(prompts)) {
+      for (const [asked, { prompt, grammar }] of Object.entries(prompts)) {
         const response = await llama('/v1/chat/completions', {
           // A function, so that a $ in a review is not read as a replacement pattern.
           messages: [{ role: 'user', content: prompt.replace('{review}', () => text) }],
           grammar,
           temperature: 0,
-          max_tokens: 16,
+          max_tokens: maxTokens,
           cache_prompt: false,
         });
         checkModel(TYPHOON_MODEL, response.model);
-        const label = response.choices?.[0]?.message?.content;
-        if (!Object.hasOwn(questions[field]!.criteria, label)) throw new Error(`Typhoon's response has no ${field} label: ${JSON.stringify(label)}`);
-        fields.push({ field: field as Field, label });
+        const reply = response.choices?.[0]?.message?.content;
+        const got = read(asked, reply);
+        // The grammar holds it to the allowed answers, so another reply is a broken setup.
+        const bad = got.find((f) => f.label === 'invalid');
+        if (bad) throw new Error(`Typhoon's response has no ${bad.field} label: ${JSON.stringify(reply)}`);
+        fields.push(...got);
       }
       return { fields, costUsd: 0 };
     },
@@ -202,8 +245,8 @@ function typhoon(questions: Record<string, Question>): Labeller {
 }
 
 // The 4B's frozen prompts, word for word. The API ignores a grammar, so none is sent.
-function typhoon30b(apiKey: string | undefined, questions: Record<string, Question>): Labeller {
-  const prompts = Object.fromEntries(Object.entries(typhoonPrompts(questions)).map(([field, { prompt }]) => [field, { prompt }]));
+function typhoon30b(apiKey: string | undefined, { name, prompts: held, maxTokens, read }: Asked): Labeller {
+  const prompts = Object.fromEntries(Object.entries(held).map(([asked, { prompt }]) => [asked, { prompt }]));
   let nextStart = 0;
   // Resolves when the next request may start.
   const turn = () => {
@@ -217,7 +260,7 @@ function typhoon30b(apiKey: string | undefined, questions: Record<string, Questi
       const res = await fetch(TYPHOON_30B_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({ model: TYPHOON_30B_MODEL, messages: [{ role: 'user', content }], temperature: 0, max_tokens: 16 }),
+        body: JSON.stringify({ model: TYPHOON_30B_MODEL, messages: [{ role: 'user', content }], temperature: 0, max_tokens: maxTokens }),
         signal: AbortSignal.timeout(TYPHOON_30B_TIMEOUT_MS),
       });
       if (res.ok) return { body: await res.json() };
@@ -227,7 +270,7 @@ function typhoon30b(apiKey: string | undefined, questions: Record<string, Questi
     }
   };
   // ms is the time of the requests, failed ones too, without the waits between them.
-  const askOne = async (field: string, content: string) => {
+  const askOne = async (asked: string, content: string) => {
     let ms = 0;
     for (let tries = 0; ; tries++) {
       await turn();
@@ -237,11 +280,9 @@ function typhoon30b(apiKey: string | undefined, questions: Record<string, Questi
       if ('body' in got) {
         checkModel(TYPHOON_30B_MODEL, got.body.model);
         const reply = got.body.choices?.[0]?.message?.content;
-        if (typeof reply !== 'string') throw new Error(`Typhoon's response has no ${field} reply`);
-        const label = reply.trim();
-        // Nothing holds the model to the allowed answers, so another reply is a result, not a failure.
-        const answer = Object.hasOwn(questions[field]!.criteria, label) ? { label: label as Label } : { label: 'invalid' as const, reply };
-        return { field: field as Field, ...answer, ms };
+        if (typeof reply !== 'string') throw new Error(`Typhoon's response has no ${asked} reply`);
+        // Nothing holds the model to the allowed answers, so another reply is saved as invalid.
+        return { fields: read(asked, reply), ms };
       }
       const wait = TYPHOON_30B_WAITS_MS[tries];
       if (!got.again || wait === undefined) throw new Error(got.problem);
@@ -249,16 +290,16 @@ function typhoon30b(apiKey: string | undefined, questions: Record<string, Questi
     }
   };
   return {
-    name: 'typhoon-30b',
+    name,
     model: TYPHOON_30B_MODEL,
     load: async () => {
       if (!apiKey?.trim()) throw new Error('Typhoon 2.5 30B needs an API key: set TYPHOON in intent-search/.env');
       return { prompts };
     },
-    // One request a question, all of a review's together, so the review takes as long as its slowest one. The free API costs nothing.
+    // One request a prompt, all of a review's together, so the review takes as long as its slowest one. The free API costs nothing.
     ask: async (text) => {
-      const answers = await Promise.all(Object.entries(prompts).map(([field, { prompt }]) => askOne(field, prompt.replace('{review}', () => text))));
-      return { fields: answers.map(({ ms, ...answer }) => answer), costUsd: 0, ms: Math.max(...answers.map((a) => a.ms)) };
+      const answers = await Promise.all(Object.entries(prompts).map(([asked, { prompt }]) => askOne(asked, prompt.replace('{review}', () => text))));
+      return { fields: answers.flatMap((a) => a.fields), costUsd: 0, ms: Math.max(...answers.map((a) => a.ms)) };
     },
   };
 }
@@ -295,8 +336,11 @@ const labellers: Record<string, (apiKey: string | undefined, questions: Record<s
     ask: async (text) => ({ fields: fieldsOf(await askD1({ state: { review: text }, questions }), D1_MODEL, questions, 'd1-2B'), costUsd: 0 }),
   }),
   // An SLM + guard: a model that writes text, held to the allowed answers. Its labels have no probabilities.
-  typhoon: (_apiKey, questions) => typhoon(questions),
-  'typhoon-30b': typhoon30b,
+  typhoon: (_apiKey, questions) => typhoon(sevenPrompts('typhoon', questions)),
+  'typhoon-30b': (apiKey, questions) => typhoon30b(apiKey, sevenPrompts('typhoon-30b', questions)),
+  // The same two models with all 7 questions in one prompt (#56).
+  'typhoon-combined': (_apiKey, questions) => typhoon(combinedPrompt('typhoon-combined', questions)),
+  'typhoon-30b-combined': (apiKey, questions) => typhoon30b(apiKey, combinedPrompt('typhoon-30b-combined', questions)),
   // A fine-tuned sentiment model, which takes no questions: it gives the overall polarity only. It runs here too.
   wangchanberta: () => ({
     name: 'wangchanberta',

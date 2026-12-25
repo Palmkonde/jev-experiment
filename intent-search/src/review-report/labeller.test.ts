@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LABEL_QUESTIONS } from '../lib/constants.ts';
+import { COMBINED_PROMPT, LABEL_QUESTIONS } from '../lib/constants.ts';
 import { chooseLabeller, labelJob, savedFiles, TYPHOON_PROMPTS, type Labeller } from './labeller.ts';
 import type { Labels } from './scoring.ts';
 
@@ -446,6 +446,98 @@ describe('Typhoon 2.5 30B, through the hosted API', () => {
     cannedApi();
     await expect(run('')).rejects.toThrow(/TYPHOON/);
     expect(requests).toEqual([]);
+  });
+});
+
+describe('the combined prompt: all 7 labels in one request', () => {
+  const MODEL_4B = 'typhoon-ai/typhoon2.5-qwen3-4b-gguf@386874d02430a544367cb0878687f8983751bbd2/typhoon2.5-qwen3-4b-q4_k_m.gguf';
+  const MODEL_30B = 'typhoon-v2.5-30b-a3b-instruct';
+  const right = { taste: 'positive', delivery_speed: 'not_mentioned', packaging: 'mixed', price: 'neutral', portion: 'negative', order_accuracy: 'not_mentioned', overall: 'mixed' };
+  let requests: any[] = [];
+  // Either model's server, answering every request with `content`.
+  function canned(model: string, content: string) {
+    requests = [];
+    let up = false;
+    processes.spawn.mockReset().mockImplementation(() => ((up = true), { pid: 42, exitCode: null, kill: vi.fn(), on: vi.fn() }));
+    processes.execFileSync.mockReset().mockImplementation((command: string) => (command === 'ps' ? ' 2000\n' : 'b365302922688f3a3c9ac8e3c00ab97a152cac0cdbf4eb5a734ecb483ae3e511  model.gguf\n'));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const reply = (b: unknown) => new Response(JSON.stringify(b));
+      if (url.endsWith('/health') && !up) throw new TypeError('fetch failed');
+      if (url.endsWith('/health')) return reply({ status: 'ok' });
+      if (url.endsWith('/props')) return reply({ build_info: 'b12977' });
+      requests.push(JSON.parse(init!.body as string));
+      return reply({ model, choices: [{ message: { content } }] });
+    });
+  }
+  async function run30b(content: string) {
+    canned(MODEL_30B, content);
+    vi.useFakeTimers();
+    const job = labelJob(reviews, null, chooseLabeller('typhoon-30b-combined', 'dummy'));
+    await vi.runAllTimersAsync();
+    return job;
+  }
+  const run4b = (content = JSON.stringify(right)) => {
+    canned(MODEL_4B, content);
+    return labelJob(reviews, null, chooseLabeller('typhoon-combined', undefined));
+  };
+
+  it('keeps the wording of the frozen questions, says the shared rules once, and asks for overall last', () => {
+    const count = (part: string) => COMBINED_PROMPT.split(part).length - 1;
+    // What differs between the frozen questions is all there; what they share is there once.
+    for (const [field, question] of Object.entries(LABEL_QUESTIONS)) {
+      const instructions = question.instructions as string, { criteria } = question;
+      expect(count(instructions.slice(instructions.indexOf('Rules:'))), field).toBe(1);
+      if (field !== 'overall') expect(count(instructions.split('\n')[0]!.split('? ')[1]!), field).toBe(1);
+      for (const answer of ['positive', 'neutral', 'negative', 'mixed']) expect(count(`${answer}: ${criteria[answer]}`)).toBe(1);
+    }
+    expect(count('Everything it says counts, including things such as the shop\'s service.')).toBe(1);
+    expect(count('Do not guess from the overall feeling: "Loved it!" says nothing about any aspect.')).toBe(1);
+    expect(count('{review}')).toBe(1);
+    expect(COMBINED_PROMPT).toContain('taste, delivery_speed, packaging, price, portion, order_accuracy, overall');
+  });
+
+  it('sends both models the same text, one request a review, at temperature 0, and saves the prompt', async () => {
+    const content = COMBINED_PROMPT.replace('{review}', reviews[0]!.text);
+    const of4b = await run4b();
+    expect(requests).toHaveLength(3 * reviews.length);
+    expect(requests[0]).toMatchObject({ temperature: 0, messages: [{ role: 'user', content }] });
+    expect(of4b.labelsFile).toMatchObject({ labeller: 'typhoon-combined', model: MODEL_4B, prompts: { combined: { prompt: COMBINED_PROMPT, grammar: requests[0].grammar } } });
+    const of30b = await run30b(JSON.stringify(right));
+    expect(requests).toHaveLength(3 * reviews.length);
+    expect(requests[0]).toMatchObject({ temperature: 0, messages: [{ role: 'user', content }] });
+    expect(requests[0].grammar).toBeUndefined();
+    expect(of30b.labelsFile).toMatchObject({ labeller: 'typhoon-30b-combined', model: MODEL_30B, prompts: { combined: { prompt: COMBINED_PROMPT } } });
+    for (const { labelsFile } of [of4b, of30b]) expect(labelsFile.labels[0]).toEqual({ review_id: 'a', ...right });
+  });
+
+  it("holds the 4B to one JSON object: the six aspects, then overall, which cannot be not_mentioned", async () => {
+    await run4b();
+    const { grammar } = requests[0];
+    const root = grammar.split('\n').find((l: string) => l.startsWith('root'));
+    expect([...root.matchAll(/\\"(\w+)\\"/g)].map((m) => m[1])).toEqual([...aspects, 'overall']);
+    expect(grammar).toContain('polarity ::= "positive" | "neutral" | "negative" | "mixed"\n');
+    expect(grammar).toContain('aspect ::= polarity | "not_mentioned"');
+    expect(root.match(/ aspect /g)).toHaveLength(6);
+    expect(root.match(/ polarity /g)).toHaveLength(1);
+  });
+
+  it('makes only the field invalid for a missing key or an answer off its list', async () => {
+    const { taste: _, ...noTaste } = right;
+    const reply = JSON.stringify({ ...noTaste, price: 'good', portion: null, packaging: ' mixed ', overall: 'not_mentioned' });
+    const { labelsFile } = await run30b(reply);
+    expect(labelsFile.labels[0]).toEqual({ review_id: 'a', ...right, taste: 'invalid', price: 'invalid', portion: 'invalid', overall: 'invalid' });
+    expect(labelsFile.invalid.filter((i) => i.review_id === 'a')).toEqual(['taste', 'price', 'portion', 'overall'].map((field) => ({ review_id: 'a', field, reply })));
+  });
+
+  it.each([['prose', 'The food is good.'], ['a cut-off object', '{"taste": "positive"'], ['a code fence', `\`\`\`json\n${JSON.stringify(right)}\n\`\`\``], ['a list', '["positive"]'], ['null', 'null']])('makes all 7 invalid for %s, and goes on', async (_, reply) => {
+    const { labelsFile, runsFile } = await run30b(reply);
+    expect(Object.values(labelsFile.labels[0]!)).toEqual(['a', ...Array(7).fill('invalid')]);
+    expect(runsFile.runs.map((r) => r.invalid.length)).toEqual([14, 14, 14]);
+  });
+
+  it('stops when the 4B breaks its grammar, and will not take questions other than the frozen ones', async () => {
+    await expect(run4b('great')).rejects.toThrow(/no taste label/);
+    expect(() => chooseLabeller('typhoon-combined', undefined, {})).toThrow(/frozen questions/);
   });
 });
 

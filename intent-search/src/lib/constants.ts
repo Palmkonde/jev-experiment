@@ -152,28 +152,53 @@ const polarityCriteria = {
   mixed: 'Mixed: one clearly positive point and one clearly negative point.',
 };
 
-const aspectQuestion = (aspect: string, covers: string): Question => ({
-  type: 'choice',
-  instructions: `\`review\` is a Thai review of a food delivery order. What is its polarity about one aspect, ${aspect}? ${covers}
-Pick a polarity only when the text says something about this aspect. Do not guess from the overall feeling: "Loved it!" says nothing about any aspect. A fact with no opinion ("it cost 60 baht") is neutral. "Too little for this price" is about both portion and price.
+// What an aspect's question covers, by the aspect's name in the question.
+const ASPECT_COVERS = {
+  taste: 'It covers flavour, texture, freshness, and food arriving hot or cold. It does not cover how much food came.',
+  delivery_speed: 'It covers how fast the order really came. It does not cover wrong or missing items.',
+  packaging: 'It covers the box, the bag, sealing and spills.',
+  price: 'It covers money: cost and value for money. It does not cover how much food came, with no word about money.',
+  portion: 'It covers how much food came: amount, size of pieces, whether it is filling enough. It does not cover price with no word about the amount.',
+  order_accuracy:
+    'It covers whether what came matches the order: wrong, missing or complete items, and requests such as "less spicy" followed or ignored. It does not cover spills and damage (that is packaging), or a wrong address.',
+};
+const REVIEW_IS = '`review` is a Thai review of a food delivery order.';
+const ASPECT_RULE = `Pick a polarity only when the text says something about this aspect. Do not guess from the overall feeling: "Loved it!" says nothing about any aspect. A fact with no opinion ("it cost 60 baht") is neutral. "Too little for this price" is about both portion and price.`;
+const OVERALL_QUESTION = "What is its overall polarity? Everything it says counts, including things such as the shop's service.";
+
+const aspectQuestion = (field: keyof typeof ASPECT_COVERS): Question => {
+  const aspect = field.replace('_', ' ');
+  return {
+    type: 'choice',
+    instructions: `${REVIEW_IS} What is its polarity about one aspect, ${aspect}? ${ASPECT_COVERS[field]}
+${ASPECT_RULE}
 ${LABEL_RULES}`,
-  criteria: { ...polarityCriteria, not_mentioned: `Not mentioned: the text says nothing about ${aspect}.` },
-});
+    criteria: { ...polarityCriteria, not_mentioned: `Not mentioned: the text says nothing about ${aspect}.` },
+  };
+};
 
 export const LABEL_QUESTIONS: Record<string, Question> = {
-  overall: {
-    type: 'choice',
-    instructions: `\`review\` is a Thai review of a food delivery order. What is its overall polarity? Everything it says counts, including things such as the shop's service.
-${LABEL_RULES}`,
-    criteria: polarityCriteria,
-  },
-  taste: aspectQuestion('taste', 'It covers flavour, texture, freshness, and food arriving hot or cold. It does not cover how much food came.'),
-  delivery_speed: aspectQuestion('delivery speed', 'It covers how fast the order really came. It does not cover wrong or missing items.'),
-  packaging: aspectQuestion('packaging', 'It covers the box, the bag, sealing and spills.'),
-  price: aspectQuestion('price', 'It covers money: cost and value for money. It does not cover how much food came, with no word about money.'),
-  portion: aspectQuestion('portion', 'It covers how much food came: amount, size of pieces, whether it is filling enough. It does not cover price with no word about the amount.'),
-  order_accuracy: aspectQuestion(
-    'order accuracy',
-    'It covers whether what came matches the order: wrong, missing or complete items, and requests such as "less spicy" followed or ignored. It does not cover spills and damage (that is packaging), or a wrong address.',
-  ),
+  overall: { type: 'choice', instructions: `${REVIEW_IS} ${OVERALL_QUESTION}\n${LABEL_RULES}`, criteria: polarityCriteria },
+  ...Object.fromEntries(ASPECTS.map((aspect) => [aspect, aspectQuestion(aspect)])),
 };
+
+// The same questions as one prompt for a model that writes text (#56): the shared parts once, the six aspects first and overall last.
+// Frozen before its first scored run too: never tune it against the answer key.
+export const COMBINED_PROMPT = `\`review\`:
+{review}
+
+${REVIEW_IS} Give it 7 labels: its polarity about each of six aspects, then its overall polarity.
+
+What is its polarity about each aspect?
+${ASPECTS.map((aspect) => `${aspect}: ${ASPECT_COVERS[aspect]}`).join('\n')}
+${ASPECT_RULE}
+
+overall: ${OVERALL_QUESTION}
+
+${LABEL_RULES}
+
+Use one of these words only for each label:
+${Object.entries(polarityCriteria).map(([answer, meaning]) => `${answer}: ${meaning}`).join('\n')}
+not_mentioned: Not mentioned: the text says nothing about this aspect. For the six aspects only, never for overall.
+
+Reply with one JSON object only, with no other text and no code fence. Its keys are, in this order: ${[...ASPECTS, 'overall'].join(', ')}. Each value is one of the words above.`;
