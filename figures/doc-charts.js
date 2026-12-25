@@ -258,6 +258,7 @@ async function searchCharts() {
   const pairs = 'A + B: A picks 20 foods, then B orders them.';
   // The search of the doc's top 5 example.
   const example = 'ก๋วยเตี๋ยว';
+  const negated = new Set(saved('base-queries').filter((q) => q.type === 'negation').map((q) => q.query));
   const later = 'The d1-2B and OpenThai-SystemOne methods were added after the first results were seen.';
   const time = (file, size) => {
     const found = saved(file).sizes.find((s) => s.names === size);
@@ -319,6 +320,7 @@ async function searchCharts() {
       ],
       notes: [pairs, 'The "+" methods are compared with BGE-M3 + Jev, and the models alone with Jev alone. 25 searches, 85 foods.', later],
     }),
+    // Without the negation searches, as in the overall scores.
     'search-order-added': slopes({
       title: 'The same 20 foods, listed in reverse, get other answers',
       subtitle: `Search: ${example}. Each line is one food, and its height is the model's probability that the food fits the search.`,
@@ -326,12 +328,12 @@ async function searchCharts() {
         const { top20Runs, top20Reversed } = saved(file);
         const [, title, colour] = SEARCH.find(([id]) => id === arm);
         const topFive = (r) => Object.entries(r).sort(([, a], [, b]) => b - a).slice(0, 5).map(([n]) => n);
-        const kept = Object.entries(top20Reversed).map(([q, { relatedness: after }]) => topFive(top20Runs[q][0].relatedness).filter((n) => topFive(after).includes(n)).length);
+        const kept = Object.entries(top20Reversed).filter(([q]) => !negated.has(q)).map(([q, { relatedness: after }]) => topFive(top20Runs[q][0].relatedness).filter((n) => topFive(after).includes(n)).length);
         const to = top20Reversed[example].relatedness;
         return {
           title,
           colour,
-          note: `Over all ${kept.length} searches, ${(5 - kept.reduce((s, k) => s + k) / kept.length).toFixed(1)} of its top 5 foods change on average.`,
+          note: `Over ${kept.length} searches, ${(5 - kept.reduce((s, k) => s + k) / kept.length).toFixed(1)} of its top 5 foods change on average.`,
           foods: Object.entries(top20Runs[example][0].relatedness).map(([n, from]) => ({ name: n.replace(/ \([^(]*\)$/, ''), from, to: to[n] })),
         };
       }),

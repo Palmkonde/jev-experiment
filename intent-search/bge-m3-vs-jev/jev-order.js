@@ -1,7 +1,7 @@
 // Does the order of the names change Jev's relatedness? On live calls: node bge-m3-vs-jev/jev-order.js (from intent-search).
 // Needs TYPESAFE_API_KEY in intent-search/.env. Writes jev-order.json after every query; run again to continue, finished queries are
 // not asked again. For each base query, BGE-M3's top 20 in its order, in reverse, and in its order again: the repeat shows how far
-// scores move by themselves. The same check on the added models is top20Reversed in added-base.js.
+// scores move by themselves. Negation is left out, as in the overall numbers of the comparison. The same check on the added models is top20Reversed in added-base.js.
 import { existsSync, readFileSync } from 'node:fs';
 import { JEV_MODEL } from '../src/lib/constants.ts';
 import { askRelatednessAndUnwanted } from '../src/lib/jev.ts';
@@ -22,8 +22,8 @@ const ask = async (query, asked) => {
   return { model: raw.response.model, usage: raw.response.usage, relatedness };
 };
 
-for (const { query } of read('base-queries.json')) {
-  if (saved.queries[query]) continue;
+for (const { query, type } of read('base-queries.json')) {
+  if (type === 'negation' || saved.queries[query]) continue;
   const top = [...names].sort((a, b) => similarity[query][b] - similarity[query][a]).slice(0, TOP);
   saved.queries[query] = { original: await ask(query, top), reversed: await ask(query, [...top].reverse()), again: await ask(query, top) };
   writeWhole([[here('jev-order.json'), JSON.stringify(saved, null, 1) + '\n']]);

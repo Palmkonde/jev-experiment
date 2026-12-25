@@ -1,5 +1,5 @@
 """Does the order of the foods change the scores? The 20 foods of one search, listed in reverse and back again, with the
-scores that OpenThai-SystemOne and Jev gave them, then the averages over all 30 searches. Every score is measured.
+scores that OpenThai-SystemOne and Jev gave them, then the averages over the 25 searches of the main comparison (negation left out). Every score is measured.
 
 Render: manimgx render figures/order-effect.py -o figures/order-effect.mp4
 """
@@ -28,11 +28,12 @@ SYSTEMONE_SCORES = [(first[f], reverse[f], again[f]) for f in FOODS]
 jev = json.loads((Path(__file__).parent / "../intent-search/bge-m3-vs-jev/jev-order.json").read_text(encoding="utf-8"))["queries"][QUERY]
 JEV_SCORES = [tuple(jev[run]["relatedness"][f] for run in ("original", "reversed", "again")) for f in FOODS]
 assert len(FOODS) == 20
-# Over 30 searches, 600 scores: model, colour, average change in the same order, average change reversed, share that crossed 0.5 reversed.
+# Over the 25 searches without negation, 500 scores: model, colour, average change in the same order, average change reversed, share that crossed 0.5 reversed,
+# runs in the original order. Each model had 1 run reversed.
 AVERAGES = [
-    ("Jev", JEV, 0.012, 0.012, "1%"),
-    ("d1-2B", D1, 0, 0.111, "16%"),
-    ("OpenThai-SystemOne", SYSTEMONE, 0, 0.208, "30%"),
+    ("Jev", JEV, 0.010, 0.011, "1%", 2),
+    ("d1-2B", D1, 0, 0.112, "17%", 3),
+    ("OpenThai-SystemOne", SYSTEMONE, 0, 0.206, "28%", 3),
 ]
 
 ROW_TOP, ROW_STEP = 1.75, 0.262
@@ -133,7 +134,7 @@ class OrderEffect(m.Scene):
         self.wait(1.5)
         reorder(original, backwards)
         self.wait(1)
-        self.play(say("The real scores for the reversed list: the drink goes from 0.22 to 0.95. Jev keeps 0.08.", AMBER))
+        self.play(say("The real scores for the reversed list: the drink goes from 0.22 to 0.95. Jev: 0.08 to 0.09.", AMBER))
         self.wait(0.5)
         answer(1, backwards)
         self.wait(4.5)
@@ -144,15 +145,17 @@ class OrderEffect(m.Scene):
         self.play(*[m.FadeOut(mob) for mob in [title, step, places, band, frame, axis, *names, *[s for row in rows for s in row]]])
 
     def all_searches(self):
-        title = label("All 30 searches: how far did a score move, on average?", 32, bold=True).move_to([0, 3.4, 0])
+        title = label("25 searches: how far did a score move, on average?", 32, bold=True).move_to([0, 3.4, 0])
         self.play(m.FadeIn(title))
         x, scale = -1.9, 22
         head = label("Crossed 0.5 when reversed", 18, MUTED).move_to([5.2, 2.55, 0])
         self.play(m.FadeIn(head))
-        for i, (name, color, same, reversed_, crossed) in enumerate(AVERAGES):
+        for i, (name, color, same, reversed_, crossed, runs) in enumerate(AVERAGES):
             y = 1.75 - i * 1.45
             who = label(name, 22, color, bold=True)
-            who.move_to([x - 0.9 - who.width / 2 - 0.75, y, 0])
+            who.move_to([x - 0.9 - who.width / 2 - 0.75, y + 0.18, 0])
+            ran = label(f"{runs} runs original, 1 reversed", 17, MUTED)
+            ran.move_to([x - 1.65 - ran.width / 2, y - 0.22, 0])
             lines = m.VGroup()
             for dy, what, change, opacity in ((0.25, "same order", same, 0.4), (-0.25, "reversed", reversed_, 1)):
                 tag = label(what, 19, MUTED)
@@ -161,9 +164,9 @@ class OrderEffect(m.Scene):
                 value = label(f"{change:.2f}" if change else "0", 20, bold=dy < 0).next_to(bar, m.RIGHT, buff=0.12)
                 lines.add(tag.move_to([x - 0.15 - tag.width / 2, y + dy, 0]), bar, value)
             share = label(crossed, 34, color, bold=True).move_to([5.2, y, 0])
-            self.play(m.FadeIn(who), m.FadeIn(lines), m.FadeIn(share))
+            self.play(m.FadeIn(who), m.FadeIn(ran), m.FadeIn(lines), m.FadeIn(share))
             self.wait(0.8)
         end = label("Order changes the scores of d1-2B and OpenThai-SystemOne. For Jev, it made no clear difference.", 21, bold=True)
-        limit = label("We tested only one other order, the full reverse. The test does not show why order matters.", 18, MUTED)
+        limit = label("1 run = 25 searches, 20 foods each. Only one other order tested: the full reverse. The test does not show why order matters.", 17, MUTED)
         self.play(m.FadeIn(end.move_to([0, -2.85, 0])), m.FadeIn(limit.move_to([0, -3.45, 0])))
         self.wait(6)
