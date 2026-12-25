@@ -12,6 +12,8 @@ const MUTED = '#55606e';
 // Each method keeps its colour in every chart of its half of the doc.
 const SEARCH = [['jev', 'Jev', '#2f6fde'], ['combined', 'BGE-M3 + Jev', '#d9822b'], ['bge-m3', 'BGE-M3', '#8b4fc4'], ['combined-d1', 'BGE-M3 + d1-2B', '#0f9d8a'], ['d1-2b', 'd1-2B', '#be185d'], ['combined-systemone', 'BGE-M3 + OpenThai-SystemOne', '#c9a400'], ['systemone', 'OpenThai-SystemOne', '#4d8b1f'], ['bm25', 'BM25', '#7b8794']];
 const LABELLERS = [['jev', 'Jev', '#2f6fde'], ['typhoon', 'Typhoon 2.5 4B', '#f5823a'], ['d1-2b', 'd1-2B', '#be185d'], ['typhoon-30b', 'Typhoon 2.5 30B-A3B', '#8b5cf6'], ['systemone', 'OpenThai-SystemOne', '#22b492'], ['wangchanberta', 'WangchanBERTa', '#e8a91c']];
+// Section 6 of the sentiment half (#56): the combined prompt is a lighter shade of its model's colour.
+const PROMPTS = [['jev', 'Jev', '#2f6fde'], ['typhoon', '4B, 7 prompts', '#f5823a'], ['typhoon-combined', '4B, combined prompt', '#fccfb0'], ['typhoon-30b', '30B-A3B, 7 prompts', '#8b5cf6'], ['typhoon-30b-combined', '30B-A3B, combined prompt', '#d0bffc']];
 
 const text = (x, y, s, { size = 12, fill = INK, anchor = 'start', bold = false } = {}) =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}"${bold ? ' font-weight="700"' : ''}>${s}</text>`;
@@ -356,9 +358,9 @@ async function sentimentCharts() {
   const { score } = await load('review-report/scoring.ts');
   const { parseJsonl } = await load('review-report/files.ts');
   const key = parseJsonl(readFileSync(join(APP, 'seed/answer-key.jsonl'), 'utf8'));
-  const saved = Object.fromEntries(LABELLERS.map(([id]) => [id, read(id === 'jev' ? 'seed/review-labels.json' : `review-sentiment/${id}-labels.json`)]));
-  const { tables } = score(key, [], LABELLERS.map(([id]) => ({ name: id, labels: saved[id].labels })), { labelSet: 'key-only' });
-  const bars = (field) => LABELLERS.flatMap(([id, , colour]) => {
+  const saved = Object.fromEntries([...LABELLERS, ...PROMPTS].map(([id]) => [id, read(id === 'jev' ? 'seed/review-labels.json' : `review-sentiment/${id}-labels.json`)]));
+  const { tables } = score(key, [], Object.entries(saved).map(([name, { labels }]) => ({ name, labels })), { labelSet: 'key-only' });
+  const bars = (field, labellers = LABELLERS) => labellers.flatMap(([id, , colour]) => {
     const m = tables.find((t) => t.field === field).methods.find((x) => x.name === id);
     return m ? [{ colour, value: m.macroF1, low: m.low, high: m.high }] : [];
   });
@@ -390,6 +392,28 @@ async function sentimentCharts() {
         'Dashed line = 1 second, for reference, not a pass/fail target. 155 reviews, run 1.',
         'Jev and Typhoon 2.5 30B-A3B were called over the internet, and d1-2B on a company server (NVIDIA T4). The other three ran on one Mac (M2, 16 GB).',
         `Typhoon 2.5 30B-A3B depends on server load: its median was ${read('review-sentiment/typhoon-30b-label-runs.json').runs.map((r) => Math.round(r.medianMsPerReview).toLocaleString('en-US')).join(', ')} ms in runs 1, 2 and 3.`,
+      ],
+    }),
+    'sentiment-prompts-scores': rows({
+      title: 'Typhoon 2.5: seven prompts or one combined prompt',
+      legendItems: PROMPTS.map(([, name, colour]) => [name, colour]),
+      groups: [{ label: 'Whole review', bars: bars('overall', PROMPTS) }, { label: 'Six aspects', bars: bars('pooled', PROMPTS) }],
+      axis,
+    }),
+    'sentiment-prompts-latency': times({
+      width: 1240,
+      kicker: 'REVIEW LABELLING SPEED',
+      title: 'Typhoon 2.5: median time to label one review, by run',
+      subtitle: 'Shorter bars mean faster · all times in milliseconds',
+      max: 9000,
+      end: '9,000 ms',
+      panels: [0, 1, 2].map((run) => ({
+        title: `Run ${run + 1}`,
+        bars: PROMPTS.slice(1).map(([id, name, colour]) => ({ name, colour, ms: read(`review-sentiment/${id}-label-runs.json`).runs[run].medianMsPerReview })),
+      })),
+      notes: [
+        'Dashed line = 1 second, for reference, not a pass/fail target. 155 reviews in each run.',
+        'The 4B ran on one Mac (M2, 16 GB). The 30B-A3B was called over the internet, so its time depends on how busy the server is.',
       ],
     }),
   };
